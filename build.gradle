@@ -25,6 +25,10 @@ neoForge {
     runs {
         client {
             client()
+            // ./gradlew runClient -PsxTestWorld  -> auto-joins run/saves/spacexworks_test
+            if (project.hasProperty('sxTestWorld')) {
+                programArguments.addAll('--quickPlaySingleplayer', 'spacexworks_test')
+            }
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
 
