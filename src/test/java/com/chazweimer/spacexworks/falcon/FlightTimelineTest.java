@@ -81,4 +81,23 @@ class FlightTimelineTest {
         assertEquals("T+8:00", FlightTimeline.clock(480));
         assertEquals("T+1:12", FlightTimeline.clock(72));
     }
+
+    @org.junit.jupiter.api.Test
+    void legsDeployOverTheLastTwoSecondsOfTheSixSecondBurn() {
+        org.junit.jupiter.api.Assertions.assertEquals(120, FlightTimeline.LANDING_BURN_TICKS);
+        org.junit.jupiter.api.Assertions.assertEquals(40, FlightTimeline.LEG_DEPLOY_TICKS);
+        org.junit.jupiter.api.Assertions.assertEquals(0.0F, FlightTimeline.legDeploy(0));
+        org.junit.jupiter.api.Assertions.assertEquals(0.0F, FlightTimeline.legDeploy(80));
+        org.junit.jupiter.api.Assertions.assertEquals(0.5F, FlightTimeline.legDeploy(100), 1e-6);
+        org.junit.jupiter.api.Assertions.assertEquals(1.0F, FlightTimeline.legDeploy(120));
+        org.junit.jupiter.api.Assertions.assertEquals(1.0F, FlightTimeline.legDeploy(999));
+    }
+
+    @org.junit.jupiter.api.Test
+    void legAngleInterpolatesZeroToMinus120() {
+        org.junit.jupiter.api.Assertions.assertEquals(0.0F, FlightTimeline.legAngle(0, 0, 0.5F), 1e-6);
+        org.junit.jupiter.api.Assertions.assertEquals(-120.0F, FlightTimeline.legAngle(1, 1, 0.0F), 1e-6);
+        org.junit.jupiter.api.Assertions.assertEquals(-60.0F, FlightTimeline.legAngle(0.25F, 0.75F, 0.5F), 1e-4);
+        org.junit.jupiter.api.Assertions.assertEquals(-30.0F, FlightTimeline.legAngle(0.25F, 0.75F, 0.0F), 1e-4);
+    }
 }

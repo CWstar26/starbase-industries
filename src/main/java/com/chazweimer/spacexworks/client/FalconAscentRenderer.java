@@ -24,6 +24,9 @@ public final class FalconAscentRenderer extends EntityRenderer<FalconAscentEntit
         if (entity.hasGridFins()) {
             GridFinRenderer.render(pose, buffer, light, entity.gridFins(), entity.finAngle());
         }
+        if (entity.hasLegs()) {
+            LandingLegRenderer.render(pose, buffer, light, entity.legAngle(partialTick));
+        }
         pose.popPose();
         super.render(entity, yaw, partialTick, pose, buffer, light);
     }

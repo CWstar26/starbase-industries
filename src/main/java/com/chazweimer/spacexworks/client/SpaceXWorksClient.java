@@ -80,6 +80,7 @@ public final class SpaceXWorksClient {
     @SubscribeEvent
     public static void registerAdditionalModels(net.neoforged.neoforge.client.event.ModelEvent.RegisterAdditional event) {
         event.register(GridFinRenderer.MODEL);
+        event.register(LandingLegRenderer.MODEL);
     }
 
     @SubscribeEvent

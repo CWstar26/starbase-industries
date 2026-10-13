@@ -68,6 +68,8 @@ public final class FalconAscentEntity extends Entity {
         e.startY = spot.getY();
         e.posY = spot.getY() + FlightTimeline.LANDING_BURN_HEIGHT;
         e.speed = FlightTimeline.landingStartSpeed();
+        // Q38: fins open for the landing burn (folded during the climb). Opening speed unlocked: set at once.
+        e.setFinAngle(FIN_OPEN);
         return e;
     }
 
@@ -77,6 +79,7 @@ public final class FalconAscentEntity extends Entity {
 
     private void tickDescent(ServerLevel server, LaunchConsoleBlockEntity console) {
         age++;
+        setLegDeploy(FlightTimeline.legDeploy(age)); // Q42: last 2 s of the 6 s burn
         double height = FlightTimeline.landingHeight(age);
         speed = Math.max(0.0D, FlightTimeline.landingStartSpeed() - FlightTimeline.landingDecel() * age);
         posY = landY + height;
@@ -104,6 +107,8 @@ public final class FalconAscentEntity extends Entity {
     public void tick() {
         super.tick();
         if (level().isClientSide()) {
+            legDeployO = legDeployC;
+            legDeployC = legDeploy();
             return;
         }
         if (descending) {
@@ -195,6 +200,37 @@ public final class FalconAscentEntity extends Entity {
         entityData.set(GRID_FINS, present ? GRID_FIN_COUNT : 0);
     }
 
+    /** Landing legs installed (renderer shows them only then). */
+    private static final net.minecraft.network.syncher.EntityDataAccessor<Boolean> LEGS =
+            SynchedEntityData.defineId(FalconAscentEntity.class, net.minecraft.network.syncher.EntityDataSerializers.BOOLEAN);
+    /** Q42: leg deploy progress 0 folded .. 1 deployed, synced. */
+    private static final net.minecraft.network.syncher.EntityDataAccessor<Float> LEG_DEPLOY =
+            SynchedEntityData.defineId(FalconAscentEntity.class, net.minecraft.network.syncher.EntityDataSerializers.FLOAT);
+    /** Client-side previous/current progress for partial-tick interpolation. */
+    private float legDeployO;
+    private float legDeployC;
+
+    public boolean hasLegs() {
+        return entityData.get(LEGS);
+    }
+
+    public void setLegs(boolean present) {
+        entityData.set(LEGS, present);
+    }
+
+    public float legDeploy() {
+        return entityData.get(LEG_DEPLOY);
+    }
+
+    public void setLegDeploy(float progress) {
+        entityData.set(LEG_DEPLOY, Math.max(0.0F, Math.min(1.0F, progress)));
+    }
+
+    /** Leg angle for rendering, interpolated with partialTick. */
+    public float legAngle(float partialTick) {
+        return FlightTimeline.legAngle(legDeployO, legDeployC, partialTick);
+    }
+
     public float finAngle() {
         return entityData.get(FIN_ANGLE);
     }
@@ -208,6 +244,8 @@ public final class FalconAscentEntity extends Entity {
         builder.define(SOOT, 0);
         builder.define(GRID_FINS, 0);
         builder.define(FIN_ANGLE, FIN_FOLDED);
+        builder.define(LEGS, false);
+        builder.define(LEG_DEPLOY, 0.0F);
     }
 
     @Override
@@ -224,6 +262,8 @@ public final class FalconAscentEntity extends Entity {
         setSootStage(tag.getInt("Soot"));
         entityData.set(GRID_FINS, Math.max(0, Math.min(GRID_FIN_COUNT, tag.getInt("GridFins"))));
         setFinAngle(tag.getFloat("FinAngle"));
+        setLegs(tag.getBoolean("Legs"));
+        setLegDeploy(tag.getFloat("LegDeploy"));
     }
 
     @Override
@@ -240,6 +280,8 @@ public final class FalconAscentEntity extends Entity {
         tag.putInt("Soot", sootStage());
         tag.putInt("GridFins", gridFins());
         tag.putFloat("FinAngle", finAngle());
+        tag.putBoolean("Legs", hasLegs());
+        tag.putFloat("LegDeploy", legDeploy());
     }
 
     @Override
