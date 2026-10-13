@@ -273,9 +273,9 @@ public final class FalconVehicleBlockEntity extends BlockEntity implements Conta
         if (slot == SLOT_FAIRING) {
             stack = new ItemStack(ModFalcon.FAIRING.get());
         } else if (slot == SLOT_FINS) {
-            stack = new ItemStack(ModFalcon.FINS.get());
+            stack = new ItemStack(ModFalcon.FINS.get(), LandingReturn.attachmentCount(slot));
         } else if (slot == SLOT_LEGS) {
-            stack = new ItemStack(ModFalcon.LEGS.get());
+            stack = new ItemStack(ModFalcon.LEGS.get(), LandingReturn.attachmentCount(slot));
         }
         items.set(slot, stack);
         setChanged();

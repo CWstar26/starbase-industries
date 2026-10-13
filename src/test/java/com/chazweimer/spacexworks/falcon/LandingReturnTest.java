@@ -26,4 +26,13 @@ class LandingReturnTest {
             assertTrue(LandingReturn.returnsEngine(slot, false));
         }
     }
+
+    @Test
+    void finsAndLegsComeBackAsFullSet() {
+        org.junit.jupiter.api.Assertions.assertEquals(FalconVehicleBlockEntity.RECOVERY_SET,
+                LandingReturn.attachmentCount(FalconVehicleBlockEntity.SLOT_FINS));
+        org.junit.jupiter.api.Assertions.assertEquals(FalconVehicleBlockEntity.RECOVERY_SET,
+                LandingReturn.attachmentCount(FalconVehicleBlockEntity.SLOT_LEGS));
+        org.junit.jupiter.api.Assertions.assertEquals(1, LandingReturn.attachmentCount(FalconVehicleBlockEntity.SLOT_FAIRING));
+    }
 }

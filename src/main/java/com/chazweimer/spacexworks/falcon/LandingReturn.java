@@ -18,4 +18,11 @@ public final class LandingReturn {
     public static boolean returnsFairing(boolean flown) {
         return !flown;
     }
+
+    /** How many of an attachment come back: a full set of 4 grid fins / landing legs (a launch needs the full set
+     *  and the slots hold at most that many), one fairing. Before this the pieces came back as a single item. */
+    public static int attachmentCount(int slot) {
+        return slot == FalconVehicleBlockEntity.SLOT_FINS || slot == FalconVehicleBlockEntity.SLOT_LEGS
+                ? FalconVehicleBlockEntity.RECOVERY_SET : 1;
+    }
 }

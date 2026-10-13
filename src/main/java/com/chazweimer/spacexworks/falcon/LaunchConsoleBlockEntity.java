@@ -787,10 +787,12 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
             Block.popResource(server, pos, new ItemStack(ModFalcon.FAIRING.get()));
         }
         if (fins) {
-            Block.popResource(server, pos, new ItemStack(ModFalcon.FINS.get()));
+            Block.popResource(server, pos, new ItemStack(ModFalcon.FINS.get(),
+                    LandingReturn.attachmentCount(FalconVehicleBlockEntity.SLOT_FINS)));
         }
         if (legs) {
-            Block.popResource(server, pos, new ItemStack(ModFalcon.LEGS.get()));
+            Block.popResource(server, pos, new ItemStack(ModFalcon.LEGS.get(),
+                    LandingReturn.attachmentCount(FalconVehicleBlockEntity.SLOT_LEGS)));
         }
     }
 
