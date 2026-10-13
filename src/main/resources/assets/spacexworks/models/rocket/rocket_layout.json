@@ -1,7 +1,7 @@
 {
  "_note": "All values in blocks for a 1-block-wide rocket, origin at the rocket's bottom centre-north-west corner (block coords). To widen, scale X and Z by the new width; Y scales by the same factor only if real proportions are wanted.",
- "width": 1,
- "height": 14,
+ "width": 3,
+ "height": "pending Q48 (default 57)",
  "parts": [
   {
    "model": "spacexworks:rocket/engine_section",
@@ -73,5 +73,6 @@
    315
   ],
   "note": "hinge at the base, folded up flat against stage 1; deploys outward and down"
- }
+ },
+ "_render": "Parts are authored 1 block wide. Render with pose.scale(width,width,width) about the rocket centre and stack parts using the scaled Y offsets; for a stubbier option scale Y less. Vanilla model elements can't exceed -16..32 px, so scaling in the renderer is required."
 }
