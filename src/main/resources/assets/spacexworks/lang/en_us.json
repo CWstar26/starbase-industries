@@ -83,7 +83,7 @@
   "message.spacexworks.liftoff_authorized": "Liftoff authorized.",
   "gui.spacexworks.mate": "Mate",
   "gui.spacexworks.umbilicals": "Umbilicals",
-  "gui.spacexworks.start_countdown": "Start countdown",
+  "gui.spacexworks.start_countdown": "Countdown",
   "gui.spacexworks.abort": "Abort",
   "gui.spacexworks.clear_record": "Clear",
   "gui.spacexworks.mated": "Mated: %s",
