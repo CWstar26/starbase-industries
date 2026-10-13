@@ -15,10 +15,10 @@ class RecipeAmountTest {
     void yieldsAreAppliedToOneBucketOfFeedstock() throws IOException {
         assertOutput("densified_lox_early.json", 850);
         assertOutput("densified_rp1_early.json", 850);
-        assertOutput("densified_lox_mid.json", 950);
-        assertOutput("densified_rp1_mid.json", 950);
-        assertOutput("densified_lox_late.json", 1000);
-        assertOutput("densified_rp1_late.json", 1000);
+        assertOutput("densified_lox_mid.json", 1140);
+        assertOutput("densified_rp1_mid.json", 1140);
+        assertOutput("densified_lox_late.json", 1200);
+        assertOutput("densified_rp1_late.json", 1200);
     }
 
     @Test

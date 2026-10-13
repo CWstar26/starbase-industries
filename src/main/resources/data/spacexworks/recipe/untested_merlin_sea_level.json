@@ -119,7 +119,13 @@
       "id": "spacexworks:untested_merlin",
       "components": {
         "minecraft:custom_data": "{type:\"sea-level\"}"
-      }
+      },
+      "chance": 0.95
+    },
+    {
+      "id": "create:precision_mechanism",
+      "chance": 0.05
     }
-  ]
+  ],
+  "loops": 1
 }

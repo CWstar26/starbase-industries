@@ -43,7 +43,16 @@
       "id": "spacexworks:untested_merlin",
       "components": {
         "minecraft:custom_data": "{type:\"mvac\"}"
-      }
+      },
+      "chance": 0.95
+    },
+    {
+      "id": "spacexworks:untested_merlin",
+      "components": {
+        "minecraft:custom_data": "{type:\"sea-level\"}"
+      },
+      "chance": 0.05
     }
-  ]
+  ],
+  "loops": 1
 }
