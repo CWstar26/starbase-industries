@@ -48,6 +48,8 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
     private boolean lastFueled;
     private int countdown;
     private boolean record;
+    /** Set by a pad abort so the console shows "Scrubbed (pad abort)" instead of the ended flight clock. */
+    private boolean scrubbed;
     private boolean flightOpen;
     private int grace;
     private int ascentId = -1;
@@ -204,6 +206,7 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
             return;
         }
         record = false;
+        scrubbed = false;
         altitude = 0;
         velocity = 0;
         savedLox = 0;
@@ -332,6 +335,7 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
             vehicle.restorePropellant(savedLox, savedRp1, savedLoxTier, savedRp1Tier);
             vehicle.mateToNeighbor();
         }
+        scrubbed = true;
         FlightLog.record(server, boosterSerial, FlightLogBook.Outcome.SCRUBBED);
         FalconMessages.actionBar(server, worldPosition, FalconMessages.PAD_ABORT);
         FalconMessages.chat(server, worldPosition, net.minecraft.network.chat.Component.translatable(FalconMessages.PAD_ABORT));
@@ -463,6 +467,9 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
         }
         if (!weatherGo(vehicle == null ? null : vehicle.getBlockPos())) {
             flags |= 256;
+        }
+        if (scrubbed) {
+            flags |= 512;
         }
         int lox = record ? savedLox : vehicle == null ? 0 : vehicle.loxAmount();
         int rp1 = record ? savedRp1 : vehicle == null ? 0 : vehicle.rp1Amount();
@@ -619,6 +626,7 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
         slots.removeItem(SLOT_TEA_TEB, 1); // one cartridge per launch
         BlockPos vehiclePos = vehicle.getBlockPos();
         record = true;
+        scrubbed = false;
         flightOpen = true;
         grace = 0;
         altitude = 0;
@@ -852,6 +860,7 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
         tag.putBoolean("WasPowered", wasPowered);
         tag.putInt("Countdown", countdown);
         tag.putBoolean("Record", record);
+        tag.putBoolean("Scrubbed", scrubbed);
         tag.putBoolean("FlightOpen", flightOpen);
         tag.putInt("AscentId", ascentId);
         if (flightEntity != null) {
@@ -904,6 +913,7 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
         wasPowered = tag.getBoolean("WasPowered");
         countdown = tag.getInt("Countdown");
         record = tag.getBoolean("Record");
+        scrubbed = tag.getBoolean("Scrubbed");
         flightOpen = tag.getBoolean("FlightOpen");
         ascentId = tag.getInt("AscentId");
         flightEntity = tag.hasUUID("FlightEntity") ? tag.getUUID("FlightEntity") : null;

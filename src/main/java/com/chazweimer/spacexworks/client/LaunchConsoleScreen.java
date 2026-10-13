@@ -56,7 +56,9 @@ public final class LaunchConsoleScreen extends AbstractContainerScreen<LaunchCon
         y = line(graphics, (flags & 256) != 0 ? "Weather NO-GO" : "Weather: GO", y);
         int seconds = menu.countdownTicks() == 0 ? 0 : (menu.countdownTicks() + 19) / 20;
         y = line(graphics, "Countdown: " + seconds, y);
-        y = line(graphics, (flags & 16) != 0
+        y = line(graphics, (flags & 512) != 0
+                ? "Flight: " + net.minecraft.network.chat.Component.translatable("screen.spacexworks.console.scrubbed_pad_abort").getString()
+                : (flags & 16) != 0
                 ? "Flight: " + com.chazweimer.spacexworks.falcon.FlightTimeline.clock(menu.flightSeconds()) + " " + phaseName(menu.flightPhase(), menu.flightSeconds())
                 : "Liftoff: no", y);
         y = line(graphics, "LOX " + menu.loxAmount() + " mB " + tier(menu.loxTier()), y);
