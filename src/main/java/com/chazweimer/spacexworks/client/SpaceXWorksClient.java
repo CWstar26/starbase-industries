@@ -61,9 +61,15 @@ public final class SpaceXWorksClient {
     /** Idea 1: item model predicate "spacexworks:soot" = soot stage 0..SOOT_STAGES, for Graphics Lead's overrides. */
     @SubscribeEvent
     public static void clientSetup(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) {
-        event.enqueueWork(() -> net.minecraft.client.renderer.item.ItemProperties.register(ModFalcon.VEHICLE_ITEM.get(),
-                SpaceXWorks.id("soot"), (stack, level, entity, seed) -> com.chazweimer.spacexworks.falcon.BoosterHistory
-                        .sootStage(com.chazweimer.spacexworks.falcon.BoosterHistory.flights(stack))));
+        event.enqueueWork(() -> {
+            net.minecraft.client.renderer.item.ItemProperties.register(ModFalcon.VEHICLE_ITEM.get(),
+                    SpaceXWorks.id("soot"), (stack, level, entity, seed) -> com.chazweimer.spacexworks.falcon.BoosterHistory
+                            .sootStage(com.chazweimer.spacexworks.falcon.BoosterHistory.flights(stack)));
+            // "spacexworks:mvac" = 1 for an MVac untested Merlin, else 0 (Graphics Lead's untested_merlin override).
+            net.minecraft.client.renderer.item.ItemProperties.register(com.chazweimer.spacexworks.registry.ModMerlin.UNTESTED.get(),
+                    SpaceXWorks.id("mvac"), (stack, level, entity, seed) -> com.chazweimer.spacexworks.merlin.MerlinData
+                            .typeOf(stack) == com.chazweimer.spacexworks.merlin.MerlinType.MVAC ? 1.0F : 0.0F);
+        });
     }
 
     /** Grid fin model is not tied to a block state, so it is baked as a standalone model. */
