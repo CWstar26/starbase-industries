@@ -78,6 +78,8 @@
   "message.spacexworks.weather_no_go": "Weather NO-GO: no launch in rain or thunder.",
   "screen.spacexworks.console.scrubbed_pad_abort": "Scrubbed (pad abort)",
   "screen.spacexworks.console.scrubbed_static_fire": "Scrubbed (static fire)",
+  "screen.spacexworks.console.expended": "Expended",
+  "message.spacexworks.booster_expended": "Mission success: booster expended.",
   "screen.spacexworks.console.static_fire_running": "Static fire: running",
   "message.spacexworks.static_fire_started": "Static fire: ignition.",
   "message.spacexworks.static_fire_complete": "Static fire complete.",

@@ -34,4 +34,13 @@ class FlightLogTest {
         assertEquals(10, FlightLog.CHAT_ENTRIES);
         assertEquals(FlightLogBook.Outcome.LOST, FlightLogBook.outcome("bogus"));
     }
+
+    @Test
+    void expendedIsASuccessfulMission() {
+        assertEquals("#2  B1002  Day 3  Expended", new FlightLogBook.Entry(2, "B1002", 3, FlightLogBook.Outcome.EXPENDED).line());
+        org.junit.jupiter.api.Assertions.assertTrue(FlightLogBook.Outcome.EXPENDED.missionSuccess());
+        org.junit.jupiter.api.Assertions.assertTrue(FlightLogBook.Outcome.LANDED.missionSuccess());
+        org.junit.jupiter.api.Assertions.assertFalse(FlightLogBook.Outcome.LOST.missionSuccess());
+        org.junit.jupiter.api.Assertions.assertFalse(FlightLogBook.Outcome.SCRUBBED.missionSuccess());
+    }
 }

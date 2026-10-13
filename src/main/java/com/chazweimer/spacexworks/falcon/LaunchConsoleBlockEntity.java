@@ -491,8 +491,10 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
         flightEntity = null;
         velocity = 0;
         altitude = 0;
-        recovery = 2;
-        FlightLog.record(server, boosterSerial, FlightLogBook.Outcome.LOST);
+        recovery = 3; // Q49: "Expended" on the console
+        FlightLog.record(server, boosterSerial, FlightLogBook.Outcome.EXPENDED);
+        FalconMessages.actionBar(server, worldPosition, FalconMessages.BOOSTER_EXPENDED);
+        FalconMessages.chat(server, worldPosition, net.minecraft.network.chat.Component.translatable(FalconMessages.BOOSTER_EXPENDED));
         setChanged();
     }
 

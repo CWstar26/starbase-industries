@@ -7,7 +7,15 @@ import java.util.List;
 /** Idea 2: pure flight log contents (no Minecraft types), wrapped by the FlightLog SavedData. */
 public final class FlightLogBook {
     /** SCRUBBED = pad abort (Q34): logged, never counted as a booster flight. */
-    public enum Outcome { LANDED, LOST, SCRUBBED }
+    /** EXPENDED (Q49) = expendable booster after a good ascent: a successful mission, not a loss. */
+    public enum Outcome {
+        LANDED, LOST, SCRUBBED, EXPENDED;
+
+        /** Q49: a landed booster or an expended one after a good ascent completed the mission. */
+        public boolean missionSuccess() {
+            return this == LANDED || this == EXPENDED;
+        }
+    }
 
     public record Entry(int flight, String serial, long day, Outcome outcome) {
         public String line() {
@@ -16,6 +24,7 @@ public final class FlightLogBook {
                         case LANDED -> "Landed";
                         case LOST -> "Lost";
                         case SCRUBBED -> "Scrubbed (pad abort)";
+                        case EXPENDED -> "Expended";
                     };
         }
     }

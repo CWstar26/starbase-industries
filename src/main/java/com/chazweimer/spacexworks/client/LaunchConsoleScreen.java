@@ -170,6 +170,9 @@ public final class LaunchConsoleScreen extends AbstractContainerScreen<LaunchCon
         if (state == 2) {
             return "lost";
         }
+        if (state == 3) {
+            return Component.translatable("screen.spacexworks.console.expended").getString();
+        }
         return "-";
     }
 

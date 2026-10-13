@@ -15,6 +15,7 @@ public final class FalconMessages {
 
     public static final String WEATHER_NO_GO = "message.spacexworks.weather_no_go";
     public static final String PAD_ABORT = "message.spacexworks.pad_abort";
+    public static final String BOOSTER_EXPENDED = "message.spacexworks.booster_expended";
     public static final String STATIC_FIRE_STARTED = "message.spacexworks.static_fire_started";
     public static final String STATIC_FIRE_COMPLETE = "message.spacexworks.static_fire_complete";
     public static final String STATIC_FIRE_SCRUB = "message.spacexworks.static_fire_scrub";
