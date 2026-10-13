@@ -105,5 +105,9 @@
   "message.spacexworks.milestone.boostback": "Boostback burn started. Booster heading home.",
   "message.spacexworks.milestone.entry_burn": "Entry burn.",
   "message.spacexworks.milestone.landing_burn": "Landing burn. Booster in sight above the pad.",
-  "block.spacexworks.test_stand_controller": "Test Stand Controller"
+  "block.spacexworks.test_stand_controller": "Test Stand Controller",
+  "message.spacexworks.controller_linked": "Controller linked to test stand at %s, %s, %s.",
+  "message.spacexworks.controller_too_far": "Too far from the linked test stand. Place the controller within %s blocks.",
+  "tooltip.spacexworks.controller_not_linked": "Not linked. Sneak + right-click a Merlin Test Stand to link.",
+  "tooltip.spacexworks.controller_linked": "Linked to test stand at %s, %s, %s"
 }

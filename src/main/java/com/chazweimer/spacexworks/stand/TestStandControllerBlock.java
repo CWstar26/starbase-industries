@@ -10,7 +10,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 
 /** Test stand controller. The front faces the player who placed it. */
-public class TestStandControllerBlock extends HorizontalDirectionalBlock {
+public class TestStandControllerBlock extends HorizontalDirectionalBlock implements net.minecraft.world.level.block.EntityBlock {
     public static final MapCodec<TestStandControllerBlock> CODEC = simpleCodec(TestStandControllerBlock::new);
 
     public TestStandControllerBlock(Properties properties) {
@@ -30,6 +30,21 @@ public class TestStandControllerBlock extends HorizontalDirectionalBlock {
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(FACING);
+    }
+
+    @org.jetbrains.annotations.Nullable
+    @Override
+    public net.minecraft.world.level.block.entity.BlockEntity newBlockEntity(net.minecraft.core.BlockPos pos, BlockState state) {
+        return new TestStandControllerBlockEntity(pos, state);
+    }
+
+    @Override
+    public void setPlacedBy(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos, BlockState state,
+            @org.jetbrains.annotations.Nullable net.minecraft.world.entity.LivingEntity placer, net.minecraft.world.item.ItemStack stack) {
+        super.setPlacedBy(level, pos, state, placer, stack);
+        if (!level.isClientSide() && level.getBlockEntity(pos) instanceof TestStandControllerBlockEntity controller) {
+            controller.link(TestStandControllerItem.linkedStand(stack));
+        }
     }
 
     @Override

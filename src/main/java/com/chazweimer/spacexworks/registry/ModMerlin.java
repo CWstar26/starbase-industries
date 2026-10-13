@@ -59,13 +59,15 @@ public final class ModMerlin {
             () -> new MerlinEngineBlockItem(ENGINE_BLOCK.get(), new Item.Properties().stacksTo(1)));
     public static final DeferredHolder<Item, BlockItem> TEST_STAND = ITEMS.register("test_stand",
             () -> new BlockItem(TEST_STAND_BLOCK.get(), new Item.Properties()));
-    public static final DeferredHolder<Item, BlockItem> TEST_STAND_CONTROLLER = ITEMS.register("test_stand_controller",
-            () -> new BlockItem(TEST_STAND_CONTROLLER_BLOCK.get(), new Item.Properties()));
+    public static final DeferredHolder<Item, com.chazweimer.spacexworks.stand.TestStandControllerItem> TEST_STAND_CONTROLLER = ITEMS.register("test_stand_controller",
+            () -> new com.chazweimer.spacexworks.stand.TestStandControllerItem(TEST_STAND_CONTROLLER_BLOCK.get(), new Item.Properties()));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MerlinEngineBlockEntity>> ENGINE_BE =
             BLOCK_ENTITIES.register("merlin_engine", () -> Builder.of(MerlinEngineBlockEntity::new, ENGINE_BLOCK.get()).build(null));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TestStandBlockEntity>> TEST_STAND_BE =
             BLOCK_ENTITIES.register("test_stand", () -> Builder.of(TestStandBlockEntity::new, TEST_STAND_BLOCK.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.chazweimer.spacexworks.stand.TestStandControllerBlockEntity>> TEST_STAND_CONTROLLER_BE =
+            BLOCK_ENTITIES.register("test_stand_controller", () -> Builder.of(com.chazweimer.spacexworks.stand.TestStandControllerBlockEntity::new, TEST_STAND_CONTROLLER_BLOCK.get()).build(null));
     public static final DeferredHolder<net.minecraft.world.inventory.MenuType<?>, net.minecraft.world.inventory.MenuType<TestStandMenu>> TEST_STAND_MENU =
             MENUS.register("test_stand", () -> IMenuTypeExtension.create(TestStandMenu::fromNetwork));
     public static final DeferredHolder<net.minecraft.world.item.crafting.RecipeSerializer<?>, net.minecraft.world.item.crafting.RecipeSerializer<MerlinRefurbishmentRecipe>> REFURBISHMENT =
