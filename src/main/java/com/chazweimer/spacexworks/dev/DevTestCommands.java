@@ -29,6 +29,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * TEST SHORTCUT ONLY (op level 2): /spacexworks_test rocket | merlins | stockbay <controller pos> [fillEnergy]
  * | timeline <console pos> <1..120> (TEST SHORTCUT: speeds up the off-screen flight clock; real times are unchanged).
  * | controllerspeed <controller pos> <1..120> (TEST SHORTCUT: speeds up a test stand controller test; durations unchanged).
+ * | padfail (TEST SHORTCUT: the next pad-hold engine check fails once, then the locked check is restored).
  * Merlin stats are rolled with the real MerlinRolls.rollFreshEfficiency code; no gameplay path uses this.
  */
 public final class DevTestCommands {
@@ -66,12 +67,27 @@ public final class DevTestCommands {
                         .then(Commands.argument("scale", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 120))
                                 .executes(ctx -> controllerSpeed(ctx.getSource(), BlockPosArgument.getLoadedBlockPos(ctx, "pos"),
                                         com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "scale"))))))
+                .then(Commands.literal("padfail").executes(ctx -> padFail(ctx.getSource())))
                 .then(Commands.literal("merlins").executes(ctx -> merlins(ctx.getSource())))
                 .then(Commands.literal("stockbay")
                         .then(Commands.argument("pos", BlockPosArgument.blockPos())
                                 .executes(ctx -> stock(ctx.getSource(), BlockPosArgument.getLoadedBlockPos(ctx, "pos"), false))
                                 .then(Commands.literal("fillEnergy")
                                         .executes(ctx -> stock(ctx.getSource(), BlockPosArgument.getLoadedBlockPos(ctx, "pos"), true))))));
+    }
+
+    /**
+     * TEST SHORTCUT (op level 2): arms a one-shot forced engine failure for the next pad-hold engine check,
+     * then restores the locked check. Lets a pad abort be reproduced in game without waiting on the real odds.
+     */
+    private static int padFail(CommandSourceStack source) {
+        com.chazweimer.spacexworks.falcon.HoldDown.setHook((heldTicks, efficiency, present, roll) -> {
+            if (heldTicks != com.chazweimer.spacexworks.falcon.HoldDown.ENGINE_CHECK_TICK) return false;
+            com.chazweimer.spacexworks.falcon.HoldDown.setHook(null);
+            return true;
+        });
+        source.sendSuccess(() -> Component.literal("TEST SHORTCUT: next pad-hold engine check will fail (one shot)"), true);
+        return 1;
     }
 
     /** TEST SHORTCUT (op level 2): multiplies a test stand controller's test clock. Program durations are unchanged. */
