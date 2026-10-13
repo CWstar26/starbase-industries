@@ -1,0 +1,12 @@
+{
+  "textures": {"fin": "spacexworks:block/grid_fin", "particle": "spacexworks:block/grid_fin"},
+  "elements": [
+    {"name":"lattice","from":[5,8,-1],"to":[11,14,0],
+     "faces":{"north":{"uv":[0,0,16,16],"texture":"#fin"},"south":{"uv":[0,0,16,16],"texture":"#fin"},
+              "east":{"uv":[0,0,1,16],"texture":"#fin"},"west":{"uv":[0,0,1,16],"texture":"#fin"},
+              "up":{"uv":[0,0,16,1],"texture":"#fin"},"down":{"uv":[0,0,16,1],"texture":"#fin"}}},
+    {"name":"hinge","from":[7,13.5,-0.5],"to":[9,14.5,0],
+     "faces":{"north":{"uv":[0,0,2,1],"texture":"#fin"},"up":{"uv":[0,0,2,1],"texture":"#fin"},
+              "down":{"uv":[0,0,2,1],"texture":"#fin"},"east":{"uv":[0,0,1,1],"texture":"#fin"},"west":{"uv":[0,0,1,1],"texture":"#fin"}}}
+  ]
+}
