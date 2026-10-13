@@ -17,9 +17,9 @@ public final class TestStandControllerScreen extends AbstractContainerScreen<Tes
     private static final int GREEN = 0xFF3CFF5A;
     private static final int READOUT_X = 31, READOUT_Y = 17, READOUT_W = 82, READOUT_H = 38;
     private static final int PRESET_X = 121, PRESET_Y = 17, PRESET_W = 47, PRESET_H = 12;
-    private static final int TRACK_X = 8, DURATION_Y = 63, THROTTLE_Y = 75, TRACK_W = 118, TRACK_H = 6;
+    private static final int TRACK_X = 8, DURATION_Y = 59, THROTTLE_Y = 67, TRACK_W = 118, TRACK_H = 4;
     private static final int KNOB_U = 176, KNOB_V = 40, KNOB_W = 6, KNOB_H = 10;
-    private static final int START_X = 131, START_Y = 62, START_W = 38, START_H = 20;
+    private static final int START_X = 131, START_Y = 58, START_W = 38, START_H = 20;
     private static final String[] PRESET_NAMES = {"Ignition", "Accept.", "Sweep"};
 
     /** 0 none, 1 duration, 2 throttle. */
@@ -31,7 +31,7 @@ public final class TestStandControllerScreen extends AbstractContainerScreen<Tes
         super(menu, inventory, title);
         this.imageWidth = 176;
         this.imageHeight = 166;
-        this.inventoryLabelY = imageHeight - 94;
+        this.inventoryLabelY = 72; // clears sliders; inventory slots at y=84
         this.titleLabelY = 6;
     }
 
@@ -70,7 +70,7 @@ public final class TestStandControllerScreen extends AbstractContainerScreen<Tes
     @Override
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
         graphics.drawString(font, title, titleLabelX, titleLabelY, 0x404040, false);
-        // No "Inventory" label: the throttle slider sits where it would draw.
+        graphics.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, 0x404040, false);
         for (int i = 0; i < PRESET_NAMES.length; i++) {
             graphics.drawCenteredString(font, PRESET_NAMES[i], PRESET_X + PRESET_W / 2, PRESET_Y + i * PRESET_H + 2, 0xFFFFFF);
         }
@@ -124,12 +124,12 @@ public final class TestStandControllerScreen extends AbstractContainerScreen<Tes
                 send(TestStandControllerMenu.BUTTON_START);
                 return true;
             }
-            if (over(TRACK_X, DURATION_Y - 2, TRACK_W, TRACK_H + 4, mx, my)) {
+            if (over(TRACK_X, DURATION_Y - (KNOB_H - TRACK_H) / 2, TRACK_W, KNOB_H, mx, my)) {
                 dragging = 1;
                 drag(mx);
                 return true;
             }
-            if (over(TRACK_X, THROTTLE_Y - 2, TRACK_W, TRACK_H + 4, mx, my)) {
+            if (over(TRACK_X, THROTTLE_Y - (KNOB_H - TRACK_H) / 2, TRACK_W, KNOB_H, mx, my)) {
                 dragging = 2;
                 drag(mx);
                 return true;
