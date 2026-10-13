@@ -403,11 +403,11 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
         vehicle.restorePropellant(vehicle.loxAmount() - draw.lox, vehicle.rp1Amount() - draw.rp1,
                 vehicle.loxTier(), vehicle.rp1Tier());
         snapshot(vehicle);
-        record = true;
         scrubbed = false;
         staticFireScrub = false;
         boolean[] failed = StaticFire.check().failed(efficiency, present, server.random::nextInt);
         if (failed != null) {
+            record = true; // only a scrub leaves a record; a good static fire does not block the countdown
             for (int i = 0; i < StaticFire.ENGINES && i < failed.length; i++) {
                 if (failed[i]) {
                     engines[i].code = MountedEngine.FAILURE;
