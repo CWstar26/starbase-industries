@@ -71,6 +71,15 @@ public final class SpaceXWorksClient {
     @SubscribeEvent
     public static void registerParticles(RegisterParticleProvidersEvent event) {
         event.registerSpriteSet(ModGigaBay.ENGINE_FLAME.get(), FlameParticle.Provider::new);
-        event.registerSpriteSet(ModGigaBay.LAUNCH_SMOKE.get(), SmokeParticle.Provider::new);
+        // Vanilla SmokeParticle tints itself to a random 0-0.3 grey (near black); reset the tint to white so the
+        // white-grey launch_smoke texture shows as drawn.
+        event.registerSpriteSet(ModGigaBay.LAUNCH_SMOKE.get(), sprites -> {
+            SmokeParticle.Provider vanilla = new SmokeParticle.Provider(sprites);
+            return (type, level, x, y, z, dx, dy, dz) -> {
+                net.minecraft.client.particle.Particle p = vanilla.createParticle(type, level, x, y, z, dx, dy, dz);
+                if (p != null) p.setColor(1.0F, 1.0F, 1.0F);
+                return p;
+            };
+        });
     }
 }
