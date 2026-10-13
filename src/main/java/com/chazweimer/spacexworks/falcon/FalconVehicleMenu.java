@@ -11,6 +11,9 @@ import net.minecraft.world.item.ItemStack;
 
 public final class FalconVehicleMenu extends AbstractContainerMenu {
     public static final int BUTTON_MATE = 0;
+    /** Q46 booster-engine slot position (slot item origin, 16x16; frame is x-1..x+17). */
+    public static final int BOOSTER_ENGINE_X = 134;
+    public static final int BOOSTER_ENGINE_Y = 36;
 
     private final FalconVehicleBlockEntity vehicle;
     private final int[] data = new int[8];
@@ -27,6 +30,7 @@ public final class FalconVehicleMenu extends AbstractContainerMenu {
         addLimitedSlot(FalconVehicleBlockEntity.SLOT_FAIRING, 116, 18);
         addLimitedSlot(FalconVehicleBlockEntity.SLOT_FINS, 116, 36, FalconVehicleBlockEntity.RECOVERY_SET);
         addLimitedSlot(FalconVehicleBlockEntity.SLOT_LEGS, 116, 54, FalconVehicleBlockEntity.RECOVERY_SET);
+        addLimitedSlot(FalconVehicleBlockEntity.SLOT_BOOSTER_ENGINE, BOOSTER_ENGINE_X, BOOSTER_ENGINE_Y);
         for (int row = 0; row < 3; row++) {
             for (int column = 0; column < 9; column++) {
                 addSlot(new Slot(inventory, column + row * 9 + 9, 8 + column * 18, 139 + row * 18));

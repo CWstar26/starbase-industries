@@ -780,6 +780,9 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
             ItemStack stack = new ItemStack(ModMerlin.ENGINE.get());
             MerlinData.writeEngine(stack, engine.efficiency, engine.flightCount, engine.type);
             if (engine.refurbishedAt > 0) MerlinData.setRefurbishedAt(stack, engine.refurbishedAt);
+            if (!flown && engine.code == MountedEngine.FAILURE) {
+                MerlinData.setFailed(stack, true); // Q46: a pad-failed engine is marked failed
+            }
             vehicle.giveEngine(slot, stack);
         }
         if (fairing && LandingReturn.returnsFairing(flown)) {
@@ -809,6 +812,9 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
             ItemStack stack = new ItemStack(ModMerlin.ENGINE.get());
             MerlinData.writeEngine(stack, engine.efficiency, engine.flightCount, engine.type);
             if (engine.refurbishedAt > 0) MerlinData.setRefurbishedAt(stack, engine.refurbishedAt);
+            if (!flown && engine.code == MountedEngine.FAILURE) {
+                MerlinData.setFailed(stack, true);
+            }
             Block.popResource(server, pos, stack);
         }
         if (fairing && LandingReturn.returnsFairing(flown)) {

@@ -29,11 +29,13 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import org.jetbrains.annotations.Nullable;
 
 public final class FalconVehicleBlockEntity extends BlockEntity implements Container, MenuProvider {
-    public static final int SLOT_COUNT = 13;
+    public static final int SLOT_COUNT = 14;
     public static final int SLOT_MVAC = 9;
     public static final int SLOT_FAIRING = 10;
     public static final int SLOT_FINS = 11;
     public static final int SLOT_LEGS = 12;
+    /** Q46: strongback refit booster-engine slot; swaps into a failed sea-level position. */
+    public static final int SLOT_BOOSTER_ENGINE = 13;
     /** Locked: the orbit check needs all 4 grid fins and all 4 landing legs. */
     public static final int RECOVERY_SET = 4;
     private static final int TRANSFER_MB = 500;
@@ -183,6 +185,9 @@ public final class FalconVehicleBlockEntity extends BlockEntity implements Conta
 
     /** Checklist step 1: all 9 sea-level Merlins and the MVac are mounted. */
     public boolean enginesMounted() {
+        if (anyFailedEngine()) {
+            return false; // Q46: no launch until the failed engine is replaced
+        }
         for (boolean engine : present()) {
             if (!engine) {
                 return false;
@@ -362,6 +367,21 @@ public final class FalconVehicleBlockEntity extends BlockEntity implements Conta
         return values;
     }
 
+    private boolean[] failedEngines() {
+        boolean[] failed = new boolean[10];
+        for (int slot = 0; slot < 10; slot++) {
+            failed[slot] = MerlinData.isFailed(items.get(slot));
+        }
+        return failed;
+    }
+
+    public boolean anyFailedEngine() {
+        for (boolean f : failedEngines()) {
+            if (f) return true;
+        }
+        return false;
+    }
+
     private boolean[] present() {
         boolean[] values = new boolean[10];
         for (int slot = 0; slot < 10; slot++) {
@@ -407,6 +427,17 @@ public final class FalconVehicleBlockEntity extends BlockEntity implements Conta
 
     @Override
     public void setItem(int slot, ItemStack stack) {
+        if (slot == SLOT_BOOSTER_ENGINE && !stack.isEmpty() && canPlaceItem(slot, stack)) {
+            int target = BoosterEngineSwap.failedPosition(failedEngines());
+            if (target >= 0) {
+                ItemStack failed = items.get(target);
+                items.set(target, stack.copyWithCount(1));
+                stack.shrink(1);
+                items.set(slot, failed);
+                setChanged();
+                return;
+            }
+        }
         items.set(slot, stack);
         setChanged();
     }
@@ -418,6 +449,9 @@ public final class FalconVehicleBlockEntity extends BlockEntity implements Conta
         }
         if (slot == SLOT_MVAC) {
             return MerlinData.installable(stack) && MvacRefit.accepts(MerlinData.isEngine(stack), MerlinData.typeOf(stack) == MerlinType.MVAC, MerlinData.flightCount(stack));
+        }
+        if (slot == SLOT_BOOSTER_ENGINE) {
+            return MerlinData.installable(stack) && MerlinData.typeOf(stack) == MerlinType.SEA_LEVEL;
         }
         if (slot == SLOT_FAIRING) {
             return stack.is(ModFalcon.FAIRING.get());
