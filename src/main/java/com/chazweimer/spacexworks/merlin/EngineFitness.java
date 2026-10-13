@@ -31,4 +31,13 @@ public final class EngineFitness {
         }
         return false;
     }
+
+    /**
+     * Giga Bay regular input slots: anything except a Merlin engine that is not installable (failed or flown since
+     * its last refurbish). Those may only go to the refurbish slot (flown) or nowhere (failed).
+     */
+    public static boolean bayInputAccepts(boolean merlinEngine, boolean testedEngine, int flightCount,
+            int refurbishedAtFlights, boolean failed) {
+        return !merlinEngine || installable(testedEngine, flightCount, refurbishedAtFlights, failed);
+    }
 }

@@ -102,6 +102,12 @@ public final class MerlinData {
         return EngineFitness.installable(isEngine(stack), flightCount(stack), refurbishedAt(stack), isFailed(stack));
     }
 
+    /** Giga Bay regular input slots (see {@link EngineFitness#bayInputAccepts}). */
+    public static boolean bayInputAccepts(ItemStack stack) {
+        return EngineFitness.bayInputAccepts(stack.is(ModMerlin.ENGINE.get()), isEngine(stack), flightCount(stack),
+                refurbishedAt(stack), isFailed(stack));
+    }
+
     private static void setKey(ItemStack stack, java.util.function.Consumer<CompoundTag> edit) {
         CompoundTag tag = tag(stack);
         if (tag == null) {

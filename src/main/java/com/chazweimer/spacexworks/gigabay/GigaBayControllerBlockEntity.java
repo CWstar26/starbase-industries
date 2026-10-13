@@ -46,7 +46,9 @@ public final class GigaBayControllerBlockEntity extends BlockEntity implements n
         protected void onContentsChanged(int slot) { setChanged(); }
         @Override
         public boolean isItemValid(int slot, ItemStack stack) {
-            return slot != REFURBISH_SLOT || GigaBayRecipe.isRefurbishable(stack);
+            if (slot == REFURBISH_SLOT) return GigaBayRecipe.isRefurbishable(stack);
+            if (slot < INPUT_SLOTS) return com.chazweimer.spacexworks.merlin.MerlinData.bayInputAccepts(stack);
+            return true;
         }
         @Override
         public int getSlotLimit(int slot) { return slot == REFURBISH_SLOT ? 1 : super.getSlotLimit(slot); }

@@ -134,7 +134,7 @@ public final class GigaBayRecipe implements Recipe<RecipeInput> {
 
     /** True when the stack is a test-passed (flight-ready) Merlin of the given type. */
     public static boolean isTestPassed(ItemStack stack, MerlinType type) {
-        return MerlinData.isEngine(stack) && MerlinData.typeOf(stack) == type;
+        return MerlinData.installable(stack) && MerlinData.typeOf(stack) == type;
     }
 
     @Override

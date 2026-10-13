@@ -53,4 +53,13 @@ class EngineFitnessTest {
         installed[2] = false; // empty slot ignored
         assertFalse(EngineFitness.anyNeedsRefurbish(installed, flights, refurb));
     }
+
+    @Test
+    void bayInputsRejectFailedAndFlownUnrefurbishedEngines() {
+        assertTrue(EngineFitness.bayInputAccepts(false, false, 0, 0, false)); // not an engine
+        assertTrue(EngineFitness.bayInputAccepts(true, true, 0, 0, false));   // new tested engine
+        assertTrue(EngineFitness.bayInputAccepts(true, true, 2, 2, false));   // refurbished
+        assertFalse(EngineFitness.bayInputAccepts(true, true, 0, 0, true));   // failed
+        assertFalse(EngineFitness.bayInputAccepts(true, true, 1, 0, false));  // flown, not refurbished
+    }
 }
