@@ -1,0 +1,66 @@
+package com.chazweimer.spacexworks.client;
+
+import com.chazweimer.spacexworks.SpaceXWorks;
+import com.chazweimer.spacexworks.registry.ModFalcon;
+import com.chazweimer.spacexworks.registry.ModFluids;
+import com.chazweimer.spacexworks.registry.ModMerlin;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
+import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
+import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
+
+@EventBusSubscriber(modid = SpaceXWorks.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+public final class SpaceXWorksClient {
+    private static final ResourceLocation STILL = SpaceXWorks.id("block/fluid_still");
+    private static final ResourceLocation FLOWING = SpaceXWorks.id("block/fluid_flow");
+
+    private SpaceXWorksClient() {}
+
+    @SubscribeEvent
+    public static void registerFluidExtensions(RegisterClientExtensionsEvent event) {
+        ModFluids.ALL.forEach((id, registered) -> {
+            int tint = id.tint();
+            event.registerFluidType(new IClientFluidTypeExtensions() {
+                @Override
+                public int getTintColor() {
+                    return tint;
+                }
+
+                @Override
+                public ResourceLocation getStillTexture() {
+                    return STILL;
+                }
+
+                @Override
+                public ResourceLocation getFlowingTexture() {
+                    return FLOWING;
+                }
+            }, registered.type().get());
+        });
+    }
+
+    @SubscribeEvent
+    public static void registerScreens(RegisterMenuScreensEvent event) {
+        event.register(ModMerlin.TEST_STAND_MENU.get(), TestStandScreen::new);
+        event.register(ModFalcon.VEHICLE_MENU.get(), FalconVehicleScreen::new);
+        event.register(ModFalcon.CONSOLE_MENU.get(), LaunchConsoleScreen::new);
+    }
+
+    @SubscribeEvent
+    public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(ModFalcon.ASCENT.get(), FalconAscentRenderer::new);
+    }
+
+    @SubscribeEvent
+    public static void registerItemColors(RegisterColorHandlersEvent.Item event) {
+        ModFluids.ALL.forEach((id, registered) -> {
+            int tint = id.tint();
+            event.register((stack, index) -> index == 1 ? tint : 0xFFFFFFFF, registered.bucket().get());
+        });
+    }
+}

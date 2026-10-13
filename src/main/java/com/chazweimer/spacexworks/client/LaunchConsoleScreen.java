@@ -1,0 +1,136 @@
+package com.chazweimer.spacexworks.client;
+
+import com.chazweimer.spacexworks.falcon.FalconFlightMath;
+import com.chazweimer.spacexworks.falcon.LaunchConsoleMenu;
+import com.chazweimer.spacexworks.falcon.MountedEngine;
+import com.chazweimer.spacexworks.propellant.PropellantTier;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
+
+public final class LaunchConsoleScreen extends AbstractContainerScreen<LaunchConsoleMenu> {
+    public LaunchConsoleScreen(LaunchConsoleMenu menu, Inventory inventory, Component title) {
+        super(menu, inventory, title);
+        this.imageWidth = 176;
+        this.imageHeight = 222;
+    }
+
+    @Override
+    protected void init() {
+        super.init();
+        addRenderableWidget(Button.builder(Component.translatable("gui.spacexworks.umbilicals"), button -> click(LaunchConsoleMenu.BUTTON_UMBILICAL))
+                .bounds(leftPos + 8, topPos + 168, 78, 20)
+                .build());
+        addRenderableWidget(Button.builder(Component.translatable("gui.spacexworks.start_countdown"), button -> click(LaunchConsoleMenu.BUTTON_COUNTDOWN))
+                .bounds(leftPos + 90, topPos + 168, 78, 20)
+                .build());
+        addRenderableWidget(Button.builder(Component.translatable("gui.spacexworks.abort"), button -> click(LaunchConsoleMenu.BUTTON_ABORT))
+                .bounds(leftPos + 8, topPos + 192, 78, 20)
+                .build());
+        addRenderableWidget(Button.builder(Component.translatable("gui.spacexworks.clear_record"), button -> click(LaunchConsoleMenu.BUTTON_CLEAR))
+                .bounds(leftPos + 90, topPos + 192, 78, 20)
+                .build());
+    }
+
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        super.render(graphics, mouseX, mouseY, partialTick);
+        renderTooltip(graphics, mouseX, mouseY);
+    }
+
+    @Override
+    protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
+        graphics.fill(leftPos, topPos, leftPos + imageWidth, topPos + imageHeight, 0xFFC6C6C6);
+    }
+
+    @Override
+    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
+        int flags = menu.flags();
+        int y = 6;
+        y = line(graphics, title.getString(), y);
+        y = line(graphics, "Mated: " + yes(flags, 1), y);
+        y = line(graphics, "Umbilicals: " + yes(flags, 2), y);
+        y = line(graphics, "Propellant: " + yes(flags, 4), y);
+        int seconds = menu.countdownTicks() == 0 ? 0 : (menu.countdownTicks() + 19) / 20;
+        y = line(graphics, "Countdown: " + seconds, y);
+        y = line(graphics, "Liftoff: " + yes(flags, 16), y);
+        y = line(graphics, "LOX " + menu.loxAmount() + " mB " + tier(menu.loxTier()), y);
+        y = line(graphics, "RP-1 " + menu.rp1Amount() + " mB " + tier(menu.rp1Tier()), y);
+        y = line(graphics, "Altitude: " + menu.altitude(), y);
+        y = line(graphics, "Velocity: " + menu.velocity(), y);
+        y = line(graphics, "Remaining: " + (menu.remaining() < 0 ? "-" : menu.remaining() + "%"), y);
+        y = reasons(graphics, y);
+        y = line(graphics, "Recovery: " + recovery(menu.recovery()), y);
+        line(graphics, "Engines: " + engines(), y);
+    }
+
+    private int reasons(GuiGraphics graphics, int y) {
+        int reasons = menu.reasons();
+        if ((reasons & FalconFlightMath.REASON_EFFICIENCY) != 0) {
+            y = line(graphics, "Efficiency below 80%.", y);
+        }
+        if ((reasons & FalconFlightMath.REASON_ENGINES) != 0) {
+            y = line(graphics, "Too many engine failures.", y);
+        }
+        if ((reasons & FalconFlightMath.REASON_HARDWARE) != 0) {
+            y = line(graphics, "Recovery hardware missing.", y);
+        }
+        return y;
+    }
+
+    private String engines() {
+        StringBuilder text = new StringBuilder();
+        for (int slot = 0; slot < 10; slot++) {
+            if (slot > 0) {
+                text.append(' ');
+            }
+            text.append(engineName(menu.engineCode(slot)));
+        }
+        return text.toString();
+    }
+
+    private int line(GuiGraphics graphics, String text, int y) {
+        graphics.drawString(font, text, 8, y, 0x404040, false);
+        return y + 10;
+    }
+
+    private void click(int id) {
+        if (minecraft != null && minecraft.gameMode != null) {
+            minecraft.gameMode.handleInventoryButtonClick(menu.containerId, id);
+        }
+    }
+
+    private static String yes(int flags, int bit) {
+        return (flags & bit) != 0 ? "yes" : "no";
+    }
+
+    private static String tier(int ordinal) {
+        if (ordinal < 0 || ordinal >= PropellantTier.values().length) {
+            return "-";
+        }
+        return PropellantTier.values()[ordinal].name().toLowerCase();
+    }
+
+    private static String recovery(int state) {
+        if (state == 1) {
+            return "recovered";
+        }
+        if (state == 2) {
+            return "lost";
+        }
+        return "-";
+    }
+
+    private static String engineName(int code) {
+        return switch (code) {
+            case MountedEngine.NOMINAL -> "ok";
+            case MountedEngine.DEGRADED -> "deg";
+            case MountedEngine.SHUTDOWN -> "shut";
+            case MountedEngine.FAILURE -> "fail";
+            case MountedEngine.LOST -> "lost";
+            default -> "-";
+        };
+    }
+}

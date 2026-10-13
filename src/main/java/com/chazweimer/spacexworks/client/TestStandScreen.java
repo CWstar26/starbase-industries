@@ -1,0 +1,40 @@
+package com.chazweimer.spacexworks.client;
+
+import com.chazweimer.spacexworks.stand.TestStandBlockEntity;
+import com.chazweimer.spacexworks.stand.TestStandMenu;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Inventory;
+
+public final class TestStandScreen extends AbstractContainerScreen<TestStandMenu> {
+    private static final ResourceLocation TEXTURE = ResourceLocation.withDefaultNamespace("textures/gui/container/furnace.png");
+
+    public TestStandScreen(TestStandMenu menu, Inventory inventory, Component title) {
+        super(menu, inventory, title);
+    }
+
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        super.render(graphics, mouseX, mouseY, partialTick);
+        renderTooltip(graphics, mouseX, mouseY);
+    }
+
+    @Override
+    protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
+        int x = this.leftPos;
+        int y = this.topPos;
+        graphics.blit(TEXTURE, x, y, 0.0F, 0.0F, this.imageWidth, this.imageHeight, 256, 256);
+        int width = this.menu.progress() * 24 / TestStandBlockEntity.DURATION;
+        if (width > 0) {
+            graphics.blit(TEXTURE, x + 79, y + 34, 176.0F, 14.0F, width, 16, 256, 256);
+        }
+    }
+
+    @Override
+    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
+        super.renderLabels(graphics, mouseX, mouseY);
+        graphics.drawString(this.font, this.menu.fluidAmount() + " mB", 80, 54, 0x404040, false);
+    }
+}

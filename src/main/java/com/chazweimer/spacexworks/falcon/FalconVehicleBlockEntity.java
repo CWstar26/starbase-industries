@@ -1,0 +1,388 @@
+package com.chazweimer.spacexworks.falcon;
+
+import com.chazweimer.spacexworks.merlin.MerlinData;
+import com.chazweimer.spacexworks.merlin.MerlinType;
+import com.chazweimer.spacexworks.propellant.PropellantId;
+import com.chazweimer.spacexworks.propellant.PropellantLoad;
+import com.chazweimer.spacexworks.propellant.PropellantTier;
+import com.chazweimer.spacexworks.registry.ModFalcon;
+import com.chazweimer.spacexworks.registry.ModTags;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.NonNullList;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.Container;
+import net.minecraft.world.ContainerHelper;
+import net.minecraft.world.MenuProvider;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import org.jetbrains.annotations.Nullable;
+
+public final class FalconVehicleBlockEntity extends BlockEntity implements Container, MenuProvider {
+    public static final int SLOT_COUNT = 13;
+    public static final int SLOT_MVAC = 9;
+    public static final int SLOT_FAIRING = 10;
+    public static final int SLOT_FINS = 11;
+    public static final int SLOT_LEGS = 12;
+    private static final int TRANSFER_MB = 500;
+
+    private final NonNullList<ItemStack> items = NonNullList.withSize(SLOT_COUNT, ItemStack.EMPTY);
+    private int loxAmount;
+    private int rp1Amount;
+    @Nullable
+    private PropellantTier loxTier;
+    @Nullable
+    private PropellantTier rp1Tier;
+    private boolean mated;
+    @Nullable
+    private BlockPos strongbackPos;
+
+    public FalconVehicleBlockEntity(BlockPos pos, BlockState state) {
+        super(ModFalcon.VEHICLE_BE.get(), pos, state);
+    }
+
+    public boolean isMated() {
+        return mated && strongbackPos != null;
+    }
+
+    public boolean isMatedTo(BlockPos pos) {
+        return mated && pos.equals(strongbackPos);
+    }
+
+    public int loxAmount() {
+        return loxAmount;
+    }
+
+    public int rp1Amount() {
+        return rp1Amount;
+    }
+
+    public int propellantTotal() {
+        return loxAmount + rp1Amount;
+    }
+
+    @Nullable
+    public PropellantTier loxTier() {
+        return loxTier;
+    }
+
+    @Nullable
+    public PropellantTier rp1Tier() {
+        return rp1Tier;
+    }
+
+    public boolean isFullLoad() {
+        return loxAmount >= PropellantLoad.loxMb() && rp1Amount >= PropellantLoad.rp1Mb();
+    }
+
+    public boolean recoveryHardware() {
+        return items.get(SLOT_FINS).is(ModFalcon.FINS.get()) && items.get(SLOT_LEGS).is(ModFalcon.LEGS.get());
+    }
+
+    public boolean fairingAttached() {
+        return items.get(SLOT_FAIRING).is(ModFalcon.FAIRING.get());
+    }
+
+    public int averageEfficiency() {
+        return FalconFlightMath.averageEfficiency(efficiencies(), present());
+    }
+
+    public int lowestEfficiency() {
+        return FalconFlightMath.lowestEfficiency(efficiencies(), present());
+    }
+
+    public boolean tryMate(BlockPos strongback) {
+        if (!(level != null && level.getBlockEntity(strongback) instanceof StrongbackBlockEntity back)) {
+            return false;
+        }
+        if (!back.link(worldPosition)) {
+            return false;
+        }
+        mated = true;
+        strongbackPos = strongback.immutable();
+        setChanged();
+        return true;
+    }
+
+    public boolean mateToNeighbor() {
+        if (level == null) {
+            return false;
+        }
+        for (Direction direction : horizontal()) {
+            BlockPos neighbor = worldPosition.relative(direction);
+            if (level.getBlockEntity(neighbor) instanceof StrongbackBlockEntity && tryMate(neighbor)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public void clearMate() {
+        mated = false;
+        if (level != null && strongbackPos != null && level.getBlockEntity(strongbackPos) instanceof StrongbackBlockEntity back) {
+            back.unlink(worldPosition);
+        }
+        strongbackPos = null;
+        setChanged();
+    }
+
+    /** Copies are already stored on the console. Empty the vehicle so block removal cannot drop them. */
+    public void prepareForLaunch() {
+        clearMate();
+        items.clear();
+        loxAmount = 0;
+        rp1Amount = 0;
+        loxTier = null;
+        rp1Tier = null;
+        setChanged();
+    }
+
+    public void pullPropellant(Level level, BlockPos strongback) {
+        int loxBudget = Math.min(TRANSFER_MB, Math.max(0, PropellantLoad.loxMb() - loxAmount));
+        int rp1Budget = Math.min(TRANSFER_MB, Math.max(0, PropellantLoad.rp1Mb() - rp1Amount));
+        if (loxBudget == 0 && rp1Budget == 0) {
+            return;
+        }
+        for (Direction direction : Direction.values()) {
+            if (loxBudget == 0 && rp1Budget == 0) {
+                break;
+            }
+            BlockPos tankPos = strongback.relative(direction);
+            if (!level.getBlockState(tankPos).is(ModTags.PROPELLANT_STORAGE)) {
+                continue;
+            }
+            IFluidHandler handler = level.getCapability(Capabilities.FluidHandler.BLOCK, tankPos, direction.getOpposite());
+            if (handler == null) {
+                handler = level.getCapability(Capabilities.FluidHandler.BLOCK, tankPos, null);
+            }
+            if (handler == null) {
+                continue;
+            }
+            if (loxBudget > 0) {
+                loxBudget -= drain(handler, true, loxBudget);
+            }
+            if (rp1Budget > 0) {
+                rp1Budget -= drain(handler, false, rp1Budget);
+            }
+        }
+        setChanged();
+    }
+
+    public void giveEngine(int slot, ItemStack stack) {
+        items.set(slot, stack);
+        setChanged();
+    }
+
+    public int menuValue(int index) {
+        return switch (index) {
+            case 0 -> mated ? 1 : 0;
+            case 1 -> loxAmount >>> 16;
+            case 2 -> loxAmount & 0xFFFF;
+            case 3 -> rp1Amount >>> 16;
+            case 4 -> rp1Amount & 0xFFFF;
+            case 5 -> loxTier == null ? -1 : loxTier.ordinal();
+            case 6 -> rp1Tier == null ? -1 : rp1Tier.ordinal();
+            case 7 -> isFullLoad() ? 1 : 0;
+            default -> 0;
+        };
+    }
+
+    public void giveAttachment(int slot) {
+        ItemStack stack = ItemStack.EMPTY;
+        if (slot == SLOT_FAIRING) {
+            stack = new ItemStack(ModFalcon.FAIRING.get());
+        } else if (slot == SLOT_FINS) {
+            stack = new ItemStack(ModFalcon.FINS.get());
+        } else if (slot == SLOT_LEGS) {
+            stack = new ItemStack(ModFalcon.LEGS.get());
+        }
+        items.set(slot, stack);
+        setChanged();
+    }
+
+    private int drain(IFluidHandler handler, boolean lox, int budget) {
+        int taken = 0;
+        for (int tank = 0; tank < handler.getTanks() && taken < budget; tank++) {
+            FluidStack contents = handler.getFluidInTank(tank);
+            PropellantId id = contents.isEmpty() ? null : PropellantId.fromFluid(contents.getFluid());
+            if (id == null || !id.isFlightPropellant() || isLox(id) != lox) {
+                continue;
+            }
+            int want = Math.min(budget - taken, contents.getAmount());
+            FluidStack drained = handler.drain(new FluidStack(contents.getFluid(), want), IFluidHandler.FluidAction.EXECUTE);
+            if (drained.isEmpty()) {
+                continue;
+            }
+            accept(id, drained.getAmount());
+            taken += drained.getAmount();
+        }
+        return taken;
+    }
+
+    private void accept(PropellantId id, int amount) {
+        if (isLox(id)) {
+            loxTier = FalconFlightMath.lowerTier(loxTier, id.tier());
+            loxAmount += amount;
+        } else {
+            rp1Tier = FalconFlightMath.lowerTier(rp1Tier, id.tier());
+            rp1Amount += amount;
+        }
+    }
+
+    private static boolean isLox(PropellantId id) {
+        return id.path().startsWith("densified_lox");
+    }
+
+    private int[] efficiencies() {
+        int[] values = new int[10];
+        for (int slot = 0; slot < 10; slot++) {
+            values[slot] = MerlinData.efficiency(items.get(slot));
+        }
+        return values;
+    }
+
+    private boolean[] present() {
+        boolean[] values = new boolean[10];
+        for (int slot = 0; slot < 10; slot++) {
+            ItemStack stack = items.get(slot);
+            MerlinType expected = slot == SLOT_MVAC ? MerlinType.MVAC : MerlinType.SEA_LEVEL;
+            values[slot] = MerlinData.isEngine(stack) && MerlinData.typeOf(stack) == expected;
+        }
+        return values;
+    }
+
+    private static Direction[] horizontal() {
+        return new Direction[] {Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST};
+    }
+
+    @Override
+    public int getContainerSize() {
+        return items.size();
+    }
+
+    @Override
+    public boolean isEmpty() {
+        return items.stream().allMatch(ItemStack::isEmpty);
+    }
+
+    @Override
+    public ItemStack getItem(int slot) {
+        return items.get(slot);
+    }
+
+    @Override
+    public ItemStack removeItem(int slot, int amount) {
+        ItemStack removed = ContainerHelper.removeItem(items, slot, amount);
+        if (!removed.isEmpty()) {
+            setChanged();
+        }
+        return removed;
+    }
+
+    @Override
+    public ItemStack removeItemNoUpdate(int slot) {
+        return ContainerHelper.takeItem(items, slot);
+    }
+
+    @Override
+    public void setItem(int slot, ItemStack stack) {
+        items.set(slot, stack);
+        setChanged();
+    }
+
+    @Override
+    public boolean canPlaceItem(int slot, ItemStack stack) {
+        if (slot >= 0 && slot < SLOT_MVAC) {
+            return MerlinData.isEngine(stack) && MerlinData.typeOf(stack) == MerlinType.SEA_LEVEL;
+        }
+        if (slot == SLOT_MVAC) {
+            return MerlinData.isEngine(stack) && MerlinData.typeOf(stack) == MerlinType.MVAC;
+        }
+        if (slot == SLOT_FAIRING) {
+            return stack.is(ModFalcon.FAIRING.get());
+        }
+        if (slot == SLOT_FINS) {
+            return stack.is(ModFalcon.FINS.get());
+        }
+        if (slot == SLOT_LEGS) {
+            return stack.is(ModFalcon.LEGS.get());
+        }
+        return false;
+    }
+
+    @Override
+    public boolean stillValid(Player player) {
+        if (level == null || level.getBlockEntity(worldPosition) != this) {
+            return false;
+        }
+        return player.distanceToSqr(worldPosition.getX() + 0.5D, worldPosition.getY() + 0.5D, worldPosition.getZ() + 0.5D) <= 64.0D;
+    }
+
+    @Override
+    public void clearContent() {
+        items.clear();
+    }
+
+    @Override
+    public Component getDisplayName() {
+        return Component.translatable("block.spacexworks.falcon_vehicle");
+    }
+
+    @Nullable
+    @Override
+    public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) {
+        return new FalconVehicleMenu(id, inventory, this);
+    }
+
+    @Override
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        ContainerHelper.saveAllItems(tag, items, registries);
+        tag.putInt("Lox", loxAmount);
+        tag.putInt("Rp1", rp1Amount);
+        if (loxTier != null) {
+            tag.putString("LoxTier", loxTier.name());
+        }
+        if (rp1Tier != null) {
+            tag.putString("Rp1Tier", rp1Tier.name());
+        }
+        tag.putBoolean("Mated", mated);
+        if (strongbackPos != null) {
+            tag.putLong("Strongback", strongbackPos.asLong());
+        }
+    }
+
+    @Override
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        ContainerHelper.loadAllItems(tag, items, registries);
+        loxAmount = tag.getInt("Lox");
+        rp1Amount = tag.getInt("Rp1");
+        loxTier = tier(tag, "LoxTier");
+        rp1Tier = tier(tag, "Rp1Tier");
+        mated = tag.getBoolean("Mated");
+        strongbackPos = tag.contains("Strongback") ? BlockPos.of(tag.getLong("Strongback")) : null;
+    }
+
+    @Nullable
+    private static PropellantTier tier(CompoundTag tag, String key) {
+        if (!tag.contains(key)) {
+            return null;
+        }
+        try {
+            return PropellantTier.valueOf(tag.getString(key));
+        } catch (IllegalArgumentException ex) {
+            return null;
+        }
+    }
+}

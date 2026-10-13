@@ -1,0 +1,14 @@
+{
+  "neoforge:conditions": [
+    { "type": "neoforge:mod_loaded", "modid": "create" },
+    { "type": "neoforge:mod_loaded", "modid": "mekanism" }
+  ],
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    { "item": "mekanism:alloy_reinforced" },
+    { "item": "create:brass_sheet" },
+    { "item": "mekanism:basic_control_circuit" }
+  ],
+  "result": { "id": "spacexworks:injector_faceplate", "count": 1 }
+}

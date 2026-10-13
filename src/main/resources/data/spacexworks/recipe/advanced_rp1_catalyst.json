@@ -1,0 +1,27 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "create"
+    }
+  ],
+  "type": "create:mixing",
+  "heat_requirement": "heated",
+  "processing_time": 300,
+  "ingredients": [
+    {
+      "item": "minecraft:gold_ingot"
+    },
+    {
+      "type": "neoforge:single",
+      "amount": 1000,
+      "fluid": "spacexworks:rp1_catalyst"
+    }
+  ],
+  "results": [
+    {
+      "amount": 1000,
+      "id": "spacexworks:advanced_rp1_catalyst"
+    }
+  ]
+}

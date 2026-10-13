@@ -1,0 +1,30 @@
+package com.chazweimer.spacexworks;
+
+import com.chazweimer.spacexworks.registry.ModCreativeTabs;
+import com.chazweimer.spacexworks.registry.ModFalcon;
+import com.chazweimer.spacexworks.registry.ModFluids;
+import com.chazweimer.spacexworks.registry.ModMerlin;
+import com.mojang.logging.LogUtils;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.common.Mod;
+import org.slf4j.Logger;
+
+@Mod(SpaceXWorks.MOD_ID)
+public final class SpaceXWorks {
+    public static final String MOD_ID = "spacexworks";
+    public static final Logger LOGGER = LogUtils.getLogger();
+
+    public SpaceXWorks(IEventBus modBus) {
+        ModFluids.register(modBus);
+        ModMerlin.register(modBus);
+        ModFalcon.register(modBus);
+        ModCreativeTabs.register(modBus);
+        modBus.addListener(ModFluids::registerCapabilities);
+        modBus.addListener(ModMerlin::registerCapabilities);
+    }
+
+    public static ResourceLocation id(String path) {
+        return ResourceLocation.fromNamespaceAndPath(MOD_ID, path);
+    }
+}

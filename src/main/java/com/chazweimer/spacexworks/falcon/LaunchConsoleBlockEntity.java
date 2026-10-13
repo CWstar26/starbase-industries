@@ -1,0 +1,610 @@
+package com.chazweimer.spacexworks.falcon;
+
+import com.chazweimer.spacexworks.merlin.MerlinData;
+import com.chazweimer.spacexworks.merlin.MerlinType;
+import com.chazweimer.spacexworks.merlin.MerlinWear;
+import com.chazweimer.spacexworks.propellant.PropellantTier;
+import com.chazweimer.spacexworks.registry.ModFalcon;
+import com.chazweimer.spacexworks.registry.ModMerlin;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.MenuProvider;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import org.jetbrains.annotations.Nullable;
+
+public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuProvider {
+    public static final int COUNTDOWN_TICKS = 200;
+    public static final int DATA_COUNT = 24;
+
+    private boolean toggle;
+    private boolean wasPowered;
+    private boolean booted;
+    private boolean lastMated;
+    private boolean lastUmbilical;
+    private boolean lastFueled;
+    private int countdown;
+    private boolean record;
+    private boolean flightOpen;
+    private int grace;
+    private int ascentId = -1;
+    private int altitude;
+    private int velocity;
+    private int savedLox;
+    private int savedRp1;
+    @Nullable
+    private PropellantTier savedLoxTier;
+    @Nullable
+    private PropellantTier savedRp1Tier;
+    private boolean fairing;
+    private boolean fins;
+    private boolean legs;
+    private int remaining = -1;
+    private int reasons;
+    private int recovery;
+    private int orbit;
+    @Nullable
+    private BlockPos landingZone;
+    @Nullable
+    private BlockPos padPos;
+    private final MountedEngine[] engines = newEngines();
+
+    public LaunchConsoleBlockEntity(BlockPos pos, BlockState state) {
+        super(ModFalcon.CONSOLE_BE.get(), pos, state);
+    }
+
+    public static void serverTick(Level level, BlockPos pos, BlockState state, LaunchConsoleBlockEntity console) {
+        console.tickServer();
+    }
+
+    public boolean umbilicalsConnected() {
+        return toggle || (level != null && level.hasNeighborSignal(worldPosition));
+    }
+
+    public void setLandingZone(BlockPos pos) {
+        landingZone = pos.immutable();
+        setChanged();
+    }
+
+    public void noteTelemetry(int altitudeBlocks) {
+        if (!flightOpen) {
+            return;
+        }
+        altitude = altitudeBlocks;
+        velocity = 1;
+        setChanged();
+    }
+
+    public void toggleUmbilicals() {
+        toggle = !toggle;
+        if (countdown > 0 && !umbilicalsConnected()) {
+            countdown = 0;
+        }
+        setChanged();
+    }
+
+    public void requestCountdown() {
+        if (canStart()) {
+            countdown = COUNTDOWN_TICKS;
+            if (level instanceof ServerLevel server) {
+                FalconMessages.actionBar(server, worldPosition, FalconMessages.COUNTDOWN_STARTED);
+            }
+            setChanged();
+        }
+    }
+
+    public void abortCountdown() {
+        if (countdown > 0) {
+            countdown = 0;
+            setChanged();
+        }
+    }
+
+    public void clearRecord() {
+        if (flightOpen) {
+            return;
+        }
+        record = false;
+        altitude = 0;
+        velocity = 0;
+        savedLox = 0;
+        savedRp1 = 0;
+        savedLoxTier = null;
+        savedRp1Tier = null;
+        fairing = false;
+        fins = false;
+        legs = false;
+        remaining = -1;
+        reasons = 0;
+        recovery = 0;
+        orbit = 0;
+        padPos = null;
+        for (int i = 0; i < engines.length; i++) {
+            engines[i] = new MountedEngine();
+        }
+        setChanged();
+    }
+
+    public void finishFlight() {
+        if (!flightOpen || !(level instanceof ServerLevel server)) {
+            return;
+        }
+        flightOpen = false;
+        velocity = 0;
+        int[] efficiency = new int[10];
+        boolean[] present = new boolean[10];
+        for (int i = 0; i < 10; i++) {
+            efficiency[i] = engines[i].efficiency;
+            present[i] = engines[i].present;
+        }
+        FalconFlightMath.Simulation sim = FalconFlightMath.simulate(
+                efficiency, present, FalconFlightMath.recoveryHardware(fins, legs), savedLoxTier, savedRp1Tier, server.random::nextInt);
+        remaining = sim.remainingPercent();
+        reasons = sim.reasons();
+        orbit = sim.orbit() ? 1 : 2;
+        for (int i = 0; i < 10; i++) {
+            engines[i].code = codeFor(present[i], sim.degraded()[i], sim.earlyShutdown()[i], sim.failed()[i]);
+        }
+        if (!sim.orbit()) {
+            FalconMessages.actionBar(server, worldPosition, FalconMessages.ASCENT_FAILURE);
+            setChanged();
+            return;
+        }
+        for (int i = 0; i < 10; i++) {
+            if (!engines[i].present) {
+                continue;
+            }
+            MerlinWear.Result worn = MerlinWear.apply(engines[i].efficiency, engines[i].flightCount, server.random::nextInt);
+            engines[i].efficiency = worn.efficiency();
+            engines[i].flightCount = worn.flightCount();
+        }
+        if (FalconFlightMath.recoverySucceeds(sim.remainingPercent(), sim.average(), server.random::nextInt)) {
+            recovery = 1;
+            placeStage(server, null);
+            FalconMessages.actionBar(server, worldPosition, FalconMessages.ORBIT_RECOVERED);
+        } else {
+            recovery = 2;
+            boolean[] lost = FalconFlightMath.destructionMask(present, server.random::nextInt);
+            int destroyed = 0;
+            for (int i = 0; i < 10; i++) {
+                if (!lost[i]) {
+                    if (engines[i].present) {
+                        engines[i].efficiency = FalconFlightMath.applyExtraLoss(engines[i].efficiency, server.random::nextInt);
+                    }
+                    continue;
+                }
+                engines[i].code = MountedEngine.LOST;
+                destroyed++;
+            }
+            BlockPos spot = placeStage(server, lost);
+            dropScrap(server, spot == null ? worldPosition : spot, destroyed);
+            FalconMessages.actionBar(server, worldPosition, FalconMessages.STAGE_LOST);
+        }
+        setChanged();
+    }
+
+    public int menuValue(int index) {
+        FalconVehicleBlockEntity vehicle = vehicle();
+        int flags = 0;
+        if (vehicle != null) {
+            flags |= 1;
+        }
+        if (umbilicalsConnected()) {
+            flags |= 2;
+        }
+        if (vehicle != null && vehicle.isFullLoad()) {
+            flags |= 4;
+        }
+        if (countdown > 0) {
+            flags |= 8;
+        }
+        if (record) {
+            flags |= 16;
+        }
+        if (landingZone != null) {
+            flags |= 32;
+        }
+        if (flightOpen) {
+            flags |= 64;
+        }
+        if (toggle) {
+            flags |= 128;
+        }
+        int lox = record ? savedLox : vehicle == null ? 0 : vehicle.loxAmount();
+        int rp1 = record ? savedRp1 : vehicle == null ? 0 : vehicle.rp1Amount();
+        PropellantTier loxTier = record ? savedLoxTier : vehicle == null ? null : vehicle.loxTier();
+        PropellantTier rp1Tier = record ? savedRp1Tier : vehicle == null ? null : vehicle.rp1Tier();
+        return switch (index) {
+            case 0 -> flags;
+            case 1 -> countdown;
+            case 2 -> lox >>> 16;
+            case 3 -> lox & 0xFFFF;
+            case 4 -> rp1 >>> 16;
+            case 5 -> rp1 & 0xFFFF;
+            case 6 -> loxTier == null ? -1 : loxTier.ordinal();
+            case 7 -> rp1Tier == null ? -1 : rp1Tier.ordinal();
+            case 8 -> altitude;
+            case 9 -> velocity;
+            case 10 -> remaining;
+            case 11 -> reasons;
+            case 12 -> recovery;
+            case 13 -> orbit;
+            default -> index >= 14 && index < 24 ? engines[index - 14].code : 0;
+        };
+    }
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        if (level instanceof ServerLevel server) {
+            ConsoleIndex.add(server, worldPosition);
+        }
+    }
+
+    @Override
+    public void setRemoved() {
+        if (level instanceof ServerLevel server) {
+            ConsoleIndex.remove(server, worldPosition);
+        }
+        super.setRemoved();
+    }
+
+    @Override
+    public Component getDisplayName() {
+        return Component.translatable("block.spacexworks.launch_console");
+    }
+
+    @Nullable
+    @Override
+    public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) {
+        return new LaunchConsoleMenu(id, inventory, this);
+    }
+
+    public boolean stillValid(Player player) {
+        if (level == null || level.getBlockEntity(worldPosition) != this) {
+            return false;
+        }
+        return player.distanceToSqr(worldPosition.getX() + 0.5D, worldPosition.getY() + 0.5D, worldPosition.getZ() + 0.5D) <= 64.0D;
+    }
+
+    private void tickServer() {
+        if (!(level instanceof ServerLevel server)) {
+            return;
+        }
+        watchFlight(server);
+        FalconVehicleBlockEntity vehicle = vehicle();
+        boolean matedNow = vehicle != null;
+        boolean umbilicalNow = umbilicalsConnected();
+        boolean fueledNow = vehicle != null && vehicle.isFullLoad();
+        if (!booted) {
+            lastMated = matedNow;
+            lastUmbilical = umbilicalNow;
+            lastFueled = fueledNow;
+            booted = true;
+        } else if ((matedNow && !lastMated) || (umbilicalNow && !lastUmbilical) || (fueledNow && !lastFueled)) {
+            FalconMessages.actionBar(server, worldPosition, FalconMessages.CHECKLIST_STEP);
+        }
+        lastMated = matedNow;
+        lastUmbilical = umbilicalNow;
+        lastFueled = fueledNow;
+
+        boolean powered = level.hasNeighborSignal(worldPosition);
+        boolean rising = powered && !wasPowered;
+        boolean falling = !powered && wasPowered;
+        wasPowered = powered;
+        if (countdown > 0) {
+            if (!stepsReady(vehicle) || falling) {
+                countdown = 0;
+            } else {
+                countdown--;
+                if (countdown == 0) {
+                    launch(server, vehicle);
+                }
+            }
+            setChanged();
+            return;
+        }
+        if (rising) {
+            requestCountdown();
+        }
+    }
+
+    private void watchFlight(ServerLevel server) {
+        if (!flightOpen) {
+            return;
+        }
+        net.minecraft.world.entity.Entity ascent = server.getEntity(ascentId);
+        if (ascent == null || ascent.isRemoved()) {
+            grace++;
+            if (grace > 20) {
+                finishFlight();
+            }
+        } else {
+            grace = 0;
+        }
+    }
+
+    private boolean canStart() {
+        return countdown == 0 && !record && !flightOpen && stepsReady(vehicle());
+    }
+
+    private boolean stepsReady(@Nullable FalconVehicleBlockEntity vehicle) {
+        return vehicle != null && umbilicalsConnected() && vehicle.isFullLoad();
+    }
+
+    private void launch(ServerLevel server, @Nullable FalconVehicleBlockEntity vehicle) {
+        if (vehicle == null || !stepsReady(vehicle)) {
+            return;
+        }
+        snapshot(vehicle);
+        BlockPos vehiclePos = vehicle.getBlockPos();
+        record = true;
+        flightOpen = true;
+        grace = 0;
+        altitude = 0;
+        velocity = 1;
+        remaining = -1;
+        reasons = 0;
+        recovery = 0;
+        orbit = 0;
+        FalconAscentEntity ascent = new FalconAscentEntity(
+                server, worldPosition, vehiclePos.getX() + 0.5D, vehiclePos.getY(), vehiclePos.getZ() + 0.5D);
+        server.addFreshEntity(ascent);
+        ascentId = ascent.getId();
+        vehicle.prepareForLaunch();
+        server.removeBlock(vehiclePos, false);
+        FalconMessages.actionBar(server, worldPosition, FalconMessages.LIFTOFF_AUTHORIZED);
+        setChanged();
+    }
+
+    private void snapshot(FalconVehicleBlockEntity vehicle) {
+        savedLox = vehicle.loxAmount();
+        savedRp1 = vehicle.rp1Amount();
+        savedLoxTier = vehicle.loxTier();
+        savedRp1Tier = vehicle.rp1Tier();
+        fairing = vehicle.fairingAttached();
+        fins = vehicle.getItem(FalconVehicleBlockEntity.SLOT_FINS).is(ModFalcon.FINS.get());
+        legs = vehicle.getItem(FalconVehicleBlockEntity.SLOT_LEGS).is(ModFalcon.LEGS.get());
+        padPos = vehicle.getBlockPos().immutable();
+        for (int slot = 0; slot < 10; slot++) {
+            MountedEngine engine = new MountedEngine();
+            ItemStack stack = vehicle.getItem(slot);
+            MerlinType expected = slot == FalconVehicleBlockEntity.SLOT_MVAC ? MerlinType.MVAC : MerlinType.SEA_LEVEL;
+            if (MerlinData.isEngine(stack) && MerlinData.typeOf(stack) == expected) {
+                engine.present = true;
+                engine.efficiency = MerlinData.efficiency(stack);
+                engine.flightCount = MerlinData.flightCount(stack);
+                engine.type = expected;
+                engine.code = MountedEngine.NOMINAL;
+            }
+            engines[slot] = engine;
+        }
+    }
+
+    @Nullable
+    private BlockPos placeStage(ServerLevel server, @Nullable boolean[] lost) {
+        BlockPos spot = findSpot(server);
+        if (spot == null) {
+            dropReturnedPieces(server, worldPosition, lost);
+            return null;
+        }
+        server.setBlock(spot, ModFalcon.VEHICLE_BLOCK.get().defaultBlockState(), 3);
+        if (!(server.getBlockEntity(spot) instanceof FalconVehicleBlockEntity vehicle)) {
+            dropReturnedPieces(server, spot, lost);
+            return null;
+        }
+        for (int slot = 0; slot < 10; slot++) {
+            MountedEngine engine = engines[slot];
+            if (!engine.present || engine.type == null || engine.code == MountedEngine.LOST) {
+                continue;
+            }
+            if (lost != null && lost[slot]) {
+                continue;
+            }
+            ItemStack stack = new ItemStack(ModMerlin.ENGINE.get());
+            MerlinData.writeEngine(stack, engine.efficiency, engine.flightCount, engine.type);
+            vehicle.giveEngine(slot, stack);
+        }
+        if (fairing) {
+            vehicle.giveAttachment(FalconVehicleBlockEntity.SLOT_FAIRING);
+        }
+        if (fins) {
+            vehicle.giveAttachment(FalconVehicleBlockEntity.SLOT_FINS);
+        }
+        if (legs) {
+            vehicle.giveAttachment(FalconVehicleBlockEntity.SLOT_LEGS);
+        }
+        return spot;
+    }
+
+    private void dropReturnedPieces(ServerLevel server, BlockPos pos, @Nullable boolean[] lost) {
+        for (int slot = 0; slot < 10; slot++) {
+            MountedEngine engine = engines[slot];
+            if (!engine.present || engine.type == null || engine.code == MountedEngine.LOST) {
+                continue;
+            }
+            if (lost != null && lost[slot]) {
+                continue;
+            }
+            ItemStack stack = new ItemStack(ModMerlin.ENGINE.get());
+            MerlinData.writeEngine(stack, engine.efficiency, engine.flightCount, engine.type);
+            Block.popResource(server, pos, stack);
+        }
+        if (fairing) {
+            Block.popResource(server, pos, new ItemStack(ModFalcon.FAIRING.get()));
+        }
+        if (fins) {
+            Block.popResource(server, pos, new ItemStack(ModFalcon.FINS.get()));
+        }
+        if (legs) {
+            Block.popResource(server, pos, new ItemStack(ModFalcon.LEGS.get()));
+        }
+    }
+
+    private void dropScrap(ServerLevel server, BlockPos pos, int destroyed) {
+        if (destroyed <= 0) {
+            return;
+        }
+        Item scrap = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("mekanism", "alloy_reinforced"));
+        if (scrap != Items.AIR) {
+            Block.popResource(server, pos, new ItemStack(scrap, destroyed));
+        }
+    }
+
+    @Nullable
+    private BlockPos findSpot(ServerLevel server) {
+        BlockPos origin = padPos == null ? worldPosition : padPos;
+        if (landingZone != null && server.getBlockState(landingZone).is(ModFalcon.LANDING_ZONE_BLOCK.get())) {
+            origin = landingZone;
+        }
+        BlockPos[] candidates = {
+                origin.above(), origin.north(), origin.south(), origin.east(), origin.west(), origin
+        };
+        for (BlockPos candidate : candidates) {
+            if (server.getBlockState(candidate).canBeReplaced()) {
+                return candidate;
+            }
+        }
+        return null;
+    }
+
+    @Nullable
+    private FalconVehicleBlockEntity vehicle() {
+        StrongbackBlockEntity strongback = strongback();
+        return strongback == null ? null : strongback.vehicle();
+    }
+
+    @Nullable
+    private StrongbackBlockEntity strongback() {
+        if (level == null) {
+            return null;
+        }
+        for (Direction direction : new Direction[] {Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST}) {
+            if (level.getBlockEntity(worldPosition.relative(direction)) instanceof StrongbackBlockEntity strongback) {
+                return strongback;
+            }
+        }
+        return null;
+    }
+
+    private static int codeFor(boolean present, boolean degraded, boolean shutdown, boolean failed) {
+        if (!present) {
+            return MountedEngine.EMPTY;
+        }
+        if (failed) {
+            return MountedEngine.FAILURE;
+        }
+        if (shutdown) {
+            return MountedEngine.SHUTDOWN;
+        }
+        if (degraded) {
+            return MountedEngine.DEGRADED;
+        }
+        return MountedEngine.NOMINAL;
+    }
+
+    private static MountedEngine[] newEngines() {
+        MountedEngine[] engines = new MountedEngine[10];
+        for (int i = 0; i < engines.length; i++) {
+            engines[i] = new MountedEngine();
+        }
+        return engines;
+    }
+
+    @Override
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        tag.putBoolean("Toggle", toggle);
+        tag.putBoolean("WasPowered", wasPowered);
+        tag.putInt("Countdown", countdown);
+        tag.putBoolean("Record", record);
+        tag.putBoolean("FlightOpen", flightOpen);
+        tag.putInt("AscentId", ascentId);
+        tag.putInt("Altitude", altitude);
+        tag.putInt("Velocity", velocity);
+        tag.putInt("Lox", savedLox);
+        tag.putInt("Rp1", savedRp1);
+        if (savedLoxTier != null) {
+            tag.putString("LoxTier", savedLoxTier.name());
+        }
+        if (savedRp1Tier != null) {
+            tag.putString("Rp1Tier", savedRp1Tier.name());
+        }
+        tag.putBoolean("Fairing", fairing);
+        tag.putBoolean("Fins", fins);
+        tag.putBoolean("Legs", legs);
+        tag.putInt("Remaining", remaining);
+        tag.putInt("Reasons", reasons);
+        tag.putInt("Recovery", recovery);
+        tag.putInt("Orbit", orbit);
+        if (landingZone != null) {
+            tag.putLong("Landing", landingZone.asLong());
+        }
+        if (padPos != null) {
+            tag.putLong("Pad", padPos.asLong());
+        }
+        ListTag list = new ListTag();
+        for (MountedEngine engine : engines) {
+            list.add(engine.save());
+        }
+        tag.put("Engines", list);
+    }
+
+    @Override
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        toggle = tag.getBoolean("Toggle");
+        wasPowered = tag.getBoolean("WasPowered");
+        countdown = tag.getInt("Countdown");
+        record = tag.getBoolean("Record");
+        flightOpen = tag.getBoolean("FlightOpen");
+        ascentId = tag.getInt("AscentId");
+        altitude = tag.getInt("Altitude");
+        velocity = tag.getInt("Velocity");
+        savedLox = tag.getInt("Lox");
+        savedRp1 = tag.getInt("Rp1");
+        savedLoxTier = tier(tag, "LoxTier");
+        savedRp1Tier = tier(tag, "Rp1Tier");
+        fairing = tag.getBoolean("Fairing");
+        fins = tag.getBoolean("Fins");
+        legs = tag.getBoolean("Legs");
+        remaining = tag.contains("Remaining") ? tag.getInt("Remaining") : -1;
+        reasons = tag.getInt("Reasons");
+        recovery = tag.getInt("Recovery");
+        orbit = tag.getInt("Orbit");
+        landingZone = tag.contains("Landing") ? BlockPos.of(tag.getLong("Landing")) : null;
+        padPos = tag.contains("Pad") ? BlockPos.of(tag.getLong("Pad")) : null;
+        ListTag list = tag.getList("Engines", Tag.TAG_COMPOUND);
+        for (int i = 0; i < engines.length && i < list.size(); i++) {
+            engines[i] = MountedEngine.load(list.getCompound(i));
+        }
+    }
+
+    @Nullable
+    private static PropellantTier tier(CompoundTag tag, String key) {
+        if (!tag.contains(key)) {
+            return null;
+        }
+        try {
+            return PropellantTier.valueOf(tag.getString(key));
+        } catch (IllegalArgumentException ex) {
+            return null;
+        }
+    }
+}

@@ -1,0 +1,26 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "create"
+    }
+  ],
+  "type": "create:mixing",
+  "processing_time": 300,
+  "ingredients": [
+    {
+      "item": "minecraft:blue_ice"
+    },
+    {
+      "type": "neoforge:single",
+      "amount": 1000,
+      "fluid": "spacexworks:cryo_coolant"
+    }
+  ],
+  "results": [
+    {
+      "amount": 1000,
+      "id": "spacexworks:advanced_cryo_coolant"
+    }
+  ]
+}

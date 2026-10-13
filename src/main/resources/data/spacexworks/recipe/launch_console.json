@@ -1,0 +1,14 @@
+{
+  "neoforge:conditions": [
+    { "type": "neoforge:mod_loaded", "modid": "create" },
+    { "type": "neoforge:mod_loaded", "modid": "mekanism" }
+  ],
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    { "item": "mekanism:basic_control_circuit" },
+    { "item": "create:precision_mechanism" },
+    { "item": "minecraft:glass_pane" }
+  ],
+  "result": { "id": "spacexworks:launch_console", "count": 1 }
+}

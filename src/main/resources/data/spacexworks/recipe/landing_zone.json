@@ -1,0 +1,12 @@
+{
+  "neoforge:conditions": [
+    { "type": "neoforge:mod_loaded", "modid": "mekanism" }
+  ],
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    { "item": "mekanism:steel_casing" },
+    { "item": "minecraft:heavy_weighted_pressure_plate" }
+  ],
+  "result": { "id": "spacexworks:landing_zone", "count": 1 }
+}

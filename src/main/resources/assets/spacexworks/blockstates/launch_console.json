@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"spacexworks:block/launch_console"},"facing=east":{"model":"spacexworks:block/launch_console","y":90},"facing=south":{"model":"spacexworks:block/launch_console","y":180},"facing=west":{"model":"spacexworks:block/launch_console","y":270}}}

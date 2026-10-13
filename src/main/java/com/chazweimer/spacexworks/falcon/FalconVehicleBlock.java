@@ -1,0 +1,68 @@
+package com.chazweimer.spacexworks.falcon;
+
+import com.mojang.serialization.MapCodec;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Containers;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BaseEntityBlock;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import org.jetbrains.annotations.Nullable;
+
+public final class FalconVehicleBlock extends BaseEntityBlock {
+    public static final MapCodec<FalconVehicleBlock> CODEC = simpleCodec(FalconVehicleBlock::new);
+
+    public FalconVehicleBlock(Properties properties) {
+        super(properties);
+    }
+
+    public FalconVehicleBlock() {
+        this(Properties.of().strength(3.5F, 6.0F).sound(SoundType.METAL).noLootTable());
+    }
+
+    @Override
+    protected MapCodec<? extends BaseEntityBlock> codec() {
+        return CODEC;
+    }
+
+    @Override
+    public RenderShape getRenderShape(BlockState state) {
+        return RenderShape.MODEL;
+    }
+
+    @Nullable
+    @Override
+    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return new FalconVehicleBlockEntity(pos, state);
+    }
+
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        open(level, pos, player);
+        return InteractionResult.sidedSuccess(level.isClientSide());
+    }
+
+    @Override
+    public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
+        if (!level.isClientSide() && !player.getAbilities().instabuild
+                && level.getBlockEntity(pos) instanceof FalconVehicleBlockEntity vehicle) {
+            vehicle.clearMate();
+            popResource(level, pos, new ItemStack(this));
+            Containers.dropContents(level, pos, vehicle);
+        }
+        return super.playerWillDestroy(level, pos, state, player);
+    }
+
+    private static void open(Level level, BlockPos pos, Player player) {
+        if (player instanceof ServerPlayer server && level.getBlockEntity(pos) instanceof FalconVehicleBlockEntity vehicle) {
+            server.openMenu(vehicle, buf -> buf.writeBlockPos(pos));
+        }
+    }
+}

@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "mekanism:elite_fluid_tank",
+      "required": false
+    },
+    {
+      "id": "mekanism:ultimate_fluid_tank",
+      "required": false
+    }
+  ]
+}

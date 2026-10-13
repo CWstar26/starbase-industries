@@ -1,0 +1,27 @@
+package com.chazweimer.spacexworks.falcon;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+
+public final class FalconMessages {
+    public static final String ORBIT_RECOVERED = "message.spacexworks.orbit_recovered";
+    public static final String ASCENT_FAILURE = "message.spacexworks.ascent_failure";
+    public static final String STAGE_LOST = "message.spacexworks.stage_lost";
+    public static final String CHECKLIST_STEP = "message.spacexworks.checklist_step";
+    public static final String COUNTDOWN_STARTED = "message.spacexworks.countdown_started";
+    public static final String LIFTOFF_AUTHORIZED = "message.spacexworks.liftoff_authorized";
+
+    private FalconMessages() {}
+
+    public static void actionBar(ServerLevel level, BlockPos pos, String key) {
+        Component message = Component.translatable(key);
+        double range = 64.0D * 64.0D;
+        for (ServerPlayer player : level.players()) {
+            if (player.distanceToSqr(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D) <= range) {
+                player.displayClientMessage(message, true);
+            }
+        }
+    }
+}

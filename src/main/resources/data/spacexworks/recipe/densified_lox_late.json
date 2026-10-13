@@ -1,0 +1,29 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "create"
+    }
+  ],
+  "type": "create:mixing",
+  "heat_requirement": "none",
+  "processing_time": 500,
+  "ingredients": [
+    {
+      "type": "neoforge:single",
+      "amount": 1000,
+      "fluid": "spacexworks:densified_lox_mid"
+    },
+    {
+      "type": "neoforge:single",
+      "amount": 200,
+      "fluid": "spacexworks:advanced_cryo_coolant"
+    }
+  ],
+  "results": [
+    {
+      "amount": 1000,
+      "id": "spacexworks:densified_lox_late"
+    }
+  ]
+}

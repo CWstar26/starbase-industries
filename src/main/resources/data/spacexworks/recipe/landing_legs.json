@@ -1,0 +1,15 @@
+{
+  "neoforge:conditions": [
+    { "type": "neoforge:mod_loaded", "modid": "create" },
+    { "type": "neoforge:mod_loaded", "modid": "mekanism" }
+  ],
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    { "item": "mekanism:ingot_steel" },
+    { "item": "mekanism:ingot_steel" },
+    { "item": "create:sturdy_sheet" },
+    { "item": "mekanism:alloy_reinforced" }
+  ],
+  "result": { "id": "spacexworks:landing_legs", "count": 1 }
+}

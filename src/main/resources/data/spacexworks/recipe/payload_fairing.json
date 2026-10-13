@@ -1,0 +1,15 @@
+{
+  "neoforge:conditions": [
+    { "type": "neoforge:mod_loaded", "modid": "create" },
+    { "type": "neoforge:mod_loaded", "modid": "mekanism" }
+  ],
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    { "item": "create:sturdy_sheet" },
+    { "item": "create:sturdy_sheet" },
+    { "item": "mekanism:alloy_infused" },
+    { "item": "create:brass_sheet" }
+  ],
+  "result": { "id": "spacexworks:payload_fairing", "count": 1 }
+}

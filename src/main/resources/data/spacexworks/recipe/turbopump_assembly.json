@@ -1,0 +1,15 @@
+{
+  "neoforge:conditions": [
+    { "type": "neoforge:mod_loaded", "modid": "create" },
+    { "type": "neoforge:mod_loaded", "modid": "mekanism" }
+  ],
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    { "item": "create:precision_mechanism" },
+    { "item": "mekanism:alloy_infused" },
+    { "item": "mekanism:alloy_infused" },
+    { "item": "create:shaft" }
+  ],
+  "result": { "id": "spacexworks:turbopump_assembly", "count": 1 }
+}

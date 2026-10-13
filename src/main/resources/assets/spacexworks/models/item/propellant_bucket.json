@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "spacexworks:item/bucket_base",
+    "layer1": "spacexworks:item/bucket_fluid"
+  }
+}

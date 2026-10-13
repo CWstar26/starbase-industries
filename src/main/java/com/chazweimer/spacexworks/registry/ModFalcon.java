@@ -1,0 +1,103 @@
+package com.chazweimer.spacexworks.registry;
+
+import com.chazweimer.spacexworks.SpaceXWorks;
+import com.chazweimer.spacexworks.falcon.FalconAscentEntity;
+import com.chazweimer.spacexworks.falcon.FalconVehicleBlock;
+import com.chazweimer.spacexworks.falcon.FalconVehicleBlockEntity;
+import com.chazweimer.spacexworks.falcon.FalconVehicleMenu;
+import com.chazweimer.spacexworks.falcon.LandingZoneBlock;
+import com.chazweimer.spacexworks.falcon.LaunchConsoleBlock;
+import com.chazweimer.spacexworks.falcon.LaunchConsoleBlockEntity;
+import com.chazweimer.spacexworks.falcon.LaunchConsoleMenu;
+import com.chazweimer.spacexworks.falcon.StrongbackBlock;
+import com.chazweimer.spacexworks.falcon.StrongbackBlockEntity;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.entity.BlockEntityType.Builder;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+public final class ModFalcon {
+    public static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(Registries.BLOCK, SpaceXWorks.MOD_ID);
+    public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(Registries.ITEM, SpaceXWorks.MOD_ID);
+    public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
+            DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, SpaceXWorks.MOD_ID);
+    public static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, SpaceXWorks.MOD_ID);
+    public static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(Registries.ENTITY_TYPE, SpaceXWorks.MOD_ID);
+
+    public static final DeferredHolder<Block, FalconVehicleBlock> VEHICLE_BLOCK =
+            BLOCKS.register("falcon_vehicle", () -> new FalconVehicleBlock());
+    public static final DeferredHolder<Block, StrongbackBlock> STRONGBACK_BLOCK =
+            BLOCKS.register("strongback", () -> new StrongbackBlock());
+    public static final DeferredHolder<Block, LaunchConsoleBlock> CONSOLE_BLOCK =
+            BLOCKS.register("launch_console", () -> new LaunchConsoleBlock());
+    public static final DeferredHolder<Block, LandingZoneBlock> LANDING_ZONE_BLOCK =
+            BLOCKS.register("landing_zone", () -> new LandingZoneBlock());
+
+    public static final DeferredHolder<Item, BlockItem> VEHICLE_ITEM = blockItem("falcon_vehicle", VEHICLE_BLOCK);
+    public static final DeferredHolder<Item, BlockItem> STRONGBACK_ITEM = blockItem("strongback", STRONGBACK_BLOCK);
+    public static final DeferredHolder<Item, BlockItem> CONSOLE_ITEM = blockItem("launch_console", CONSOLE_BLOCK);
+    public static final DeferredHolder<Item, BlockItem> LANDING_ZONE_ITEM = blockItem("landing_zone", LANDING_ZONE_BLOCK);
+    public static final DeferredHolder<Item, Item> FAIRING = item("payload_fairing");
+    public static final DeferredHolder<Item, Item> FINS = item("grid_fins");
+    public static final DeferredHolder<Item, Item> LEGS = item("landing_legs");
+    public static final DeferredHolder<Item, Item> UMBILICAL = item("umbilical");
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<FalconVehicleBlockEntity>> VEHICLE_BE =
+            BLOCK_ENTITIES.register("falcon_vehicle", () -> Builder.of(FalconVehicleBlockEntity::new, VEHICLE_BLOCK.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<StrongbackBlockEntity>> STRONGBACK_BE =
+            BLOCK_ENTITIES.register("strongback", () -> Builder.of(StrongbackBlockEntity::new, STRONGBACK_BLOCK.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<LaunchConsoleBlockEntity>> CONSOLE_BE =
+            BLOCK_ENTITIES.register("launch_console", () -> Builder.of(LaunchConsoleBlockEntity::new, CONSOLE_BLOCK.get()).build(null));
+
+    public static final DeferredHolder<MenuType<?>, MenuType<FalconVehicleMenu>> VEHICLE_MENU =
+            MENUS.register("falcon_vehicle", () -> IMenuTypeExtension.create(FalconVehicleMenu::fromNetwork));
+    public static final DeferredHolder<MenuType<?>, MenuType<LaunchConsoleMenu>> CONSOLE_MENU =
+            MENUS.register("launch_console", () -> IMenuTypeExtension.create(LaunchConsoleMenu::fromNetwork));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<FalconAscentEntity>> ASCENT = ENTITIES.register("falcon_ascent", () ->
+            EntityType.Builder.<FalconAscentEntity>of(FalconAscentEntity::new, MobCategory.MISC)
+                    .sized(0.9F, 0.9F)
+                    .clientTrackingRange(8)
+                    .updateInterval(1)
+                    .noSummon()
+                    .build("falcon_ascent"));
+
+    private ModFalcon() {}
+
+    public static void register(IEventBus modBus) {
+        BLOCKS.register(modBus);
+        ITEMS.register(modBus);
+        BLOCK_ENTITIES.register(modBus);
+        MENUS.register(modBus);
+        ENTITIES.register(modBus);
+    }
+
+    public static void addCreative(CreativeModeTab.Output output) {
+        output.accept(VEHICLE_ITEM.get());
+        output.accept(FAIRING.get());
+        output.accept(FINS.get());
+        output.accept(LEGS.get());
+        output.accept(STRONGBACK_ITEM.get());
+        output.accept(UMBILICAL.get());
+        output.accept(CONSOLE_ITEM.get());
+        output.accept(LANDING_ZONE_ITEM.get());
+    }
+
+    private static DeferredHolder<Item, Item> item(String path) {
+        return ITEMS.register(path, () -> new Item(new Item.Properties()));
+    }
+
+    private static DeferredHolder<Item, BlockItem> blockItem(String path, DeferredHolder<Block, ? extends Block> block) {
+        return ITEMS.register(path, () -> new BlockItem(block.get(), new Item.Properties()));
+    }
+}
