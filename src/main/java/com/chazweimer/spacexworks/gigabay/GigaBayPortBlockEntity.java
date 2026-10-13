@@ -33,6 +33,10 @@ public final class GigaBayPortBlockEntity extends BlockEntity {
         return null;
     }
 
+    /**
+     * Standard NeoForge capability (Capabilities.EnergyStorage.BLOCK), exposed on every face and for a null side,
+     * so any cable that speaks the NeoForge energy API (Mekanism, Create, AE2, Refined Storage, ...) connects.
+     */
     @Nullable
     public static IEnergyStorage energy(GigaBayPortBlockEntity port, @Nullable Direction side) {
         if (!(port.getBlockState().getBlock() instanceof GigaBayPortBlock block) || !block.isEnergy()) return null;
