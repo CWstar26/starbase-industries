@@ -68,6 +68,53 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
     @Nullable
     private BlockPos padPos;
     private final MountedEngine[] engines = newEngines();
+    public static final int SLOT_PATCH = 0;
+    public static final int SLOT_TEA_TEB = 1;
+    /** Console item slots: mission patch (any single item until a patch item exists) and the TEA-TEB cartridge. */
+    private final net.minecraft.world.SimpleContainer slots = new net.minecraft.world.SimpleContainer(2) {
+        @Override
+        public int getMaxStackSize() {
+            return 1;
+        }
+
+        @Override
+        public boolean canPlaceItem(int slot, ItemStack stack) {
+            return slot != SLOT_TEA_TEB || stack.is(com.chazweimer.spacexworks.registry.ModMerlin.TEA_TEB.get());
+        }
+
+        @Override
+        public void setChanged() {
+            super.setChanged();
+            LaunchConsoleBlockEntity.this.setChanged();
+        }
+    };
+
+    public net.minecraft.world.SimpleContainer slots() {
+        return slots;
+    }
+
+    public boolean cartridgeLoaded() {
+        return slots.getItem(SLOT_TEA_TEB).is(com.chazweimer.spacexworks.registry.ModMerlin.TEA_TEB.get());
+    }
+
+    public void dropContents(Level level, BlockPos pos) {
+        net.minecraft.world.Containers.dropContents(level, pos, slots);
+    }
+
+    public MenuProvider slotsProvider() {
+        LaunchConsoleBlockEntity self = this;
+        return new MenuProvider() {
+            @Override
+            public Component getDisplayName() {
+                return Component.translatable("block.spacexworks.launch_console");
+            }
+
+            @Override
+            public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) {
+                return new LaunchConsoleSlotsMenu(id, inventory, self);
+            }
+        };
+    }
 
     public LaunchConsoleBlockEntity(BlockPos pos, BlockState state) {
         super(ModFalcon.CONSOLE_BE.get(), pos, state);
@@ -579,6 +626,7 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
+        net.minecraft.world.ContainerHelper.saveAllItems(tag, slots.getItems(), registries);
         tag.putBoolean("Toggle", toggle);
         tag.putBoolean("WasPowered", wasPowered);
         tag.putInt("Countdown", countdown);
@@ -618,6 +666,8 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
+        slots.clearContent();
+        net.minecraft.world.ContainerHelper.loadAllItems(tag, slots.getItems(), registries);
         toggle = tag.getBoolean("Toggle");
         wasPowered = tag.getBoolean("WasPowered");
         countdown = tag.getInt("Countdown");

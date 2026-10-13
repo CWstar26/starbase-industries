@@ -67,6 +67,9 @@ public final class ModFalcon {
     public static final DeferredHolder<MenuType<?>, MenuType<LaunchConsoleMenu>> CONSOLE_MENU =
             MENUS.register("launch_console", () -> IMenuTypeExtension.create(LaunchConsoleMenu::fromNetwork));
 
+    public static final DeferredHolder<MenuType<?>, MenuType<com.chazweimer.spacexworks.falcon.LaunchConsoleSlotsMenu>> CONSOLE_SLOTS_MENU =
+            MENUS.register("launch_console_slots", () -> IMenuTypeExtension.create(com.chazweimer.spacexworks.falcon.LaunchConsoleSlotsMenu::fromNetwork));
+
     public static final DeferredHolder<EntityType<?>, EntityType<FalconAscentEntity>> ASCENT = ENTITIES.register("falcon_ascent", () ->
             EntityType.Builder.<FalconAscentEntity>of(FalconAscentEntity::new, MobCategory.MISC)
                     .sized(0.9F, 0.9F)

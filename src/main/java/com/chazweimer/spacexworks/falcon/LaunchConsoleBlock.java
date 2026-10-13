@@ -86,9 +86,22 @@ public final class LaunchConsoleBlock extends BaseEntityBlock {
     }
 
     @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
+        if (!level.isClientSide() && !state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof LaunchConsoleBlockEntity console) {
+            console.dropContents(level, pos);
+        }
+        super.onRemove(state, level, pos, newState, moved);
+    }
+
+    @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (player instanceof ServerPlayer server && level.getBlockEntity(pos) instanceof LaunchConsoleBlockEntity console) {
-            server.openMenu(console, buf -> buf.writeBlockPos(pos));
+            // Sneak + right-click (empty hand) opens the item-slot screen; plain right-click keeps the launch-button screen.
+            if (player.isShiftKeyDown()) {
+                server.openMenu(console.slotsProvider(), buf -> buf.writeBlockPos(pos));
+            } else {
+                server.openMenu(console, buf -> buf.writeBlockPos(pos));
+            }
         }
         return InteractionResult.sidedSuccess(level.isClientSide());
     }
