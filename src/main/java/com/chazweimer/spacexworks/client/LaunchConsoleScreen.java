@@ -66,7 +66,16 @@ public final class LaunchConsoleScreen extends AbstractContainerScreen<LaunchCon
         y = line(graphics, "Remaining: " + (menu.remaining() < 0 ? "-" : menu.remaining() + "%"), y);
         y = reasons(graphics, y);
         y = line(graphics, "Recovery: " + recovery(menu.recovery()), y);
-        line(graphics, "Engines: " + engines(), y);
+        wrapped(graphics, "Engines: " + engines(), y);
+    }
+
+    /** Draws text wrapped to the panel width (the 10-engine status line is wider than the 176 px panel). */
+    private int wrapped(GuiGraphics graphics, String text, int y) {
+        for (net.minecraft.util.FormattedCharSequence part : font.split(Component.literal(text), imageWidth - 16)) {
+            graphics.drawString(font, part, 8, y, 0x404040, false);
+            y += 10;
+        }
+        return y;
     }
 
     private int reasons(GuiGraphics graphics, int y) {
