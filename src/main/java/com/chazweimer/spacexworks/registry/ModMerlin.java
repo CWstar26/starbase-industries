@@ -38,6 +38,8 @@ public final class ModMerlin {
 
     public static final DeferredHolder<Block, MerlinEngineBlock> ENGINE_BLOCK = BLOCKS.register("merlin_engine", () -> new MerlinEngineBlock());
     public static final DeferredHolder<Block, TestStandBlock> TEST_STAND_BLOCK = BLOCKS.register("test_stand", () -> new TestStandBlock());
+    public static final DeferredHolder<Block, com.chazweimer.spacexworks.stand.TestStandControllerBlock> TEST_STAND_CONTROLLER_BLOCK =
+            BLOCKS.register("test_stand_controller", () -> new com.chazweimer.spacexworks.stand.TestStandControllerBlock());
 
     public static final DeferredHolder<Item, Item> INCOMPLETE = item("incomplete_merlin");
     public static final DeferredHolder<Item, Item> TURBOPUMP = item("turbopump_assembly");
@@ -57,6 +59,8 @@ public final class ModMerlin {
             () -> new MerlinEngineBlockItem(ENGINE_BLOCK.get(), new Item.Properties().stacksTo(1)));
     public static final DeferredHolder<Item, BlockItem> TEST_STAND = ITEMS.register("test_stand",
             () -> new BlockItem(TEST_STAND_BLOCK.get(), new Item.Properties()));
+    public static final DeferredHolder<Item, BlockItem> TEST_STAND_CONTROLLER = ITEMS.register("test_stand_controller",
+            () -> new BlockItem(TEST_STAND_CONTROLLER_BLOCK.get(), new Item.Properties()));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MerlinEngineBlockEntity>> ENGINE_BE =
             BLOCK_ENTITIES.register("merlin_engine", () -> Builder.of(MerlinEngineBlockEntity::new, ENGINE_BLOCK.get()).build(null));
@@ -99,6 +103,7 @@ public final class ModMerlin {
         output.accept(engine(MerlinType.SEA_LEVEL));
         output.accept(engine(MerlinType.MVAC));
         output.accept(TEST_STAND.get());
+        output.accept(TEST_STAND_CONTROLLER.get());
     }
 
     private static DeferredHolder<Item, Item> item(String path) {
