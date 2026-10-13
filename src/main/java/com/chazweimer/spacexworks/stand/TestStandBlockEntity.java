@@ -49,6 +49,8 @@ public final class TestStandBlockEntity extends BlockEntity implements Container
     private final IItemHandler inputItems = new RangedWrapper(new StandItemHandler(this), 0, 2);
     private final IItemHandler outputItems = new RangedWrapper(new StandItemHandler(this), 2, 3);
     private int progress;
+    /** Game time until which a linked controller is running a test here; the stand's own cycle waits meanwhile. */
+    private long controllerHoldUntil;
 
     public TestStandBlockEntity(BlockPos pos, BlockState state) {
         super(ModMerlin.TEST_STAND_BE.get(), pos, state);
@@ -75,6 +77,40 @@ public final class TestStandBlockEntity extends BlockEntity implements Container
             return outputItems;
         }
         return inputItems;
+    }
+
+    /** Called every tick by a linked controller while its test runs. */
+    public void holdForController() {
+        if (level != null) {
+            controllerHoldUntil = level.getGameTime() + 2;
+        }
+    }
+
+    public boolean outputEmpty() {
+        return items.get(SLOT_OUTPUT).isEmpty();
+    }
+
+    public boolean drainPropellant(int mB) {
+        if (mB <= 0) {
+            return true;
+        }
+        if (tank.getFluidAmount() < mB) {
+            return false;
+        }
+        tank.drain(mB, IFluidHandler.FluidAction.EXECUTE);
+        setChanged();
+        return true;
+    }
+
+    /**
+     * Controller test of 30 s or more: the existing static-fire outcome (flat EXPLOSION_PERCENT, fresh efficiency roll).
+     * The controller already used its own TEA-TEB, so only the engine is consumed here.
+     * @return the rolled efficiency, or -1 if the engine was lost
+     */
+    public int resolveControllerTest() {
+        int efficiency = resolveEngine();
+        setChanged();
+        return efficiency;
     }
 
     public boolean hasUntestedEngine() {
@@ -129,6 +165,9 @@ public final class TestStandBlockEntity extends BlockEntity implements Container
         if (level == null) {
             return;
         }
+        if (level.getGameTime() < controllerHoldUntil) {
+            return;
+        }
         if (!ready()) {
             if (progress != 0) {
                 progress = 0;
@@ -154,17 +193,24 @@ public final class TestStandBlockEntity extends BlockEntity implements Container
     }
 
     private void finish() {
+        shrink(SLOT_IGNITER);
+        tank.drain(PROPELLANT_MB, IFluidHandler.FluidAction.EXECUTE);
+        resolveEngine();
+    }
+
+    /** Shared static-fire outcome: consumes the engine, then either a tested engine in the output or an explosion. */
+    private int resolveEngine() {
         ItemStack engine = items.get(SLOT_ENGINE);
         MerlinType type = MerlinData.typeOf(engine);
         boolean explode = level.random.nextInt(100) < EXPLOSION_PERCENT;
-        consumeInputs();
+        shrink(SLOT_ENGINE);
         if (!explode && type != null) {
             ItemStack result = new ItemStack(ModMerlin.ENGINE.get());
             int efficiency = MerlinRolls.rollFreshEfficiency(level.random::nextInt);
             MerlinData.writeEngine(result, efficiency, 0, type);
             items.set(SLOT_OUTPUT, result);
             announce(Component.translatable("message.spacexworks.static_fire_complete", efficiency));
-            return;
+            return efficiency;
         }
         if (level instanceof ServerLevel server) {
             double x = worldPosition.getX() + 0.5D;
@@ -174,6 +220,7 @@ public final class TestStandBlockEntity extends BlockEntity implements Container
             server.playSound(null, worldPosition, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 0.7F, 1.1F);
         }
         announce(Component.translatable("message.spacexworks.static_fire_lost"));
+        return -1;
     }
 
     private void announce(Component message) {
@@ -185,12 +232,6 @@ public final class TestStandBlockEntity extends BlockEntity implements Container
                 player.displayClientMessage(message, true);
             }
         }
-    }
-
-    private void consumeInputs() {
-        shrink(SLOT_ENGINE);
-        shrink(SLOT_IGNITER);
-        tank.drain(PROPELLANT_MB, IFluidHandler.FluidAction.EXECUTE);
     }
 
     private void shrink(int slot) {

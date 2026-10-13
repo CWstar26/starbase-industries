@@ -29,16 +29,16 @@ public class TestStandControllerBlockEntity extends BlockEntity implements MenuP
     public static final int D_RESULT = 7;     // efficiency after a passed test
     public static final int D_THROTTLE_NOW = 8;
 
-    public static final int STATUS_IDLE = 0;
-    public static final int STATUS_RUNNING = 1;
-    public static final int STATUS_PASSED = 2;
-    public static final int STATUS_SHORT = 3;
-    public static final int STATUS_LOST = 4;
-    public static final int STATUS_NOT_LINKED = 5;
-    public static final int STATUS_NO_ENGINE = 6;
-    public static final int STATUS_NO_CARTRIDGE = 7;
-    public static final int STATUS_OUTPUT_FULL = 8;
-    public static final int STATUS_ABORTED = 9;
+    public static final int STATUS_IDLE = ControllerStatus.STATUS_IDLE;
+    public static final int STATUS_RUNNING = ControllerStatus.STATUS_RUNNING;
+    public static final int STATUS_PASSED = ControllerStatus.STATUS_PASSED;
+    public static final int STATUS_SHORT = ControllerStatus.STATUS_SHORT;
+    public static final int STATUS_LOST = ControllerStatus.STATUS_LOST;
+    public static final int STATUS_NOT_LINKED = ControllerStatus.STATUS_NOT_LINKED;
+    public static final int STATUS_NO_ENGINE = ControllerStatus.STATUS_NO_ENGINE;
+    public static final int STATUS_NO_CARTRIDGE = ControllerStatus.STATUS_NO_CARTRIDGE;
+    public static final int STATUS_OUTPUT_FULL = ControllerStatus.STATUS_OUTPUT_FULL;
+    public static final int STATUS_ABORTED = ControllerStatus.STATUS_ABORTED;
 
     @Nullable
     protected BlockPos linkedStand;
@@ -162,15 +162,67 @@ public class TestStandControllerBlockEntity extends BlockEntity implements MenuP
         setChanged();
     }
 
+    /** TEST SHORTCUT: test clock multiplier, set only by /spacexworks_test controllerspeed (op level 2). */
+    protected int speed = 1;
+
+    public void setSpeed(int scale) {
+        speed = Math.max(1, Math.min(120, scale));
+        setChanged();
+    }
+
+    public int speed() {
+        return speed;
+    }
+
     public void start(Player player) {
-        // Running a test is added separately.
+        if (running() || level == null || level.isClientSide()) {
+            return;
+        }
+        TestStandBlockEntity stand = stand();
+        status = startCheck(stand != null, stand != null && stand.hasUntestedEngine(), slots.getItem(0).is(ModMerlin.TEA_TEB.get()),
+                stand != null && stand.outputEmpty(), seconds);
+        if (status == STATUS_RUNNING) {
+            if (!stand.drainPropellant(TestProgram.propellantFor(seconds))) {
+                status = STATUS_IDLE;
+            } else {
+                slots.removeItem(0, 1); // one TEA-TEB per test
+                elapsed = 0;
+                result = 0;
+            }
+        }
+        setChanged();
+    }
+
+    public static int startCheck(boolean linked, boolean engine, boolean cartridge, boolean outputEmpty, int seconds) {
+        return ControllerStatus.startCheck(linked, engine, cartridge, outputEmpty, seconds);
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, TestStandControllerBlockEntity controller) {
         controller.tickServer();
     }
 
-    protected void tickServer() {}
+    protected void tickServer() {
+        if (!running()) {
+            return;
+        }
+        TestStandBlockEntity stand = stand();
+        if (stand == null || !stand.hasUntestedEngine()) {
+            status = STATUS_ABORTED;
+            setChanged();
+            return;
+        }
+        stand.holdForController();
+        elapsed = Math.min(seconds * 20, elapsed + speed);
+        if (elapsed >= seconds * 20) {
+            if (TestProgram.appliesRoll(seconds)) {
+                result = stand.resolveControllerTest();
+                status = result < 0 ? STATUS_LOST : STATUS_PASSED;
+            } else {
+                status = STATUS_SHORT;
+            }
+        }
+        setChanged();
+    }
 
     public boolean stillValid(Player player) {
         if (level == null || level.getBlockEntity(worldPosition) != this) {
@@ -211,6 +263,7 @@ public class TestStandControllerBlockEntity extends BlockEntity implements MenuP
         tag.putInt("Elapsed", elapsed);
         tag.putInt("Status", status);
         tag.putInt("Result", result);
+        tag.putInt("Speed", speed);
     }
 
     @Override
@@ -229,5 +282,6 @@ public class TestStandControllerBlockEntity extends BlockEntity implements MenuP
         elapsed = tag.getInt("Elapsed");
         status = tag.getInt("Status");
         result = tag.getInt("Result");
+        speed = tag.contains("Speed") ? Math.max(1, tag.getInt("Speed")) : 1;
     }
 }

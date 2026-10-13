@@ -28,6 +28,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 /**
  * TEST SHORTCUT ONLY (op level 2): /spacexworks_test rocket | merlins | stockbay <controller pos> [fillEnergy]
  * | timeline <console pos> <1..120> (TEST SHORTCUT: speeds up the off-screen flight clock; real times are unchanged).
+ * | controllerspeed <controller pos> <1..120> (TEST SHORTCUT: speeds up a test stand controller test; durations unchanged).
  * Merlin stats are rolled with the real MerlinRolls.rollFreshEfficiency code; no gameplay path uses this.
  */
 public final class DevTestCommands {
@@ -61,12 +62,28 @@ public final class DevTestCommands {
                                         com.chazweimer.spacexworks.falcon.FlightTimeline.MAX_SCALE))
                                 .executes(ctx -> timeline(ctx.getSource(), BlockPosArgument.getLoadedBlockPos(ctx, "pos"),
                                         com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "scale"))))))
+                .then(Commands.literal("controllerspeed").then(Commands.argument("pos", BlockPosArgument.blockPos())
+                        .then(Commands.argument("scale", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 120))
+                                .executes(ctx -> controllerSpeed(ctx.getSource(), BlockPosArgument.getLoadedBlockPos(ctx, "pos"),
+                                        com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "scale"))))))
                 .then(Commands.literal("merlins").executes(ctx -> merlins(ctx.getSource())))
                 .then(Commands.literal("stockbay")
                         .then(Commands.argument("pos", BlockPosArgument.blockPos())
                                 .executes(ctx -> stock(ctx.getSource(), BlockPosArgument.getLoadedBlockPos(ctx, "pos"), false))
                                 .then(Commands.literal("fillEnergy")
                                         .executes(ctx -> stock(ctx.getSource(), BlockPosArgument.getLoadedBlockPos(ctx, "pos"), true))))));
+    }
+
+    /** TEST SHORTCUT (op level 2): multiplies a test stand controller's test clock. Program durations are unchanged. */
+    private static int controllerSpeed(CommandSourceStack source, BlockPos pos, int scale) {
+        if (!(source.getLevel().getBlockEntity(pos) instanceof com.chazweimer.spacexworks.stand.TestStandControllerBlockEntity controller)) {
+            source.sendFailure(Component.literal("TEST SHORTCUT: no test stand controller at " + pos.toShortString()));
+            return 0;
+        }
+        controller.setSpeed(scale);
+        source.sendSuccess(() -> Component.literal("TEST SHORTCUT: test stand controller clock x" + controller.speed()
+                + " at " + pos.toShortString() + ". Real test durations unchanged; set 1 for real time."), true);
+        return controller.speed();
     }
 
     /** TEST SHORTCUT (op level 2): multiplies the console's off-screen flight clock. FlightTimeline times are unchanged. */
