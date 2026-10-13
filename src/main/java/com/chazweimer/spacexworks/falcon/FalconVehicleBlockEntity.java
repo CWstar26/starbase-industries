@@ -377,7 +377,7 @@ public final class FalconVehicleBlockEntity extends BlockEntity implements Conta
             return MerlinData.isEngine(stack) && MerlinData.typeOf(stack) == MerlinType.SEA_LEVEL;
         }
         if (slot == SLOT_MVAC) {
-            return MerlinData.isEngine(stack) && MerlinData.typeOf(stack) == MerlinType.MVAC;
+            return MvacRefit.accepts(MerlinData.isEngine(stack), MerlinData.typeOf(stack) == MerlinType.MVAC, MerlinData.flightCount(stack));
         }
         if (slot == SLOT_FAIRING) {
             return stack.is(ModFalcon.FAIRING.get());

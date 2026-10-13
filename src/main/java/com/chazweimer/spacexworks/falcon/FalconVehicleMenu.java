@@ -135,6 +135,11 @@ public final class FalconVehicleMenu extends AbstractContainerMenu {
             public int getMaxStackSize() {
                 return max;
             }
+
+            @Override
+            public boolean mayPlace(net.minecraft.world.item.ItemStack stack) {
+                return vehicle.canPlaceItem(index, stack);
+            }
         });
     }
 
