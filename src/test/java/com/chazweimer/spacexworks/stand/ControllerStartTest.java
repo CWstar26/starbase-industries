@@ -61,4 +61,16 @@ class ControllerStartTest {
         assertEquals(1_015, TestProgram.rp1Part(2_670));
         assertEquals(8_010, TestProgram.loxPart(8_010) + TestProgram.rp1Part(8_010));
     }
+
+    @Test
+    void shortTestsOnlyReport() {
+        assertEquals(STATUS_SHORT, shortTestStatus(false));
+        assertEquals(STATUS_SHORT_TESTED, shortTestStatus(true));
+        assertFalse(TestProgram.appliesRoll(29)); // no roll, so no explosion and no efficiency change
+    }
+
+    @Test
+    void throttleOnlyChangesPropellant() {
+        assertTrue(TestProgram.propellantFor(30, 40, 40) < TestProgram.propellantFor(30, 100, 100));
+    }
 }

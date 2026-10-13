@@ -98,6 +98,7 @@ public final class TestStandControllerScreen extends AbstractContainerScreen<Tes
             case TestStandControllerBlockEntity.STATUS_RUNNING -> "T+" + (elapsed / 20) + "s  " + menu.data(TestStandControllerBlockEntity.D_THROTTLE_NOW) + "%";
             case TestStandControllerBlockEntity.STATUS_PASSED -> "PASSED eff " + menu.data(TestStandControllerBlockEntity.D_RESULT) + "%";
             case TestStandControllerBlockEntity.STATUS_SHORT -> "Done. Engine untested";
+            case TestStandControllerBlockEntity.STATUS_SHORT_TESTED -> "Done. Eff " + menu.data(TestStandControllerBlockEntity.D_RESULT) + "%";
             case TestStandControllerBlockEntity.STATUS_LOST -> "ENGINE LOST";
             case TestStandControllerBlockEntity.STATUS_NOT_LINKED -> "No stand linked";
             case TestStandControllerBlockEntity.STATUS_NO_ENGINE -> "No engine on stand";

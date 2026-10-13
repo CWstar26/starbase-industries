@@ -1,6 +1,5 @@
 package com.chazweimer.spacexworks.stand;
 
-import com.chazweimer.spacexworks.merlin.MerlinData;
 import com.chazweimer.spacexworks.registry.ModMerlin;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
@@ -77,7 +76,7 @@ final class StandItemHandler implements IItemHandlerModifiable {
 
     private static boolean canInsert(int slot, ItemStack stack) {
         if (slot == TestStandBlockEntity.SLOT_ENGINE) {
-            return MerlinData.isUntested(stack);
+            return TestStandBlockEntity.acceptsEngine(stack);
         }
         if (slot == TestStandBlockEntity.SLOT_IGNITER) {
             return stack.is(ModMerlin.TEA_TEB.get());

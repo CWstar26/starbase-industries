@@ -40,6 +40,7 @@ public class TestStandControllerBlockEntity extends BlockEntity implements MenuP
     public static final int STATUS_OUTPUT_FULL = ControllerStatus.STATUS_OUTPUT_FULL;
     public static final int STATUS_ABORTED = ControllerStatus.STATUS_ABORTED;
     public static final int STATUS_NO_PROPELLANT = ControllerStatus.STATUS_NO_PROPELLANT;
+    public static final int STATUS_SHORT_TESTED = ControllerStatus.STATUS_SHORT_TESTED;
 
     @Nullable
     protected BlockPos linkedStand;
@@ -124,7 +125,7 @@ public class TestStandControllerBlockEntity extends BlockEntity implements MenuP
         if (stand == null) {
             return 0;
         }
-        return stand.hasUntestedEngine() ? 2 : 1;
+        return stand.hasEngine() ? 2 : 1;
     }
 
     public SimpleContainer slots() {
@@ -182,7 +183,7 @@ public class TestStandControllerBlockEntity extends BlockEntity implements MenuP
             return;
         }
         TestStandBlockEntity stand = stand();
-        status = startCheck(stand != null, stand != null && stand.hasUntestedEngine(), slots.getItem(0).is(ModMerlin.TEA_TEB.get()),
+        status = startCheck(stand != null, stand != null && stand.hasEngine(), slots.getItem(0).is(ModMerlin.TEA_TEB.get()),
                 stand != null && stand.outputEmpty(), seconds);
         if (status == STATUS_RUNNING && !stand.hasPropellant(TestProgram.propellantFor(seconds, throttleStart, throttleEnd))) {
             status = STATUS_NO_PROPELLANT; // the connected tanks can't cover the whole test
@@ -209,7 +210,7 @@ public class TestStandControllerBlockEntity extends BlockEntity implements MenuP
             return;
         }
         TestStandBlockEntity stand = stand();
-        if (stand == null || !stand.hasUntestedEngine()) {
+        if (stand == null || !stand.hasEngine()) {
             status = STATUS_ABORTED;
             setChanged();
             return;
@@ -230,7 +231,10 @@ public class TestStandControllerBlockEntity extends BlockEntity implements MenuP
                 result = stand.resolveControllerTest();
                 status = result < 0 ? STATUS_LOST : STATUS_PASSED;
             } else {
-                status = STATUS_SHORT;
+                // Short test: no roll, no explosion, efficiency untouched; report the engine's real condition.
+                int efficiency = stand.testedEngineEfficiency();
+                status = ControllerStatus.shortTestStatus(efficiency >= 0);
+                result = Math.max(0, efficiency);
             }
         }
         setChanged();

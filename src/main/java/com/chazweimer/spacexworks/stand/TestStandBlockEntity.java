@@ -122,8 +122,24 @@ public final class TestStandBlockEntity extends BlockEntity implements Container
         return MerlinData.isUntested(items.get(SLOT_ENGINE));
     }
 
+    /** Engines the stand accepts: untested Merlins and already-tested engines (question 19). */
+    public static boolean acceptsEngine(ItemStack stack) {
+        return MerlinData.isUntested(stack) || MerlinData.isEngine(stack);
+    }
+
+    /** Any engine a controller can test: untested or already tested. */
+    public boolean hasEngine() {
+        return acceptsEngine(items.get(SLOT_ENGINE));
+    }
+
+    /** Current efficiency of an already-tested engine on the stand, or -1 if it is untested or absent. */
+    public int testedEngineEfficiency() {
+        ItemStack engine = items.get(SLOT_ENGINE);
+        return MerlinData.isEngine(engine) ? MerlinData.efficiency(engine) : -1;
+    }
+
     public boolean tryInsertEngine(ItemStack stack) {
-        if (!MerlinData.isUntested(stack) || !items.get(SLOT_ENGINE).isEmpty()) {
+        if (!acceptsEngine(stack) || !items.get(SLOT_ENGINE).isEmpty()) {
             return false;
         }
         items.set(SLOT_ENGINE, stack.copyWithCount(1));

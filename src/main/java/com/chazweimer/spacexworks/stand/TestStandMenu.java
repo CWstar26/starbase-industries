@@ -1,6 +1,5 @@
 package com.chazweimer.spacexworks.stand;
 
-import com.chazweimer.spacexworks.merlin.MerlinData;
 import com.chazweimer.spacexworks.registry.ModMerlin;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.entity.player.Inventory;
@@ -22,7 +21,7 @@ public final class TestStandMenu extends AbstractContainerMenu {
         addSlot(new Slot(stand, TestStandBlockEntity.SLOT_ENGINE, 56, 17) {
             @Override
             public boolean mayPlace(ItemStack stack) {
-                return MerlinData.isUntested(stack);
+                return TestStandBlockEntity.acceptsEngine(stack);
             }
         });
         addSlot(new Slot(stand, TestStandBlockEntity.SLOT_IGNITER, 56, 53) {
@@ -99,7 +98,7 @@ public final class TestStandMenu extends AbstractContainerMenu {
             if (!moveItemStackTo(stack, 3, slots.size(), true)) {
                 return ItemStack.EMPTY;
             }
-        } else if (MerlinData.isUntested(stack)) {
+        } else if (TestStandBlockEntity.acceptsEngine(stack)) {
             if (!moveItemStackTo(stack, TestStandBlockEntity.SLOT_ENGINE, TestStandBlockEntity.SLOT_ENGINE + 1, false)) {
                 return ItemStack.EMPTY;
             }
