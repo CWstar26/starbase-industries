@@ -76,6 +76,7 @@
   "message.spacexworks.flightlog_empty": "Flight log: no launches yet.",
   "message.spacexworks.flightlog_header": "Flight log (last %s):",
   "message.spacexworks.weather_no_go": "Weather NO-GO: no launch in rain or thunder.",
+  "message.spacexworks.pad_abort": "Pad abort: engine failure during hold-down. Launch scrubbed.",
   "message.spacexworks.no_cartridge": "Step 1 failed: no TEA-TEB cartridge in the launch console.",
   "message.spacexworks.checklist_step": "Checklist step complete.",
   "message.spacexworks.countdown_started": "Countdown started.",

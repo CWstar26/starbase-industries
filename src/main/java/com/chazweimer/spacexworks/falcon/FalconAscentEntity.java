@@ -115,10 +115,6 @@ public final class FalconAscentEntity extends Entity {
             }
             return;
         }
-        age++;
-        speed += ASCENT_ACCEL;
-        posY += speed;
-        setPos(anchorX, posY, anchorZ);
         if (!(level() instanceof ServerLevel server)) {
             return;
         }
@@ -126,6 +122,19 @@ public final class FalconAscentEntity extends Entity {
             discard();
             return;
         }
+        if (console.holdingDown()) {
+            // Idea 6: clamped on the pad, engines lit.
+            setPos(anchorX, posY, anchorZ);
+            server.sendParticles(ModGigaBay.ENGINE_FLAME.get(), anchorX, posY + 0.2D, anchorZ,
+                    PAD_FLAME_PER_TICK, 0.6D, 0.3D, 0.6D, 0.05D);
+            server.sendParticles(ModGigaBay.LAUNCH_SMOKE.get(), anchorX, startY + 0.3D, anchorZ,
+                    PAD_SMOKE_PER_TICK, 4.0D, 0.2D, 4.0D, 0.05D);
+            return;
+        }
+        age++;
+        speed += ASCENT_ACCEL;
+        posY += speed;
+        setPos(anchorX, posY, anchorZ);
         if (age <= PAD_SMOKE_TICKS) {
             // On the pad: flame at the bells, smoke rolling sideways along the ground.
             server.sendParticles(ModGigaBay.ENGINE_FLAME.get(), anchorX, posY + 0.2D, anchorZ,

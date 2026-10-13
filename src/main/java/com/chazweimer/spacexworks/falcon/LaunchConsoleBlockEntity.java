@@ -85,6 +85,8 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
     private final MountedEngine[] engines = newEngines();
     /** Idea 1: booster serial and landed-flight count carried through the flight. */
     private String boosterSerial = "";
+    /** Idea 6: ticks the rocket has been held on the pad since ignition; -1 when not holding. */
+    private int heldTicks = -1;
     private int boosterFlights;
     public static final int SLOT_PATCH = 0;
     public static final int SLOT_TEA_TEB = 1;
@@ -257,6 +259,10 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
         long now = server.getGameTime();
         long gap = lastGameTime <= 0 ? 1 : now - lastGameTime;
         lastGameTime = now;
+        if (heldTicks >= 0) {
+            tickHoldDown(server);
+            return;
+        }
         if (phase == PHASE_ASCENT) {
             // The visible climb is entity-driven and always real time.
             flightTicks = FlightTimeline.advance(flightTicks, gap, 1);
@@ -277,6 +283,54 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
                 startLandingBurn(server);
             }
         }
+        setChanged();
+    }
+
+    /** True while the rocket is clamped to the pad after ignition (idea 6). */
+    public boolean holdingDown() {
+        return flightOpen && heldTicks >= 0;
+    }
+
+    /** Idea 6: the flight clock stays at T+0 during the hold; release starts the climb. */
+    private void tickHoldDown(ServerLevel server) {
+        heldTicks++;
+        int[] efficiency = new int[10];
+        boolean[] present = new boolean[10];
+        for (int i = 0; i < 10; i++) {
+            efficiency[i] = engines[i].efficiency;
+            present[i] = engines[i].present;
+        }
+        if (HoldDown.hook().engineFailure(heldTicks, efficiency, present)) {
+            padAbort(server);
+            return;
+        }
+        if (!HoldDown.holding(heldTicks)) {
+            heldTicks = -1;
+        }
+        setChanged();
+    }
+
+    /**
+     * Idea 6: engine failure during the hold aborts on the pad. What the abort does to the rocket, the TEA-TEB and
+     * the engines is undefined. // PENDING CHAZ (new question). Placeholder: the stage is put back on the pad
+     * exactly as snapshotted (engines and efficiency unchanged, no wear, no flight counted, not logged); the
+     * TEA-TEB stays consumed (it was used at ignition) and the propellant loaded is not returned.
+     */
+    private void padAbort(ServerLevel server) {
+        heldTicks = -1;
+        flightOpen = false;
+        velocity = 0;
+        altitude = 0;
+        if (flightEntity != null) {
+            net.minecraft.world.entity.Entity e = server.getEntity(flightEntity);
+            if (e != null) {
+                e.discard();
+            }
+        }
+        flightEntity = null;
+        placeStage(server, null);
+        FalconMessages.actionBar(server, worldPosition, FalconMessages.PAD_ABORT);
+        FalconMessages.chat(server, worldPosition, net.minecraft.network.chat.Component.translatable(FalconMessages.PAD_ABORT));
         setChanged();
     }
 
@@ -577,6 +631,7 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
         flightTicks = 0;
         lastGameTime = server.getGameTime();
         milestones = 0;
+        heldTicks = 0;
         vehicle.prepareForLaunch();
         server.removeBlock(vehiclePos, false);
         roastPad(server, vehiclePos);
@@ -830,6 +885,7 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
         tag.put("Engines", list);
         tag.putString("BoosterSerial", boosterSerial);
         tag.putInt("BoosterFlights", boosterFlights);
+        tag.putInt("HeldTicks", heldTicks);
     }
 
     @Override
@@ -870,6 +926,7 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
         }
         boosterSerial = tag.getString("BoosterSerial");
         boosterFlights = tag.getInt("BoosterFlights");
+        heldTicks = tag.contains("HeldTicks") ? tag.getInt("HeldTicks") : -1;
     }
 
     @Nullable
