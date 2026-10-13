@@ -1,0 +1,16 @@
+{
+  "neoforge:conditions": [
+    {"type": "neoforge:mod_loaded", "modid": "create"},
+    {"type": "neoforge:mod_loaded", "modid": "mekanism"}
+  ],
+  "type": "spacexworks:giga_bay",
+  "ingredients": [
+    {"ingredient": {"item": "spacexworks:lox_tank"}, "count": 1},
+    {"ingredient": {"item": "spacexworks:rp1_tank"}, "count": 1},
+    {"ingredient": {"item": "spacexworks:payload_fairing"}, "count": 1}
+  ],
+  "merlins": {"sea_level": 9, "mvac": 1},
+  "energy": 3000000,
+  "time": 1200,
+  "result": {"id": "spacexworks:falcon_vehicle", "count": 1, "components": {"spacexworks:expendable": {}}}
+}
