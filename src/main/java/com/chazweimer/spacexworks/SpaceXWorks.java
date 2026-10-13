@@ -22,6 +22,7 @@ public final class SpaceXWorks {
         ModFalcon.register(modBus);
         ModGigaBay.register(modBus);
         ModCreativeTabs.register(modBus);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(com.chazweimer.spacexworks.dev.DevTestCommands::register);
         modBus.addListener(ModFluids::registerCapabilities);
         modBus.addListener(ModMerlin::registerCapabilities);
     }

@@ -37,7 +37,10 @@ until grep -q 'RCON running' "$RUN/logs/latest.log" 2>/dev/null; do
 done
 python3 tools/rcon.py 25575 sxtest "function spacexworks_test:setup" "execute if block 24 -58 0 spacexworks:giga_bay_controller" "forceload query 24 0" "execute if block 0 -61 0 minecraft:grass_block" "execute if block 1 -60 0 spacexworks:merlin_engine" "save-all flush" || true
 sleep 5
-python3 tools/rcon.py 25575 sxtest "execute if block 24 -58 0 spacexworks:giga_bay_controller[formed=true]" "stop" || true
+python3 tools/rcon.py 25575 sxtest "execute if block 24 -58 0 spacexworks:giga_bay_controller[formed=true]" \
+  "execute if block 22 -58 -1 mekanism:creative_energy_cube" "spacexworks_test recipes" "data get block 22 -58 -1" "data get block 24 -58 0 Items" "data get block 24 -58 0 Energy" "data get block 24 -58 0 Progress" || true
+sleep 30
+python3 tools/rcon.py 25575 sxtest "data get block 24 -58 0 Energy" "data get block 24 -58 0 Progress" "save-all flush" "stop" || true
 wait $GRADLE_PID || true
 # Do not leave RCON enabled for later runServer use.
 sed -i 's/^enable-rcon=true/enable-rcon=false/' "$RUN/server.properties"

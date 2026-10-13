@@ -191,6 +191,19 @@ public final class GigaBayControllerBlockEntity extends BlockEntity {
         return taken;
     }
 
+    /** TEST SHORTCUT (dev command only): insert stacks into input slots; optionally fill the buffer. */
+    public int devStock(List<ItemStack> stacks, boolean fillEnergy) {
+        int left = 0;
+        for (ItemStack stack : stacks) {
+            ItemStack rest = stack;
+            for (int i = 0; i < INPUT_SLOTS && !rest.isEmpty(); i++) rest = items.insertItem(i, rest, false);
+            if (!rest.isEmpty()) left++;
+        }
+        if (fillEnergy) energyStored = Math.max(energyStored, capacity());
+        setChanged();
+        return left;
+    }
+
     public Component statusMessage() {
         int cap = capacity();
         if (!formed) {

@@ -60,8 +60,8 @@ dependencies {
     runtimeOnly 'maven.modrinth:mekanism:10.7.19.85'
     runtimeOnly 'maven.modrinth:oritech:1.2.13'
     runtimeOnly 'maven.modrinth:architectury-api:13.0.11+neoforge'
-    runtimeOnly 'maven.modrinth:geckolib:4.9.3'
-    runtimeOnly 'maven.modrinth:athena-ctm:4.0.6'
+    runtimeOnly 'maven.modrinth:geckolib:Grwn5rUB' // 4.9.3 NeoForge (version id: the 4.9.3 name is shared with the Fabric build)
+    runtimeOnly 'maven.modrinth:athena-ctm:dJgL278E' // 4.0.6 NeoForge
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }

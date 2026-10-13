@@ -42,3 +42,6 @@ fill 28 -54 1 28 -47 7 spacexworks:giga_bay_glass
 setblock 24 -58 0 spacexworks:giga_bay_controller
 setblock 22 -58 0 spacexworks:giga_bay_energy_port
 setblock 26 -58 0 spacexworks:giga_bay_item_port
+# TEST SHORTCUT: stock inputs and fill the bay buffer so a craft runs immediately.
+# function spacexworks_test:power  (placed cube is empty and not ejecting; see report)
+function spacexworks_test:stock

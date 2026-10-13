@@ -76,6 +76,11 @@ public final class StrongbackBlock extends BaseEntityBlock {
             return ItemInteractionResult.sidedSuccess(true);
         }
         level.setBlock(place, ModFalcon.VEHICLE_BLOCK.get().defaultBlockState(), 3);
+        if (level.getBlockEntity(place) instanceof FalconVehicleBlockEntity placed) {
+            // Restore serial, engines and hardware carried on the item (lock 6).
+            placed.applyComponentsFromItemStack(stack);
+            placed.setChanged();
+        }
         if (!(level.getBlockEntity(place) instanceof FalconVehicleBlockEntity vehicle) || !vehicle.tryMate(pos)) {
             level.removeBlock(place, false);
             return ItemInteractionResult.FAIL;
