@@ -24,6 +24,14 @@ public final class GigaBayScreen extends AbstractContainerScreen<GigaBayMenu> {
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
         renderTooltip(graphics, mouseX, mouseY);
+        // Chaz lock: hovering the RF bar shows "X / 5,000,000 RF" with thousands separators.
+        if (mouseX >= leftPos + BAR_X && mouseX < leftPos + BAR_X + BAR_W && mouseY >= topPos + BAR_Y && mouseY < topPos + BAR_Y + BAR_H) {
+            graphics.renderTooltip(font, Component.literal(energyText(menu.energy(), menu.capacity())), mouseX, mouseY);
+        }
+    }
+
+    static String energyText(int energy, int capacity) {
+        return String.format(java.util.Locale.ROOT, "%,d / %,d RF", energy, capacity);
     }
 
     @Override
