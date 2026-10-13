@@ -93,6 +93,7 @@ public final class MerlinRefurbishmentRecipe implements CraftingRecipe {
         ItemStack result = engine.copyWithCount(1);
         int efficiency = MerlinRolls.rollRefurbEfficiency(MerlinData.efficiency(engine), RandomSource.create()::nextInt);
         MerlinData.writeEngine(result, efficiency, MerlinData.flightCount(engine), engineType);
+        MerlinData.markRefurbished(result);
         return result;
     }
 

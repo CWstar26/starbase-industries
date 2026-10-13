@@ -414,10 +414,10 @@ public final class FalconVehicleBlockEntity extends BlockEntity implements Conta
     @Override
     public boolean canPlaceItem(int slot, ItemStack stack) {
         if (slot >= 0 && slot < SLOT_MVAC) {
-            return MerlinData.isEngine(stack) && MerlinData.typeOf(stack) == MerlinType.SEA_LEVEL;
+            return MerlinData.installable(stack) && MerlinData.typeOf(stack) == MerlinType.SEA_LEVEL;
         }
         if (slot == SLOT_MVAC) {
-            return MvacRefit.accepts(MerlinData.isEngine(stack), MerlinData.typeOf(stack) == MerlinType.MVAC, MerlinData.flightCount(stack));
+            return MerlinData.installable(stack) && MvacRefit.accepts(MerlinData.isEngine(stack), MerlinData.typeOf(stack) == MerlinType.MVAC, MerlinData.flightCount(stack));
         }
         if (slot == SLOT_FAIRING) {
             return stack.is(ModFalcon.FAIRING.get());

@@ -16,6 +16,8 @@ public final class MountedEngine {
     public boolean present;
     public int efficiency;
     public int flightCount;
+    /** Q43: flight count at last refurbishment, carried through the flight. */
+    public int refurbishedAt;
     @Nullable
     public MerlinType type;
     public int code = EMPTY;
@@ -25,6 +27,7 @@ public final class MountedEngine {
         tag.putBoolean("Present", present);
         tag.putInt("Efficiency", efficiency);
         tag.putInt("Flights", flightCount);
+        tag.putInt("RefurbishedAt", refurbishedAt);
         if (type != null) {
             tag.putString("Type", type.id());
         }
@@ -37,6 +40,7 @@ public final class MountedEngine {
         engine.present = tag.getBoolean("Present");
         engine.efficiency = tag.getInt("Efficiency");
         engine.flightCount = tag.getInt("Flights");
+        engine.refurbishedAt = tag.getInt("RefurbishedAt");
         engine.type = MerlinType.byId(tag.getString("Type"));
         engine.code = tag.getInt("Code");
         if (engine.type == null) {

@@ -16,6 +16,8 @@ import org.jetbrains.annotations.Nullable;
 public final class MerlinEngineBlockEntity extends BlockEntity {
     private int efficiency;
     private int flightCount;
+    private int refurbishedAt;
+    private boolean failed;
     @Nullable
     private MerlinType type;
 
@@ -28,6 +30,8 @@ public final class MerlinEngineBlockEntity extends BlockEntity {
         if (MerlinData.hasEngineStats(stack)) {
             efficiency = MerlinData.efficiency(stack);
             flightCount = MerlinData.flightCount(stack);
+            refurbishedAt = MerlinData.refurbishedAt(stack);
+            failed = MerlinData.isFailed(stack);
         }
         setChanged();
     }
@@ -36,6 +40,8 @@ public final class MerlinEngineBlockEntity extends BlockEntity {
         ItemStack stack = new ItemStack(ModMerlin.ENGINE.get());
         if (type != null) {
             MerlinData.writeEngine(stack, efficiency, flightCount, type);
+            if (refurbishedAt > 0) MerlinData.setRefurbishedAt(stack, refurbishedAt);
+            if (failed) MerlinData.setFailed(stack, true);
         }
         return stack;
     }
@@ -66,6 +72,8 @@ public final class MerlinEngineBlockEntity extends BlockEntity {
         super.saveAdditional(tag, registries);
         tag.putInt(MerlinData.EFFICIENCY, efficiency);
         tag.putInt(MerlinData.FLIGHT_COUNT, flightCount);
+        tag.putInt(MerlinData.REFURBISHED_AT, refurbishedAt);
+        tag.putBoolean(MerlinData.FAILED, failed);
         if (type != null) {
             tag.putString(MerlinData.TYPE, type.id());
         }
@@ -76,6 +84,8 @@ public final class MerlinEngineBlockEntity extends BlockEntity {
         super.loadAdditional(tag, registries);
         efficiency = tag.getInt(MerlinData.EFFICIENCY);
         flightCount = tag.getInt(MerlinData.FLIGHT_COUNT);
+        refurbishedAt = tag.getInt(MerlinData.REFURBISHED_AT);
+        failed = tag.getBoolean(MerlinData.FAILED);
         type = tag.contains(MerlinData.TYPE) ? MerlinType.byId(tag.getString(MerlinData.TYPE)) : null;
     }
 }

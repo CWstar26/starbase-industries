@@ -90,6 +90,7 @@ public final class GigaBayRecipe implements Recipe<RecipeInput> {
         ItemStack out = worn.copyWithCount(1);
         int efficiency = MerlinRolls.rollRefurbEfficiency(MerlinData.efficiency(worn), roll);
         MerlinData.writeEngine(out, efficiency, MerlinData.flightCount(worn), MerlinData.typeOf(worn));
+        MerlinData.markRefurbished(out);
         return out;
     }
 

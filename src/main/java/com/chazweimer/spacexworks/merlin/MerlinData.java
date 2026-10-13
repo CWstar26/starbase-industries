@@ -13,6 +13,10 @@ public final class MerlinData {
     public static final String TYPE = "type";
     public static final String EFFICIENCY = "efficiency";
     public static final String FLIGHT_COUNT = "flight_count";
+    /** Flight count at the engine's last refurbishment (Q43); absent = never refurbished. */
+    public static final String REFURBISHED_AT = "refurbished_at";
+    /** Q46: set on an engine that failed on the pad (hold-down or static fire). */
+    public static final String FAILED = "failed";
 
     private MerlinData() {}
 
@@ -22,8 +26,14 @@ public final class MerlinData {
         stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
     }
 
+    /** Writes the engine stats; other engine keys already on the stack (refurbish point, failed) are kept. */
     public static void writeEngine(ItemStack stack, int efficiency, int flightCount, MerlinType type) {
+        CompoundTag old = tag(stack);
         CompoundTag tag = new CompoundTag();
+        if (old != null) {
+            if (old.contains(REFURBISHED_AT)) tag.putInt(REFURBISHED_AT, old.getInt(REFURBISHED_AT));
+            if (old.getBoolean(FAILED)) tag.putBoolean(FAILED, true);
+        }
         tag.putString(TYPE, type.id());
         tag.putInt(EFFICIENCY, efficiency);
         tag.putInt(FLIGHT_COUNT, flightCount);
@@ -60,6 +70,45 @@ public final class MerlinData {
     public static int flightCount(ItemStack stack) {
         CompoundTag tag = tag(stack);
         return tag == null ? 0 : tag.getInt(FLIGHT_COUNT);
+    }
+
+    public static int refurbishedAt(ItemStack stack) {
+        CompoundTag tag = tag(stack);
+        return tag == null ? 0 : tag.getInt(REFURBISHED_AT);
+    }
+
+    public static boolean isFailed(ItemStack stack) {
+        CompoundTag tag = tag(stack);
+        return tag != null && tag.getBoolean(FAILED);
+    }
+
+    /** Records a refurbishment at the engine's current flight count (Q43). */
+    public static void markRefurbished(ItemStack stack) {
+        setKey(stack, t -> t.putInt(REFURBISHED_AT, t.getInt(FLIGHT_COUNT)));
+    }
+
+    public static void setRefurbishedAt(ItemStack stack, int flights) {
+        setKey(stack, t -> t.putInt(REFURBISHED_AT, Math.max(0, flights)));
+    }
+
+    public static void setFailed(ItemStack stack, boolean failed) {
+        setKey(stack, t -> {
+            if (failed) t.putBoolean(FAILED, true); else t.remove(FAILED);
+        });
+    }
+
+    /** Q43 + Q46: tested, not failed, not flown-unrefurbished. */
+    public static boolean installable(ItemStack stack) {
+        return EngineFitness.installable(isEngine(stack), flightCount(stack), refurbishedAt(stack), isFailed(stack));
+    }
+
+    private static void setKey(ItemStack stack, java.util.function.Consumer<CompoundTag> edit) {
+        CompoundTag tag = tag(stack);
+        if (tag == null) {
+            tag = new CompoundTag();
+        }
+        edit.accept(tag);
+        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
     }
 
     public static void applyPostFlightWear(ItemStack stack, RandomSource random) {

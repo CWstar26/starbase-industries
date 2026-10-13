@@ -745,6 +745,7 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
                 engine.present = true;
                 engine.efficiency = MerlinData.efficiency(stack);
                 engine.flightCount = MerlinData.flightCount(stack);
+                engine.refurbishedAt = MerlinData.refurbishedAt(stack);
                 engine.type = expected;
                 engine.code = MountedEngine.NOMINAL;
             }
@@ -778,6 +779,7 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
             }
             ItemStack stack = new ItemStack(ModMerlin.ENGINE.get());
             MerlinData.writeEngine(stack, engine.efficiency, engine.flightCount, engine.type);
+            if (engine.refurbishedAt > 0) MerlinData.setRefurbishedAt(stack, engine.refurbishedAt);
             vehicle.giveEngine(slot, stack);
         }
         if (fairing && LandingReturn.returnsFairing(flown)) {
@@ -806,6 +808,7 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
             }
             ItemStack stack = new ItemStack(ModMerlin.ENGINE.get());
             MerlinData.writeEngine(stack, engine.efficiency, engine.flightCount, engine.type);
+            if (engine.refurbishedAt > 0) MerlinData.setRefurbishedAt(stack, engine.refurbishedAt);
             Block.popResource(server, pos, stack);
         }
         if (fairing && LandingReturn.returnsFairing(flown)) {
