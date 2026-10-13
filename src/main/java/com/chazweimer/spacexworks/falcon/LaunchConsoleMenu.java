@@ -13,6 +13,8 @@ public final class LaunchConsoleMenu extends AbstractContainerMenu {
     public static final int BUTTON_COUNTDOWN = 1;
     public static final int BUTTON_ABORT = 2;
     public static final int BUTTON_CLEAR = 3;
+    /** Q47: static fire, only with the rocket fully fuelled and a TEA-TEB loaded. */
+    public static final int BUTTON_STATIC_FIRE = 4;
 
     private final LaunchConsoleBlockEntity console;
     private final int[] data = new int[LaunchConsoleBlockEntity.DATA_COUNT];
@@ -119,6 +121,8 @@ public final class LaunchConsoleMenu extends AbstractContainerMenu {
             console.abortCountdown();
         } else if (id == BUTTON_CLEAR) {
             console.clearRecord();
+        } else if (id == BUTTON_STATIC_FIRE) {
+            console.staticFireButton();
         } else {
             return false;
         }

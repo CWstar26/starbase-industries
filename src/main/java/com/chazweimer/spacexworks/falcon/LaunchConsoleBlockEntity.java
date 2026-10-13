@@ -429,6 +429,19 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
         return null;
     }
 
+    /** Q47: the console's Static Fire button. Enabled only when fully fuelled with a TEA-TEB loaded. */
+    public boolean staticFireAvailable() {
+        FalconVehicleBlockEntity vehicle = vehicle();
+        return vehicle != null && vehicle.isFullLoad() && cartridgeLoaded()
+                && !flightOpen && countdown == 0 && staticFireTicks < 0;
+    }
+
+    public void staticFireButton() {
+        if (staticFireAvailable()) {
+            startStaticFire();
+        }
+    }
+
     public boolean staticFireRunning() {
         return staticFireTicks >= 0;
     }
@@ -591,6 +604,9 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
         }
         if (staticFireTicks >= 0) {
             flags |= 8192;
+        }
+        if (staticFireAvailable()) {
+            flags |= 16384;
         }
         if (vehicle != null && vehicle.enginesMounted() && cartridgeLoaded()) {
             flags |= 1024;

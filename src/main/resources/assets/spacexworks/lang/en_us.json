@@ -92,6 +92,7 @@
   "gui.spacexworks.start_countdown": "Countdown",
   "gui.spacexworks.abort": "Abort",
   "gui.spacexworks.clear_record": "Clear",
+  "gui.spacexworks.static_fire": "Static Fire",
   "gui.spacexworks.mated": "Mated: %s",
   "gui.spacexworks.mvac": "MVac",
   "block.spacexworks.giga_bay_casing": "Giga Bay Casing",

@@ -85,8 +85,8 @@ public final class DevTestCommands {
      * then restores the locked check. Lets a pad abort be reproduced in game without waiting on the real odds.
      */
     /**
-     * TEST SHORTCUT (op level 2): starts a static fire on the launch console at {@code pos} (there is no player
-     * control yet, Q47). With {@code fail}, engine 1 is forced to fail once, then the locked check is restored.
+     * TEST SHORTCUT (op level 2): starts a static fire on the launch console at {@code pos}, bypassing the
+     * console button's full-load gate (Q47). With {@code fail}, engine 1 is forced to fail once, then the locked check is restored.
      */
     private static int staticFire(CommandSourceStack source, BlockPos pos, boolean forceFail) {
         if (!(source.getLevel().getBlockEntity(pos) instanceof com.chazweimer.spacexworks.falcon.LaunchConsoleBlockEntity console)) {

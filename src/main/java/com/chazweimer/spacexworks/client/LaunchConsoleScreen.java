@@ -21,17 +21,31 @@ public final class LaunchConsoleScreen extends AbstractContainerScreen<LaunchCon
     protected void init() {
         super.init();
         addRenderableWidget(Button.builder(Component.translatable("gui.spacexworks.umbilicals"), button -> click(LaunchConsoleMenu.BUTTON_UMBILICAL))
-                .bounds(leftPos + 8, topPos + 168, 78, 20)
+                .bounds(leftPos + 8, topPos + 168, 52, 20)
                 .build());
         addRenderableWidget(Button.builder(Component.translatable("gui.spacexworks.start_countdown"), button -> click(LaunchConsoleMenu.BUTTON_COUNTDOWN))
-                .bounds(leftPos + 90, topPos + 168, 78, 20)
+                .bounds(leftPos + 62, topPos + 168, 52, 20)
                 .build());
+        staticFire = addRenderableWidget(Button.builder(Component.translatable("gui.spacexworks.static_fire"), button -> click(LaunchConsoleMenu.BUTTON_STATIC_FIRE))
+                .bounds(leftPos + 116, topPos + 168, 52, 20)
+                .build());
+        staticFire.active = (menu.flags() & 16384) != 0;
         addRenderableWidget(Button.builder(Component.translatable("gui.spacexworks.abort"), button -> click(LaunchConsoleMenu.BUTTON_ABORT))
                 .bounds(leftPos + 8, topPos + 192, 78, 20)
                 .build());
         addRenderableWidget(Button.builder(Component.translatable("gui.spacexworks.clear_record"), button -> click(LaunchConsoleMenu.BUTTON_CLEAR))
                 .bounds(leftPos + 90, topPos + 192, 78, 20)
                 .build());
+    }
+
+    private Button staticFire;
+
+    @Override
+    protected void containerTick() {
+        super.containerTick();
+        if (staticFire != null) {
+            staticFire.active = (menu.flags() & 16384) != 0;
+        }
     }
 
     @Override
