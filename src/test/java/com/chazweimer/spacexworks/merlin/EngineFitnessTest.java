@@ -35,4 +35,22 @@ class EngineFitnessTest {
         assertFalse(EngineFitness.refurbishable(true, true));
         assertFalse(EngineFitness.refurbishable(false, false));
     }
+
+    @Test
+    void stepOneNoGoWhenAnyInstalledEngineFlownSinceRefurbish() {
+        boolean[] installed = new boolean[10];
+        java.util.Arrays.fill(installed, true);
+        int[] flights = new int[10];
+        int[] refurb = new int[10];
+        assertFalse(EngineFitness.anyNeedsRefurbish(installed, flights, refurb));
+        flights[9] = 1; // MVac flown counts too
+        assertTrue(EngineFitness.anyNeedsRefurbish(installed, flights, refurb));
+        refurb[9] = 1; // refurbished at that count
+        assertFalse(EngineFitness.anyNeedsRefurbish(installed, flights, refurb));
+        flights[2] = 2;
+        refurb[2] = 1;
+        assertTrue(EngineFitness.anyNeedsRefurbish(installed, flights, refurb));
+        installed[2] = false; // empty slot ignored
+        assertFalse(EngineFitness.anyNeedsRefurbish(installed, flights, refurb));
+    }
 }

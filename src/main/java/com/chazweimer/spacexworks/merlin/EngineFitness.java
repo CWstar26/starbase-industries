@@ -21,4 +21,14 @@ public final class EngineFitness {
     public static boolean refurbishable(boolean testedEngine, boolean failed) {
         return testedEngine && !failed;
     }
+
+    /** Q51 checklist step 1: NO-GO if any installed engine (9 SL + MVac) has flown since its last refurbish. */
+    public static boolean anyNeedsRefurbish(boolean[] installed, int[] flightCounts, int[] refurbishedAt) {
+        for (int i = 0; i < installed.length; i++) {
+            if (installed[i] && needsRefurbish(flightCounts[i], refurbishedAt[i])) {
+                return true;
+            }
+        }
+        return false;
+    }
 }

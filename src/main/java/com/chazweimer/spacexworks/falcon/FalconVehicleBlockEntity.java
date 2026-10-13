@@ -188,6 +188,18 @@ public final class FalconVehicleBlockEntity extends BlockEntity implements Conta
         if (anyFailedEngine()) {
             return false; // Q46: no launch until the failed engine is replaced
         }
+        boolean[] installed = new boolean[10];
+        int[] flights = new int[10];
+        int[] refurbished = new int[10];
+        for (int slot = 0; slot < 10; slot++) {
+            ItemStack stack = items.get(slot);
+            installed[slot] = MerlinData.isEngine(stack);
+            flights[slot] = MerlinData.flightCount(stack);
+            refurbished[slot] = MerlinData.refurbishedAt(stack);
+        }
+        if (com.chazweimer.spacexworks.merlin.EngineFitness.anyNeedsRefurbish(installed, flights, refurbished)) {
+            return false; // Q51: step 1 NO-GO while any installed engine has flown since its last refurbish
+        }
         for (boolean engine : present()) {
             if (!engine) {
                 return false;
@@ -375,6 +387,20 @@ public final class FalconVehicleBlockEntity extends BlockEntity implements Conta
         return failed;
     }
 
+    private boolean[] flownUnrefurbished() {
+        boolean[] flown = new boolean[10];
+        for (int slot = 0; slot < 10; slot++) {
+            ItemStack stack = items.get(slot);
+            flown[slot] = MerlinData.isEngine(stack) && com.chazweimer.spacexworks.merlin.EngineFitness
+                    .needsRefurbish(MerlinData.flightCount(stack), MerlinData.refurbishedAt(stack));
+        }
+        return flown;
+    }
+
+    private int swapTarget() {
+        return BoosterEngineSwap.target(failedEngines(), flownUnrefurbished());
+    }
+
     public boolean anyFailedEngine() {
         for (boolean f : failedEngines()) {
             if (f) return true;
@@ -428,7 +454,7 @@ public final class FalconVehicleBlockEntity extends BlockEntity implements Conta
     @Override
     public void setItem(int slot, ItemStack stack) {
         if (slot == SLOT_BOOSTER_ENGINE && !stack.isEmpty() && canPlaceItem(slot, stack)) {
-            int target = BoosterEngineSwap.failedPosition(failedEngines());
+            int target = swapTarget();
             if (target >= 0) {
                 ItemStack failed = items.get(target);
                 items.set(target, stack.copyWithCount(1));
@@ -451,7 +477,8 @@ public final class FalconVehicleBlockEntity extends BlockEntity implements Conta
             return MerlinData.installable(stack) && MvacRefit.accepts(MerlinData.isEngine(stack), MerlinData.typeOf(stack) == MerlinType.MVAC, MerlinData.flightCount(stack));
         }
         if (slot == SLOT_BOOSTER_ENGINE) {
-            return MerlinData.installable(stack) && MerlinData.typeOf(stack) == MerlinType.SEA_LEVEL;
+            // Q51: only when there is a failed or flown-unrefurbished position to swap into.
+            return MerlinData.installable(stack) && MerlinData.typeOf(stack) == MerlinType.SEA_LEVEL && swapTarget() >= 0;
         }
         if (slot == SLOT_FAIRING) {
             return stack.is(ModFalcon.FAIRING.get());

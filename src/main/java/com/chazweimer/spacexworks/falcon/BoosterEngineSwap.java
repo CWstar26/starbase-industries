@@ -17,4 +17,16 @@ public final class BoosterEngineSwap {
         }
         return -1;
     }
+
+    /**
+     * Locked Q51: the swap target is the first failed sea-level position; if none failed, the first sea-level
+     * position whose engine has flown since its last refurbish; -1 (reject) if neither.
+     */
+    public static int target(boolean[] failed, boolean[] flownUnrefurbished) {
+        int f = failedPosition(failed);
+        if (f >= 0) {
+            return f;
+        }
+        return failedPosition(flownUnrefurbished);
+    }
 }
