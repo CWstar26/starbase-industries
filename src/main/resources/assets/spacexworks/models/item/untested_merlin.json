@@ -1,1 +1,2 @@
-{"parent":"minecraft:item/generated","textures":{"layer0":"spacexworks:item/untested_merlin"}}
+{"parent":"minecraft:item/generated","textures":{"layer0":"spacexworks:item/untested_merlin"},
+ "overrides":[{"predicate":{"spacexworks:mvac":1},"model":"spacexworks:item/untested_merlin_mvac"}]}
