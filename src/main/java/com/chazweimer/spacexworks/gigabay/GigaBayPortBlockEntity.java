@@ -40,6 +40,10 @@ public final class GigaBayPortBlockEntity extends BlockEntity {
         return bay == null ? null : bay.energyStorage();
     }
 
+    /**
+     * Same handler on every face, including DOWN, which NeoForge's hopper hook queries
+     * (VanillaInventoryCodeHooks#getSourceItemHandler): inputs insert-only, output extract-only.
+     */
     @Nullable
     public static IItemHandler items(GigaBayPortBlockEntity port, @Nullable Direction side) {
         if (!(port.getBlockState().getBlock() instanceof GigaBayPortBlock block) || block.isEnergy()) return null;

@@ -6,6 +6,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
@@ -56,6 +57,14 @@ public final class GigaBayControllerBlock extends BaseEntityBlock {
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (player instanceof ServerPlayer server && level.getBlockEntity(pos) instanceof GigaBayControllerBlockEntity bay) {
             bay.revalidate();
+            // Approved: an empty main hand on a formed bay takes the finished vehicle, data components and all.
+            if (bay.isFormed() && player.getMainHandItem().isEmpty()) {
+                ItemStack vehicle = bay.takeOutput();
+                if (!vehicle.isEmpty()) {
+                    if (!player.getInventory().add(vehicle)) player.drop(vehicle, false);
+                    return InteractionResult.SUCCESS;
+                }
+            }
             server.sendSystemMessage(bay.statusMessage());
         }
         return InteractionResult.sidedSuccess(level.isClientSide());

@@ -204,6 +204,15 @@ public final class GigaBayControllerBlockEntity extends BlockEntity {
         return left;
     }
 
+    /** Approved: empty-hand pickup. Removes and returns the finished vehicle (components intact), or EMPTY. */
+    public ItemStack takeOutput() {
+        ItemStack out = items.getStackInSlot(OUTPUT_SLOT);
+        if (out.isEmpty()) return ItemStack.EMPTY;
+        items.setStackInSlot(OUTPUT_SLOT, ItemStack.EMPTY);
+        setChanged();
+        return out;
+    }
+
     public Component statusMessage() {
         int cap = capacity();
         if (!formed) {
