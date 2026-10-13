@@ -47,7 +47,10 @@ public final class GigaBayControllerBlockEntity extends BlockEntity implements n
     private boolean formed;
     private final List<BlockPos> ports = new ArrayList<>();
     private int energyStored;
+    /** Craft progress as RF spent on the active recipe (throttle lock: progress is never lost while power is short). */
     private int progress;
+    /** Active recipe's RF and ticks, cached for the menu's progress arrow. */
+    private int activeEnergy, activeTime;
     @Nullable
     private ResourceLocation activeRecipe;
 
@@ -65,9 +68,8 @@ public final class GigaBayControllerBlockEntity extends BlockEntity implements n
         @Override
         public int get(int index) {
             return switch (index) {
-                case 0 -> progress;
-                case 1 -> activeRecipe == null || level == null ? 0
-                        : level.getRecipeManager().byKey(activeRecipe).map(h -> h.value() instanceof GigaBayRecipe r ? r.time() : 0).orElse(0);
+                case 0 -> activeRecipe == null ? 0 : GigaBayMath.progressTicks(progress, activeEnergy, activeTime);
+                case 1 -> activeRecipe == null ? 0 : activeTime;
                 case 2 -> energyStored >>> 16;
                 case 3 -> energyStored & 0xFFFF;
                 default -> 0;
@@ -146,11 +148,14 @@ public final class GigaBayControllerBlockEntity extends BlockEntity implements n
         RecipeHolder<GigaBayRecipe> holder = found.get();
         if (!holder.id().equals(activeRecipe)) { activeRecipe = holder.id(); progress = 0; }
         GigaBayRecipe recipe = holder.value();
-        int cost = GigaBayMath.energyForTick(recipe.energy(), recipe.time(), progress);
-        if (energyStored < cost) return;
-        energyStored -= cost;
-        progress++;
-        if (progress >= recipe.time()) {
+        activeEnergy = recipe.energy();
+        activeTime = recipe.time();
+        // Throttle (Chaz lock, replaces pause-when-short): take what is there, up to the full-power rate.
+        int take = GigaBayMath.throttleTake(energyStored, recipe.energy(), recipe.time(), progress);
+        if (take <= 0 && progress < recipe.energy()) return;
+        energyStored -= take;
+        progress += take;
+        if (progress >= recipe.energy()) {
             finish(recipe);
             progress = 0;
             activeRecipe = null;
@@ -240,8 +245,8 @@ public final class GigaBayControllerBlockEntity extends BlockEntity implements n
             return Component.translatable("message.spacexworks.giga_bay.not_formed");
         }
         Optional<RecipeHolder<GigaBayRecipe>> found = findRecipe();
-        int time = found.map(h -> h.value().time()).orElse(0);
-        int percent = time == 0 ? 0 : progress * 100 / time;
+        int energy = found.map(h -> h.value().energy()).orElse(0);
+        int percent = energy <= 0 || !found.get().id().equals(activeRecipe) ? 0 : (int) ((long) progress * 100 / energy);
         return Component.translatable("message.spacexworks.giga_bay.formed", percent, energyStored, cap,
                 Component.translatable(!items.getStackInSlot(OUTPUT_SLOT).isEmpty() ? "message.spacexworks.giga_bay.output_full"
                         : found.isPresent() ? "message.spacexworks.giga_bay.ready"
@@ -266,7 +271,7 @@ public final class GigaBayControllerBlockEntity extends BlockEntity implements n
         tag.put("Items", items.serializeNBT(registries));
         tag.putBoolean("Formed", formed);
         tag.putInt("Energy", energyStored);
-        tag.putInt("Progress", progress);
+        tag.putInt("Spent", progress);
         if (activeRecipe != null) tag.putString("Recipe", activeRecipe.toString());
         ListTag list = new ListTag();
         ports.forEach(p -> list.add(LongTag.valueOf(p.asLong())));
@@ -279,7 +284,8 @@ public final class GigaBayControllerBlockEntity extends BlockEntity implements n
         items.deserializeNBT(registries, tag.getCompound("Items"));
         formed = tag.getBoolean("Formed");
         energyStored = tag.getInt("Energy");
-        progress = tag.getInt("Progress");
+        // "Spent" is RF; pre-throttle saves stored ticks in "Progress" (1 tick = 2,500 RF at the only recipe's rate).
+        progress = tag.contains("Spent") ? tag.getInt("Spent") : tag.getInt("Progress") * GigaBayMath.fullRate(3_000_000, 1_200);
         activeRecipe = tag.contains("Recipe") ? ResourceLocation.tryParse(tag.getString("Recipe")) : null;
         ports.clear();
         ListTag list = tag.getList("Ports", Tag.TAG_LONG);

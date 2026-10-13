@@ -28,6 +28,27 @@ public final class GigaBayMath {
         return (int) (energy * (long) (tick + 1) / t - energy * (long) tick / t);
     }
 
+    /** Full-power draw per tick: the recipe's RF spread over its ticks (3,000,000 / 1,200 = 2,500), rounded up. */
+    public static int fullRate(int energy, int time) {
+        if (energy <= 0) return 0;
+        long t = Math.max(1, time);
+        return (int) ((energy + t - 1) / t);
+    }
+
+    /**
+     * Throttle (Chaz lock): RF taken this tick = min(available, full rate, RF still owed). Progress is the RF
+     * spent so far, so a short tick advances by taken / full rate of a tick and nothing is ever lost.
+     */
+    public static int throttleTake(int available, int energy, int time, int spent) {
+        return Math.max(0, Math.min(Math.min(available, fullRate(energy, time)), energy - spent));
+    }
+
+    /** Progress in full-power ticks for display (arrow, percent): spent * time / energy. */
+    public static int progressTicks(int spent, int energy, int time) {
+        if (energy <= 0) return 0;
+        return (int) Math.min(time, (long) spent * time / energy);
+    }
+
     /** Team-approved serial format: per-world counter B1001, B1002, ... (number 1 = B1001). */
     public static String serial(int number) {
         return "B" + (1000 + number);
