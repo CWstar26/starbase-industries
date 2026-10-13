@@ -27,6 +27,7 @@ class GigaBayMathTest {
         assertEquals(2 * 49, floorRoof);
         assertEquals(4 * 7 * 16, wall);
         assertEquals(7 * 7 * 16, inside);
-        assertEquals("F9-0001", GigaBayMath.serial(1));
+        assertEquals("B1001", GigaBayMath.serial(1));
+        assertEquals("B1002", GigaBayMath.serial(2));
     }
 }

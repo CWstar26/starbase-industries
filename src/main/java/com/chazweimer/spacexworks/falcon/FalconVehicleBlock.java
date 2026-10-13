@@ -54,7 +54,14 @@ public final class FalconVehicleBlock extends BaseEntityBlock {
         if (!level.isClientSide() && !player.getAbilities().instabuild
                 && level.getBlockEntity(pos) instanceof FalconVehicleBlockEntity vehicle) {
             vehicle.clearMate();
-            popResource(level, pos, new ItemStack(this));
+            ItemStack drop = new ItemStack(this);
+            if (!vehicle.serial().isEmpty()) {
+                net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+                tag.putString("Serial", vehicle.serial());
+                drop.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
+                        net.minecraft.world.item.component.CustomData.of(tag));
+            }
+            popResource(level, pos, drop);
             Containers.dropContents(level, pos, vehicle);
         }
         return super.playerWillDestroy(level, pos, state, player);

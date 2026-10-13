@@ -62,9 +62,9 @@ public final class FalconVehicleBlockEntity extends BlockEntity implements Conta
         net.minecraft.world.item.component.ItemContainerContents engines =
                 input.get(net.minecraft.core.component.DataComponents.CONTAINER);
         if (engines != null) {
-            NonNullList<ItemStack> stored = NonNullList.withSize(SLOT_MVAC + 1, ItemStack.EMPTY);
+            NonNullList<ItemStack> stored = NonNullList.withSize(SLOT_COUNT, ItemStack.EMPTY);
             engines.copyInto(stored);
-            for (int i = 0; i <= SLOT_MVAC; i++) {
+            for (int i = 0; i < SLOT_COUNT; i++) {
                 if (!stored.get(i).isEmpty() && canPlaceItem(i, stored.get(i))) {
                     items.set(i, stored.get(i));
                 }

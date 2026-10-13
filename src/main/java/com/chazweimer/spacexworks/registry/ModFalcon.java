@@ -43,7 +43,8 @@ public final class ModFalcon {
     public static final DeferredHolder<Block, LandingZoneBlock> LANDING_ZONE_BLOCK =
             BLOCKS.register("landing_zone", () -> new LandingZoneBlock());
 
-    public static final DeferredHolder<Item, BlockItem> VEHICLE_ITEM = blockItem("falcon_vehicle", VEHICLE_BLOCK);
+    public static final DeferredHolder<Item, BlockItem> VEHICLE_ITEM = ITEMS.register("falcon_vehicle",
+            () -> new com.chazweimer.spacexworks.falcon.FalconVehicleItem(VEHICLE_BLOCK.get(), new Item.Properties()));
     public static final DeferredHolder<Item, BlockItem> STRONGBACK_ITEM = blockItem("strongback", STRONGBACK_BLOCK);
     public static final DeferredHolder<Item, BlockItem> CONSOLE_ITEM = blockItem("launch_console", CONSOLE_BLOCK);
     public static final DeferredHolder<Item, BlockItem> LANDING_ZONE_ITEM = blockItem("landing_zone", LANDING_ZONE_BLOCK);

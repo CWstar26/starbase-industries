@@ -2,6 +2,7 @@ package com.chazweimer.spacexworks.gigabay;
 
 import com.chazweimer.spacexworks.merlin.MerlinType;
 import com.chazweimer.spacexworks.recipe.GigaBayRecipe;
+import com.chazweimer.spacexworks.registry.ModFalcon;
 import com.chazweimer.spacexworks.registry.ModGigaBay;
 import java.util.ArrayList;
 import java.util.List;
@@ -140,14 +141,18 @@ public final class GigaBayControllerBlockEntity extends BlockEntity {
     private void finish(GigaBayRecipe recipe) {
         List<ItemStack> seaLevel = takeMerlins(MerlinType.SEA_LEVEL, recipe.merlins().seaLevel());
         List<ItemStack> mvac = takeMerlins(MerlinType.MVAC, recipe.merlins().mvac());
+        ItemStack fairing = ItemStack.EMPTY, fins = ItemStack.EMPTY, legs = ItemStack.EMPTY;
         for (GigaBayRecipe.CountedIngredient counted : recipe.ingredients()) {
             int left = counted.count();
             for (int i = 0; i < INPUT_SLOTS && left > 0; i++) {
                 ItemStack stack = items.getStackInSlot(i);
                 if (!stack.isEmpty() && counted.ingredient().test(stack)) {
                     int take = Math.min(left, stack.getCount());
-                    items.extractItem(i, take, false);
+                    ItemStack got = items.extractItem(i, take, false);
                     left -= take;
+                    if (got.is(ModFalcon.FINS.get())) fins = merge(fins, got);
+                    else if (got.is(ModFalcon.LEGS.get())) legs = merge(legs, got);
+                    else if (got.is(ModFalcon.FAIRING.get())) fairing = merge(fairing, got);
                 }
             }
         }
@@ -156,12 +161,22 @@ public final class GigaBayControllerBlockEntity extends BlockEntity {
         List<ItemStack> engines = new ArrayList<>();
         for (int i = 0; i < 9; i++) engines.add(i < seaLevel.size() ? seaLevel.get(i) : ItemStack.EMPTY);
         engines.add(mvac.isEmpty() ? ItemStack.EMPTY : mvac.get(0));
+        // The vehicle is delivered complete: fairing slot 10, fins slot 11, legs slot 12.
+        engines.add(fairing);
+        engines.add(fins);
+        engines.add(legs);
         result.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(engines));
         String serial = GigaBaySerials.nextSerial((ServerLevel) level);
         CompoundTag tag = new CompoundTag();
         tag.putString(SERIAL, serial);
         result.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
         items.setStackInSlot(OUTPUT_SLOT, result);
+    }
+
+    private static ItemStack merge(ItemStack into, ItemStack add) {
+        if (into.isEmpty()) return add.copy();
+        into.grow(add.getCount());
+        return into;
     }
 
     private List<ItemStack> takeMerlins(MerlinType type, int count) {

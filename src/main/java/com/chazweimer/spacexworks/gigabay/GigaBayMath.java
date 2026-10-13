@@ -26,8 +26,8 @@ public final class GigaBayMath {
         return (int) (energy * (long) (tick + 1) / t - energy * (long) tick / t);
     }
 
-    /** Placeholder serial format pending Chaz. */
+    /** Team-approved serial format: per-world counter B1001, B1002, ... (number 1 = B1001). */
     public static String serial(int number) {
-        return String.format("F9-%04d", number);
+        return "B" + (1000 + number);
     }
 }
