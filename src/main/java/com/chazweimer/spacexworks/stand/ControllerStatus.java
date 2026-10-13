@@ -14,6 +14,7 @@ public final class ControllerStatus {
     public static final int STATUS_NO_CARTRIDGE = 7;
     public static final int STATUS_OUTPUT_FULL = 8;
     public static final int STATUS_ABORTED = 9;
+    public static final int STATUS_NO_PROPELLANT = 10;
 
     /** Start rules: linked stand, engine loaded, TEA-TEB present; a rolled test also needs the stand's output free. */
     public static int startCheck(boolean linked, boolean engine, boolean cartridge, boolean outputEmpty, int seconds) {

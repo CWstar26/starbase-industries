@@ -104,6 +104,7 @@ public final class TestStandControllerScreen extends AbstractContainerScreen<Tes
             case TestStandControllerBlockEntity.STATUS_NO_CARTRIDGE -> "Load a TEA-TEB";
             case TestStandControllerBlockEntity.STATUS_OUTPUT_FULL -> "Stand output full";
             case TestStandControllerBlockEntity.STATUS_ABORTED -> "Aborted: stand lost";
+            case TestStandControllerBlockEntity.STATUS_NO_PROPELLANT -> "Not enough propellant";
             default -> "Ready";
         };
         String rolls = TestProgram.appliesRoll(seconds) ? "Eff. roll: yes" : "Eff. roll: no";

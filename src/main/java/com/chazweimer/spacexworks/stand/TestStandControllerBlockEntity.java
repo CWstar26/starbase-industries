@@ -39,6 +39,7 @@ public class TestStandControllerBlockEntity extends BlockEntity implements MenuP
     public static final int STATUS_NO_CARTRIDGE = ControllerStatus.STATUS_NO_CARTRIDGE;
     public static final int STATUS_OUTPUT_FULL = ControllerStatus.STATUS_OUTPUT_FULL;
     public static final int STATUS_ABORTED = ControllerStatus.STATUS_ABORTED;
+    public static final int STATUS_NO_PROPELLANT = ControllerStatus.STATUS_NO_PROPELLANT;
 
     @Nullable
     protected BlockPos linkedStand;
@@ -66,6 +67,8 @@ public class TestStandControllerBlockEntity extends BlockEntity implements MenuP
     protected int elapsed;
     protected int status = STATUS_IDLE;
     protected int result;
+    /** Propellant drawn so far by the running test, mB. */
+    protected int drawn;
 
     private final ContainerData data = new ContainerData() {
         @Override
@@ -181,14 +184,14 @@ public class TestStandControllerBlockEntity extends BlockEntity implements MenuP
         TestStandBlockEntity stand = stand();
         status = startCheck(stand != null, stand != null && stand.hasUntestedEngine(), slots.getItem(0).is(ModMerlin.TEA_TEB.get()),
                 stand != null && stand.outputEmpty(), seconds);
+        if (status == STATUS_RUNNING && !stand.hasPropellant(TestProgram.propellantFor(seconds, throttleStart, throttleEnd))) {
+            status = STATUS_NO_PROPELLANT; // the connected tanks can't cover the whole test
+        }
         if (status == STATUS_RUNNING) {
-            if (!stand.drainPropellant(TestProgram.propellantFor(seconds))) {
-                status = STATUS_IDLE;
-            } else {
-                slots.removeItem(0, 1); // one TEA-TEB per test
-                elapsed = 0;
-                result = 0;
-            }
+            slots.removeItem(0, 1); // one TEA-TEB per test
+            elapsed = 0;
+            result = 0;
+            drawn = 0;
         }
         setChanged();
     }
@@ -213,6 +216,15 @@ public class TestStandControllerBlockEntity extends BlockEntity implements MenuP
         }
         stand.holdForController();
         elapsed = Math.min(seconds * 20, elapsed + speed);
+        int target = TestProgram.propellantDrawnBy(seconds, throttleStart, throttleEnd, elapsed);
+        if (target > drawn) {
+            if (!stand.drainPropellant(target - drawn)) {
+                status = STATUS_NO_PROPELLANT; // tank was emptied mid-test
+                setChanged();
+                return;
+            }
+            drawn = target;
+        }
         if (elapsed >= seconds * 20) {
             if (TestProgram.appliesRoll(seconds)) {
                 result = stand.resolveControllerTest();
@@ -263,6 +275,7 @@ public class TestStandControllerBlockEntity extends BlockEntity implements MenuP
         tag.putInt("Elapsed", elapsed);
         tag.putInt("Status", status);
         tag.putInt("Result", result);
+        tag.putInt("Drawn", drawn);
         tag.putInt("Speed", speed);
     }
 
@@ -282,6 +295,7 @@ public class TestStandControllerBlockEntity extends BlockEntity implements MenuP
         elapsed = tag.getInt("Elapsed");
         status = tag.getInt("Status");
         result = tag.getInt("Result");
+        drawn = tag.getInt("Drawn");
         speed = tag.contains("Speed") ? Math.max(1, tag.getInt("Speed")) : 1;
     }
 }

@@ -90,6 +90,11 @@ public final class TestStandBlockEntity extends BlockEntity implements Container
         return items.get(SLOT_OUTPUT).isEmpty();
     }
 
+    /** True when the stand's tank holds at least {@code mB} of flight propellant. */
+    public boolean hasPropellant(int mB) {
+        return mB <= 0 || tank.getFluidAmount() >= mB;
+    }
+
     public boolean drainPropellant(int mB) {
         if (mB <= 0) {
             return true;

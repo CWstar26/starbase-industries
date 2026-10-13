@@ -33,8 +33,32 @@ class ControllerStartTest {
     }
 
     @Test
-    void propellantRateNotLockedYet() {
-        assertEquals(0, TestProgram.PROPELLANT_MB_PER_SECOND);
-        assertEquals(0, TestProgram.propellantFor(60));
+    void propellantRateIsLocked267() {
+        assertEquals(267, TestProgram.PROPELLANT_MB_PER_SECOND);
+        assertEquals(267, Math.round(377_300.0 / (9 * 157)));
+    }
+
+    @Test
+    void presetPropellantTotals() {
+        assertEquals(2_670, TestProgram.propellantFor(10, 100, 100));
+        assertEquals(8_010, TestProgram.propellantFor(30, 100, 100));
+        assertEquals(4_272, TestProgram.propellantFor(20, 60, 100));
+        assertEquals(2_670, TestProgram.propellantFor(10));
+    }
+
+    @Test
+    void drawScalesWithThrottleAndAccumulates() {
+        assertEquals(1_602, TestProgram.propellantFor(10, 60, 60));
+        assertEquals(0, TestProgram.propellantDrawnBy(20, 60, 100, 0));
+        assertEquals(1_869, TestProgram.propellantDrawnBy(20, 60, 100, 200)); // first 10 s of the sweep, 60->80%
+        assertEquals(4_272, TestProgram.propellantDrawnBy(20, 60, 100, 400));
+        assertEquals(4_272, TestProgram.propellantDrawnBy(20, 60, 100, 9_999));
+    }
+
+    @Test
+    void loxRp1Split() {
+        assertEquals(1_655, TestProgram.loxPart(2_670));
+        assertEquals(1_015, TestProgram.rp1Part(2_670));
+        assertEquals(8_010, TestProgram.loxPart(8_010) + TestProgram.rp1Part(8_010));
     }
 }
