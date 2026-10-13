@@ -386,6 +386,9 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
             if (MerlinData.isFailed(stack)) {
                 return "engine " + (i + 1) + " is failed";
             }
+            if (MerlinData.isEngine(stack) && !MerlinData.installable(stack)) {
+                return "engine " + (i + 1) + " has flown since its last refurbish";
+            }
             present[i] = MerlinData.isEngine(stack) && MerlinData.typeOf(stack) == MerlinType.SEA_LEVEL;
             if (!present[i]) {
                 return "engine " + (i + 1) + " missing";
@@ -432,7 +435,7 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
     /** Q47: the console's Static Fire button. Enabled only when fully fuelled with a TEA-TEB loaded. */
     public boolean staticFireAvailable() {
         FalconVehicleBlockEntity vehicle = vehicle();
-        return vehicle != null && vehicle.isFullLoad() && cartridgeLoaded()
+        return vehicle != null && vehicle.isFullLoad() && cartridgeLoaded() && vehicle.staticFireEnginesReady()
                 && !flightOpen && countdown == 0 && staticFireTicks < 0;
     }
 

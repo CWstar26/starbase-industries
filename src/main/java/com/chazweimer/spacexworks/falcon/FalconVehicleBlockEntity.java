@@ -401,6 +401,17 @@ public final class FalconVehicleBlockEntity extends BlockEntity implements Conta
         return BoosterEngineSwap.target(failedEngines(), flownUnrefurbished());
     }
 
+    /** Static fire: all 9 sea-level engines installed and installable (not failed, not flown since refurbish). */
+    public boolean staticFireEnginesReady() {
+        for (int slot = 0; slot < SLOT_MVAC; slot++) {
+            ItemStack stack = items.get(slot);
+            if (!(MerlinData.installable(stack) && MerlinData.typeOf(stack) == MerlinType.SEA_LEVEL)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     public boolean anyFailedEngine() {
         for (boolean f : failedEngines()) {
             if (f) return true;
