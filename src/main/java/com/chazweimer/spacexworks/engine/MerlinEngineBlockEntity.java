@@ -51,6 +51,16 @@ public final class MerlinEngineBlockEntity extends BlockEntity {
         setChanged();
     }
 
+    /** Lets the merlin_engine loot table copy engine stats onto the dropped item (copy_components). */
+    @Override
+    protected void collectImplicitComponents(net.minecraft.core.component.DataComponentMap.Builder components) {
+        super.collectImplicitComponents(components);
+        net.minecraft.world.item.component.CustomData data = toItem().get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+        if (data != null) {
+            components.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA, data);
+        }
+    }
+
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);

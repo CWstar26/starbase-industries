@@ -30,7 +30,7 @@ public final class TestStandBlock extends BaseEntityBlock {
         this(Properties.of()
                 .strength(3.5F, 6.0F)
                 .sound(SoundType.METAL)
-                .noLootTable());
+                );
     }
 
     @Override
@@ -79,12 +79,12 @@ public final class TestStandBlock extends BaseEntityBlock {
     }
 
     @Override
-    public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-        if (!level.isClientSide() && !player.getAbilities().instabuild && level.getBlockEntity(pos) instanceof TestStandBlockEntity stand) {
-            popResource(level, pos, new ItemStack(this));
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
+        // The stand itself drops via its loot table; contents drop however the block is removed.
+        if (!level.isClientSide() && !state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof TestStandBlockEntity stand) {
             stand.dropContents(level, pos);
         }
-        return super.playerWillDestroy(level, pos, state, player);
+        super.onRemove(state, level, pos, newState, moved);
     }
 
     private static void open(Level level, BlockPos pos, Player player) {

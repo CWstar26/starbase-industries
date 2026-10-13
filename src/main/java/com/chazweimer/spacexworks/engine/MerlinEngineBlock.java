@@ -26,7 +26,7 @@ public final class MerlinEngineBlock extends BaseEntityBlock {
         this(Properties.of()
                 .strength(3.5F, 6.0F)
                 .sound(SoundType.METAL)
-                .noLootTable());
+                );
     }
 
     @Override
@@ -53,13 +53,6 @@ public final class MerlinEngineBlock extends BaseEntityBlock {
         }
     }
 
-    @Override
-    public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-        if (!level.isClientSide() && !player.getAbilities().instabuild && level.getBlockEntity(pos) instanceof MerlinEngineBlockEntity engine) {
-            popResource(level, pos, engine.toItem());
-        }
-        return super.playerWillDestroy(level, pos, state, player);
-    }
 
     @Override
     public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {

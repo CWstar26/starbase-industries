@@ -24,6 +24,8 @@ public final class FalconVehicleBlock extends BaseEntityBlock {
     }
 
     public FalconVehicleBlock() {
+        // No loot table on purpose: a vehicle destroyed by an explosion is lost with its contents.
+        // A player break drops the item (with serial) and contents in playerWillDestroy.
         this(Properties.of().strength(3.5F, 6.0F).sound(SoundType.METAL).noLootTable());
     }
 

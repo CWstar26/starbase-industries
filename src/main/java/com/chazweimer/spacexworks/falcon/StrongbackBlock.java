@@ -26,7 +26,7 @@ public final class StrongbackBlock extends BaseEntityBlock {
     }
 
     public StrongbackBlock() {
-        this(Properties.of().strength(3.5F, 6.0F).sound(SoundType.METAL).noLootTable());
+        this(Properties.of().strength(3.5F, 6.0F).sound(SoundType.METAL));
     }
 
     @Override
@@ -86,11 +86,4 @@ public final class StrongbackBlock extends BaseEntityBlock {
         return ItemInteractionResult.SUCCESS;
     }
 
-    @Override
-    public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-        if (!level.isClientSide() && !player.getAbilities().instabuild) {
-            popResource(level, pos, new ItemStack(this));
-        }
-        return super.playerWillDestroy(level, pos, state, player);
-    }
 }
