@@ -213,7 +213,8 @@ public final class GigaBayControllerBlockEntity extends BlockEntity {
         int time = found.map(h -> h.value().time()).orElse(0);
         int percent = time == 0 ? 0 : progress * 100 / time;
         return Component.translatable("message.spacexworks.giga_bay.formed", percent, energyStored, cap,
-                Component.translatable(found.isPresent() ? "message.spacexworks.giga_bay.ready"
+                Component.translatable(!items.getStackInSlot(OUTPUT_SLOT).isEmpty() ? "message.spacexworks.giga_bay.output_full"
+                        : found.isPresent() ? "message.spacexworks.giga_bay.ready"
                         : "message.spacexworks.giga_bay.missing"));
     }
 
