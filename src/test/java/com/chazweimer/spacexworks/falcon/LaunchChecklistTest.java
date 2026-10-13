@@ -20,4 +20,16 @@ class LaunchChecklistTest {
     void cartridgeAloneDoesNotSatisfyStepOne() {
         assertFalse(LaunchChecklist.ready(false, true, true, true, true));
     }
+
+    @Test
+    void rainOrThunderBlocksLaunch() {
+        assertFalse(LaunchChecklist.ready(true, true, true, true, true, LaunchChecklist.weatherGo(true, false)));
+        assertFalse(LaunchChecklist.ready(true, true, true, true, true, LaunchChecklist.weatherGo(false, true)));
+        assertTrue(LaunchChecklist.ready(true, true, true, true, true, LaunchChecklist.weatherGo(false, false)));
+    }
+
+    @Test
+    void clearWeatherDoesNotOverrideOtherSteps() {
+        assertFalse(LaunchChecklist.ready(true, false, true, true, true, true));
+    }
 }

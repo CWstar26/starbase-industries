@@ -177,6 +177,8 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
             FalconVehicleBlockEntity v = vehicle();
             if (v != null && v.enginesMounted() && !cartridgeLoaded()) {
                 FalconMessages.actionBar(server, worldPosition, FalconMessages.NO_CARTRIDGE);
+            } else if (!weatherGo(v == null ? null : v.getBlockPos())) {
+                FalconMessages.actionBar(server, worldPosition, FalconMessages.WEATHER_NO_GO);
             }
         }
         if (canStart()) {
@@ -399,6 +401,9 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
         if (toggle) {
             flags |= 128;
         }
+        if (!weatherGo(vehicle == null ? null : vehicle.getBlockPos())) {
+            flags |= 256;
+        }
         int lox = record ? savedLox : vehicle == null ? 0 : vehicle.loxAmount();
         int rp1 = record ? savedRp1 : vehicle == null ? 0 : vehicle.rp1Amount();
         PropellantTier loxTier = record ? savedLoxTier : vehicle == null ? null : vehicle.loxTier();
@@ -531,7 +536,18 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
     private boolean stepsReady(@Nullable FalconVehicleBlockEntity vehicle) {
         // Locked 5-step checklist. Step 5 (clear pad) always passes: anything too close is roasted at ignition.
         return vehicle != null && LaunchChecklist.ready(vehicle.enginesMounted(), cartridgeLoaded(), vehicle.recoveryHardware(),
-                umbilicalsConnected(), vehicle.isFullLoad());
+                umbilicalsConnected(), vehicle.isFullLoad(), weatherGo(vehicle.getBlockPos()));
+    }
+
+    /** Idea 3: rain is checked with level.isRainingAt at the top of the pad column (so a roof over the pad does not
+     *  hide the weather and dry biomes never rain), thunder with level.isThundering() for the whole dimension. */
+    public boolean weatherGo(@Nullable BlockPos pad) {
+        if (level == null) {
+            return true;
+        }
+        BlockPos at = pad == null ? worldPosition : pad;
+        BlockPos sky = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, at);
+        return LaunchChecklist.weatherGo(level.isRainingAt(sky), level.isThundering());
     }
 
 

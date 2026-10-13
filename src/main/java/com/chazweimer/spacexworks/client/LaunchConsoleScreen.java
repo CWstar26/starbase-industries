@@ -53,6 +53,7 @@ public final class LaunchConsoleScreen extends AbstractContainerScreen<LaunchCon
         y = line(graphics, "Mated: " + yes(flags, 1), y);
         y = line(graphics, "Umbilicals: " + yes(flags, 2), y);
         y = line(graphics, "Propellant: " + yes(flags, 4), y);
+        y = line(graphics, (flags & 256) != 0 ? "Weather NO-GO" : "Weather: GO", y);
         int seconds = menu.countdownTicks() == 0 ? 0 : (menu.countdownTicks() + 19) / 20;
         y = line(graphics, "Countdown: " + seconds, y);
         y = line(graphics, (flags & 16) != 0

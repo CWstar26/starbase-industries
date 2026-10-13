@@ -13,6 +13,7 @@ public final class FalconMessages {
     public static final String COUNTDOWN_STARTED = "message.spacexworks.countdown_started";
     public static final String LIFTOFF_AUTHORIZED = "message.spacexworks.liftoff_authorized";
 
+    public static final String WEATHER_NO_GO = "message.spacexworks.weather_no_go";
     public static final String NO_CARTRIDGE = "message.spacexworks.no_cartridge";
 
     private FalconMessages() {}
