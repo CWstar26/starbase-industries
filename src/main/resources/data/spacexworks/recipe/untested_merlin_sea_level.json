@@ -1,58 +1,117 @@
 {
   "neoforge:conditions": [
-    { "type": "neoforge:mod_loaded", "modid": "create" }
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "create"
+    },
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "mekanism"
+    }
   ],
   "type": "create:sequenced_assembly",
-  "ingredient": { "item": "create:precision_mechanism" },
-  "transitional_item": { "id": "spacexworks:incomplete_merlin" },
+  "ingredient": {
+    "item": "create:precision_mechanism"
+  },
+  "transitional_item": {
+    "id": "spacexworks:incomplete_merlin"
+  },
   "sequence": [
     {
       "type": "create:deploying",
       "ingredients": [
-        { "item": "spacexworks:incomplete_merlin" },
-        { "item": "spacexworks:turbopump_assembly" }
+        {
+          "item": "spacexworks:incomplete_merlin"
+        },
+        {
+          "item": "spacexworks:turbopump_assembly"
+        }
       ],
-      "results": [{ "id": "spacexworks:incomplete_merlin" }]
+      "results": [
+        {
+          "id": "spacexworks:incomplete_merlin"
+        }
+      ]
     },
     {
       "type": "create:deploying",
       "ingredients": [
-        { "item": "spacexworks:incomplete_merlin" },
-        { "item": "spacexworks:injector_faceplate" }
+        {
+          "item": "spacexworks:incomplete_merlin"
+        },
+        {
+          "item": "spacexworks:injector_faceplate"
+        }
       ],
-      "results": [{ "id": "spacexworks:incomplete_merlin" }]
+      "results": [
+        {
+          "id": "spacexworks:incomplete_merlin"
+        }
+      ]
     },
     {
       "type": "create:deploying",
       "ingredients": [
-        { "item": "spacexworks:incomplete_merlin" },
-        { "item": "spacexworks:cooled_chamber" }
+        {
+          "item": "spacexworks:incomplete_merlin"
+        },
+        {
+          "item": "spacexworks:cooled_chamber"
+        }
       ],
-      "results": [{ "id": "spacexworks:incomplete_merlin" }]
+      "results": [
+        {
+          "id": "spacexworks:incomplete_merlin"
+        }
+      ]
     },
     {
       "type": "create:deploying",
       "ingredients": [
-        { "item": "spacexworks:incomplete_merlin" },
-        { "item": "spacexworks:nozzle_jacket" }
+        {
+          "item": "spacexworks:incomplete_merlin"
+        },
+        {
+          "item": "spacexworks:nozzle_jacket"
+        }
       ],
-      "results": [{ "id": "spacexworks:incomplete_merlin" }]
+      "results": [
+        {
+          "id": "spacexworks:incomplete_merlin"
+        }
+      ]
     },
     {
       "type": "create:deploying",
       "ingredients": [
-        { "item": "spacexworks:incomplete_merlin" },
-        { "item": "spacexworks:engine_controller" }
+        {
+          "item": "spacexworks:incomplete_merlin"
+        },
+        {
+          "item": "spacexworks:engine_controller"
+        }
       ],
-      "results": [{ "id": "spacexworks:incomplete_merlin" }]
+      "results": [
+        {
+          "id": "spacexworks:incomplete_merlin"
+        }
+      ]
     },
     {
       "type": "create:deploying",
       "ingredients": [
-        { "item": "spacexworks:incomplete_merlin" },
-        { "item": "spacexworks:thrust_gimbal" }
+        {
+          "item": "spacexworks:incomplete_merlin"
+        },
+        {
+          "item": "spacexworks:thrust_gimbal"
+        }
       ],
-      "results": [{ "id": "spacexworks:incomplete_merlin" }]
+      "results": [
+        {
+          "id": "spacexworks:incomplete_merlin"
+        }
+      ]
     }
   ],
   "results": [

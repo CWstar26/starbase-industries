@@ -1,6 +1,13 @@
 {
   "neoforge:conditions": [
-    { "type": "neoforge:mod_loaded", "modid": "create" }
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "create"
+    },
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "mekanism"
+    }
   ],
   "type": "create:sequenced_assembly",
   "ingredient": {
@@ -10,15 +17,25 @@
       "minecraft:custom_data": "{type:\"sea-level\"}"
     }
   },
-  "transitional_item": { "id": "spacexworks:incomplete_merlin" },
+  "transitional_item": {
+    "id": "spacexworks:incomplete_merlin"
+  },
   "sequence": [
     {
       "type": "create:deploying",
       "ingredients": [
-        { "item": "spacexworks:incomplete_merlin" },
-        { "item": "spacexworks:nozzle_extension" }
+        {
+          "item": "spacexworks:incomplete_merlin"
+        },
+        {
+          "item": "spacexworks:nozzle_extension"
+        }
       ],
-      "results": [{ "id": "spacexworks:incomplete_merlin" }]
+      "results": [
+        {
+          "id": "spacexworks:incomplete_merlin"
+        }
+      ]
     }
   ],
   "results": [
