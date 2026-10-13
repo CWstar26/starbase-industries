@@ -17,7 +17,7 @@ public final class GigaBayStructure {
     public static final int WIDTH = GigaBayMath.WIDTH;
     public static final int HEIGHT = GigaBayMath.HEIGHT;
 
-    public record Result(BlockPos min, List<BlockPos> energyPorts, List<BlockPos> itemPorts) {}
+    public record Result(BlockPos min, List<BlockPos> energyPorts, List<BlockPos> itemPorts, List<BlockPos> fluidPorts) {}
 
     private GigaBayStructure() {}
 
@@ -57,6 +57,7 @@ public final class GigaBayStructure {
     public static Result validate(Level level, BlockPos min, BlockPos controller) {
         List<BlockPos> energy = new ArrayList<>();
         List<BlockPos> items = new ArrayList<>();
+        List<BlockPos> fluids = new ArrayList<>();
         int controllers = 0;
         for (int y = 0; y < HEIGHT; y++) {
             for (int x = 0; x < WIDTH; x++) {
@@ -76,6 +77,8 @@ public final class GigaBayStructure {
                                 energy.add(pos.immutable());
                             } else if (state.is(ModGigaBay.ITEM_PORT.get())) {
                                 items.add(pos.immutable());
+                            } else if (state.is(ModGigaBay.FLUID_PORT.get())) {
+                                fluids.add(pos.immutable());
                             } else {
                                 return null;
                             }
@@ -85,6 +88,6 @@ public final class GigaBayStructure {
             }
         }
         if (controllers != 1 || energy.isEmpty() || items.isEmpty()) return null;
-        return new Result(min, List.copyOf(energy), List.copyOf(items));
+        return new Result(min, List.copyOf(energy), List.copyOf(items), List.copyOf(fluids));
     }
 }

@@ -8,15 +8,17 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
-/** Energy or item port; capabilities delegate to the linked, formed controller. */
+/** Energy, item or fluid port; capabilities delegate to the linked, formed controller. */
 public final class GigaBayPortBlock extends BaseEntityBlock {
-    private final boolean energy;
+    public enum Kind { ENERGY, ITEM, FLUID }
+
+    private final Kind kind;
     private final MapCodec<GigaBayPortBlock> codec;
 
-    public GigaBayPortBlock(Properties properties, boolean energy) {
+    public GigaBayPortBlock(Properties properties, Kind kind) {
         super(properties);
-        this.energy = energy;
-        this.codec = simpleCodec(p -> new GigaBayPortBlock(p, energy));
+        this.kind = kind;
+        this.codec = simpleCodec(p -> new GigaBayPortBlock(p, kind));
     }
 
     @Override
@@ -31,5 +33,5 @@ public final class GigaBayPortBlock extends BaseEntityBlock {
         return new GigaBayPortBlockEntity(pos, state);
     }
 
-    public boolean isEnergy() { return energy; }
+    public Kind kind() { return kind; }
 }

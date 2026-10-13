@@ -103,6 +103,7 @@ public final class GigaBayControllerBlockEntity extends BlockEntity implements n
         if (result != null) {
             newPorts.addAll(result.energyPorts());
             newPorts.addAll(result.itemPorts());
+            newPorts.addAll(result.fluidPorts());
         }
         boolean nowFormed = result != null;
         if (nowFormed == formed && newPorts.equals(ports)) return;

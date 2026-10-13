@@ -39,7 +39,7 @@ public final class GigaBayPortBlockEntity extends BlockEntity {
      */
     @Nullable
     public static IEnergyStorage energy(GigaBayPortBlockEntity port, @Nullable Direction side) {
-        if (!(port.getBlockState().getBlock() instanceof GigaBayPortBlock block) || !block.isEnergy()) return null;
+        if (!(port.getBlockState().getBlock() instanceof GigaBayPortBlock block) || block.kind() != GigaBayPortBlock.Kind.ENERGY) return null;
         GigaBayControllerBlockEntity bay = port.formedController();
         return bay == null ? null : bay.energyStorage();
     }
@@ -50,9 +50,20 @@ public final class GigaBayPortBlockEntity extends BlockEntity {
      */
     @Nullable
     public static IItemHandler items(GigaBayPortBlockEntity port, @Nullable Direction side) {
-        if (!(port.getBlockState().getBlock() instanceof GigaBayPortBlock block) || block.isEnergy()) return null;
+        if (!(port.getBlockState().getBlock() instanceof GigaBayPortBlock block) || block.kind() != GigaBayPortBlock.Kind.ITEM) return null;
         GigaBayControllerBlockEntity bay = port.formedController();
         return bay == null ? null : bay.portItems();
+    }
+
+    /**
+     * Fluid port (Chaz: item, fluid and energy connections): standard Capabilities.FluidHandler.BLOCK on every face so
+     * any pipe connects. No bay recipe uses fluid yet, so it is an honest empty connection: zero tanks, accepts nothing.
+     */
+    @Nullable
+    public static net.neoforged.neoforge.fluids.capability.IFluidHandler fluids(GigaBayPortBlockEntity port, @Nullable Direction side) {
+        if (!(port.getBlockState().getBlock() instanceof GigaBayPortBlock block) || block.kind() != GigaBayPortBlock.Kind.FLUID) return null;
+        return port.formedController() == null ? null
+                : net.neoforged.neoforge.fluids.capability.templates.EmptyFluidHandler.INSTANCE;
     }
 
     @Override
