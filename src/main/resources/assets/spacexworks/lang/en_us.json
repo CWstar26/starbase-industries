@@ -96,6 +96,8 @@
   "message.spacexworks.giga_bay.missing": "waiting for inputs.",
   "message.spacexworks.giga_bay.output_full": "Output full: sneak + right-click the controller with an empty hand, or extract through an item port.",
   "tooltip.spacexworks.falcon_serial": "Serial: %s",
+  "tooltip.spacexworks.booster_flights": "Flights: %s",
+  "tooltip.spacexworks.flight_proven": "Flight Proven",
   "tooltip.spacexworks.falcon_engines": "Engines aboard: %s",
   "block.spacexworks.giga_bay_fluid_port": "Giga Bay Fluid Port",
   "item.spacexworks.mission_patch": "Mission Patch",

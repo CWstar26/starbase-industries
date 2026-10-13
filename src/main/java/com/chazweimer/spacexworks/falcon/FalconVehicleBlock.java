@@ -57,9 +57,9 @@ public final class FalconVehicleBlock extends BaseEntityBlock {
                 && level.getBlockEntity(pos) instanceof FalconVehicleBlockEntity vehicle) {
             vehicle.clearMate();
             ItemStack drop = new ItemStack(this);
-            if (!vehicle.serial().isEmpty()) {
+            if (!vehicle.serial().isEmpty() || vehicle.boosterFlights() > 0) {
                 net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
-                tag.putString("Serial", vehicle.serial());
+                BoosterHistory.write(tag, vehicle.serial(), vehicle.boosterFlights());
                 drop.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
                         net.minecraft.world.item.component.CustomData.of(tag));
             }

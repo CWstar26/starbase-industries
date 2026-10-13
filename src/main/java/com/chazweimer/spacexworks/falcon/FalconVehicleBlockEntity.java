@@ -56,6 +56,24 @@ public final class FalconVehicleBlockEntity extends BlockEntity implements Conta
         return serial;
     }
 
+    /** Idea 1: landed flights of this booster. */
+    private int boosterFlights;
+
+    public int boosterFlights() {
+        return boosterFlights;
+    }
+
+    public int sootStage() {
+        return BoosterHistory.sootStage(boosterFlights);
+    }
+
+    /** Set when a recovered booster is placed back (keeps its serial and history). */
+    public void restoreHistory(String serial, int flights) {
+        this.serial = serial == null ? "" : serial;
+        this.boosterFlights = Math.max(0, flights);
+        setChanged();
+    }
+
     @Override
     protected void applyImplicitComponents(BlockEntity.DataComponentInput input) {
         super.applyImplicitComponents(input);
@@ -76,6 +94,7 @@ public final class FalconVehicleBlockEntity extends BlockEntity implements Conta
             if (tag.contains("Serial")) {
                 serial = tag.getString("Serial");
             }
+            boosterFlights = Math.max(0, tag.getInt(BoosterHistory.FLIGHTS));
         }
     }
 
@@ -403,6 +422,7 @@ public final class FalconVehicleBlockEntity extends BlockEntity implements Conta
         if (!serial.isEmpty()) {
             tag.putString("Serial", serial);
         }
+        tag.putInt(BoosterHistory.FLIGHTS, boosterFlights);
         if (strongbackPos != null) {
             tag.putLong("Strongback", strongbackPos.asLong());
         }
@@ -418,6 +438,7 @@ public final class FalconVehicleBlockEntity extends BlockEntity implements Conta
         rp1Tier = tier(tag, "Rp1Tier");
         mated = tag.getBoolean("Mated");
         serial = tag.getString("Serial");
+        boosterFlights = Math.max(0, tag.getInt(BoosterHistory.FLIGHTS));
         strongbackPos = tag.contains("Strongback") ? BlockPos.of(tag.getLong("Strongback")) : null;
     }
 

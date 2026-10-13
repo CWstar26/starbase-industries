@@ -28,6 +28,11 @@ public final class FalconVehicleItem extends BlockItem {
                         .withStyle(ChatFormatting.GRAY));
             }
         }
+        int flights = BoosterHistory.flights(stack);
+        tooltip.add(Component.translatable("tooltip.spacexworks.booster_flights", flights).withStyle(ChatFormatting.GRAY));
+        if (BoosterHistory.flightProven(flights)) {
+            tooltip.add(Component.translatable("tooltip.spacexworks.flight_proven").withStyle(ChatFormatting.GOLD));
+        }
         ItemContainerContents engines = stack.get(DataComponents.CONTAINER);
         if (engines != null) {
             net.minecraft.core.NonNullList<ItemStack> slots =

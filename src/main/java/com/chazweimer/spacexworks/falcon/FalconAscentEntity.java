@@ -150,8 +150,21 @@ public final class FalconAscentEntity extends Entity {
         }
     }
 
+    /** Idea 1: booster soot stage (0..BoosterHistory.SOOT_STAGES), synced so the renderer can pick a texture. */
+    private static final net.minecraft.network.syncher.EntityDataAccessor<Integer> SOOT =
+            SynchedEntityData.defineId(FalconAscentEntity.class, net.minecraft.network.syncher.EntityDataSerializers.INT);
+
+    public int sootStage() {
+        return entityData.get(SOOT);
+    }
+
+    public void setSootStage(int stage) {
+        entityData.set(SOOT, Math.max(0, Math.min(BoosterHistory.SOOT_STAGES, stage)));
+    }
+
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        builder.define(SOOT, 0);
     }
 
     @Override
@@ -165,6 +178,7 @@ public final class FalconAscentEntity extends Entity {
         speed = tag.contains("Speed") ? tag.getDouble("Speed") : ASCENT_START_SPEED;
         descending = tag.getBoolean("Descending");
         landY = tag.getInt("LandY");
+        setSootStage(tag.getInt("Soot"));
     }
 
     @Override
@@ -178,6 +192,7 @@ public final class FalconAscentEntity extends Entity {
         tag.putDouble("Speed", speed);
         tag.putBoolean("Descending", descending);
         tag.putInt("LandY", landY);
+        tag.putInt("Soot", sootStage());
     }
 
     @Override

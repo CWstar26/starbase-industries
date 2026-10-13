@@ -58,6 +58,14 @@ public final class SpaceXWorksClient {
         event.register(com.chazweimer.spacexworks.registry.ModGigaBay.GIGA_BAY_MENU.get(), GigaBayScreen::new);
     }
 
+    /** Idea 1: item model predicate "spacexworks:soot" = soot stage 0..SOOT_STAGES, for Graphics Lead's overrides. */
+    @SubscribeEvent
+    public static void clientSetup(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) {
+        event.enqueueWork(() -> net.minecraft.client.renderer.item.ItemProperties.register(ModFalcon.VEHICLE_ITEM.get(),
+                SpaceXWorks.id("soot"), (stack, level, entity, seed) -> com.chazweimer.spacexworks.falcon.BoosterHistory
+                        .sootStage(com.chazweimer.spacexworks.falcon.BoosterHistory.flights(stack))));
+    }
+
     @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModFalcon.ASCENT.get(), FalconAscentRenderer::new);

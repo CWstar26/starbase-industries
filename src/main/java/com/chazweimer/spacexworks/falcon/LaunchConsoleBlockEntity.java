@@ -83,6 +83,9 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
     @Nullable
     private BlockPos padPos;
     private final MountedEngine[] engines = newEngines();
+    /** Idea 1: booster serial and landed-flight count carried through the flight. */
+    private String boosterSerial = "";
+    private int boosterFlights;
     public static final int SLOT_PATCH = 0;
     public static final int SLOT_TEA_TEB = 1;
     /** Console item slots: mission patch (mission_patch only) and the TEA-TEB cartridge. */
@@ -306,6 +309,7 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
         BlockPos spot = findSpot(server);
         BlockPos target = spot != null ? spot : (padPos == null ? worldPosition : padPos).above();
         FalconAscentEntity booster = FalconAscentEntity.descent(server, worldPosition, target);
+        booster.setSootStage(BoosterHistory.sootStage(boosterFlights));
         server.addFreshEntity(booster);
         flightEntity = booster.getUUID();
         ascentId = booster.getId();
@@ -339,6 +343,7 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
         }
         if (FalconFlightMath.recoverySucceeds(remaining, average, server.random::nextInt)) {
             recovery = 1;
+            boosterFlights++;
             placeStage(server, null);
             FalconMessages.actionBar(server, worldPosition, FalconMessages.ORBIT_RECOVERED);
             FalconMessages.chat(server, worldPosition, net.minecraft.network.chat.Component.translatable(FalconMessages.ORBIT_RECOVERED));
@@ -545,6 +550,7 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
         orbit = 0;
         FalconAscentEntity ascent = new FalconAscentEntity(
                 server, worldPosition, vehiclePos.getX() + 0.5D, vehiclePos.getY(), vehiclePos.getZ() + 0.5D);
+        ascent.setSootStage(BoosterHistory.sootStage(boosterFlights));
         server.addFreshEntity(ascent);
         ascentId = ascent.getId();
         flightEntity = ascent.getUUID();
@@ -609,6 +615,8 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
         fins = vehicle.getItem(FalconVehicleBlockEntity.SLOT_FINS).is(ModFalcon.FINS.get());
         legs = vehicle.getItem(FalconVehicleBlockEntity.SLOT_LEGS).is(ModFalcon.LEGS.get());
         padPos = vehicle.getBlockPos().immutable();
+        boosterSerial = vehicle.serial();
+        boosterFlights = vehicle.boosterFlights();
         for (int slot = 0; slot < 10; slot++) {
             MountedEngine engine = new MountedEngine();
             ItemStack stack = vehicle.getItem(slot);
@@ -636,6 +644,7 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
             dropReturnedPieces(server, spot, lost);
             return null;
         }
+        vehicle.restoreHistory(boosterSerial, boosterFlights);
         for (int slot = 0; slot < 10; slot++) {
             MountedEngine engine = engines[slot];
             if (!engine.present || engine.type == null || engine.code == MountedEngine.LOST) {
@@ -800,6 +809,8 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
             list.add(engine.save());
         }
         tag.put("Engines", list);
+        tag.putString("BoosterSerial", boosterSerial);
+        tag.putInt("BoosterFlights", boosterFlights);
     }
 
     @Override
@@ -838,6 +849,8 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
         for (int i = 0; i < engines.length && i < list.size(); i++) {
             engines[i] = MountedEngine.load(list.getCompound(i));
         }
+        boosterSerial = tag.getString("BoosterSerial");
+        boosterFlights = tag.getInt("BoosterFlights");
     }
 
     @Nullable
