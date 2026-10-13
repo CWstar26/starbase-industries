@@ -92,6 +92,10 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
     private int boosterFlights;
     /** Snapshot of FalconVehicleBlockEntity#isExpendable at launch: no landing burn, no booster returned. */
     private boolean expendable;
+    /** Static fire progress in ticks; -1 when not running. Not a flight. */
+    private int staticFireTicks = -1;
+    /** Last scrub came from a static fire (console wording). */
+    private boolean staticFireScrub;
     public static final int SLOT_PATCH = 0;
     public static final int SLOT_TEA_TEB = 1;
     /** Console item slots: mission patch (mission_patch only) and the TEA-TEB cartridge. */
@@ -209,6 +213,7 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
         }
         record = false;
         scrubbed = false;
+        staticFireScrub = false;
         altitude = 0;
         velocity = 0;
         savedLox = 0;
@@ -355,6 +360,92 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
         setChanged();
     }
 
+    /**
+     * Static fire (Q40/Q41). Needs the mated vehicle with all 9 sea-level engines (none failed), a TEA-TEB and the
+     * full 12,015 mB on board. Ignition uses the cartridge, burns the propellant and runs the per-engine failure
+     * check once; a failure marks the engine item failed, shows it on the console and scrubs. Otherwise the
+     * engines run for 5 s. No flight count, no wear, no flight-log entry.
+     * @return null when started, otherwise a short reason it could not start.
+     */
+    @Nullable
+    public String startStaticFire() {
+        if (!(level instanceof ServerLevel server)) {
+            return "no level";
+        }
+        if (flightOpen || countdown > 0 || staticFireTicks >= 0) {
+            return "console busy";
+        }
+        FalconVehicleBlockEntity vehicle = vehicle();
+        if (vehicle == null) {
+            return "no mated vehicle";
+        }
+        int[] efficiency = new int[10];
+        boolean[] present = new boolean[10];
+        for (int i = 0; i < StaticFire.ENGINES; i++) {
+            ItemStack stack = vehicle.getItem(i);
+            if (MerlinData.isFailed(stack)) {
+                return "engine " + (i + 1) + " is failed";
+            }
+            present[i] = MerlinData.isEngine(stack) && MerlinData.typeOf(stack) == MerlinType.SEA_LEVEL;
+            if (!present[i]) {
+                return "engine " + (i + 1) + " missing";
+            }
+            efficiency[i] = MerlinData.efficiency(stack);
+        }
+        if (!cartridgeLoaded()) {
+            return "no TEA-TEB";
+        }
+        com.chazweimer.spacexworks.stand.PropellantDraw draw = StaticFire.draw(vehicle.loxAmount(), vehicle.rp1Amount());
+        if (draw == null) {
+            return "needs " + StaticFire.PROPELLANT_MB + " mB on board";
+        }
+        slots.removeItem(SLOT_TEA_TEB, 1);
+        vehicle.restorePropellant(vehicle.loxAmount() - draw.lox, vehicle.rp1Amount() - draw.rp1,
+                vehicle.loxTier(), vehicle.rp1Tier());
+        snapshot(vehicle);
+        record = true;
+        scrubbed = false;
+        staticFireScrub = false;
+        boolean[] failed = StaticFire.check().failed(efficiency, present, server.random::nextInt);
+        if (failed != null) {
+            for (int i = 0; i < StaticFire.ENGINES && i < failed.length; i++) {
+                if (failed[i]) {
+                    engines[i].code = MountedEngine.FAILURE;
+                    ItemStack stack = vehicle.getItem(i).copy();
+                    MerlinData.setFailed(stack, true);
+                    vehicle.giveEngine(i, stack);
+                }
+            }
+            scrubbed = true;
+            staticFireScrub = true;
+            FalconMessages.actionBar(server, worldPosition, FalconMessages.STATIC_FIRE_SCRUB);
+            FalconMessages.chat(server, worldPosition, net.minecraft.network.chat.Component.translatable(FalconMessages.STATIC_FIRE_SCRUB));
+            setChanged();
+            return null;
+        }
+        staticFireTicks = 0;
+        FalconMessages.actionBar(server, worldPosition, FalconMessages.STATIC_FIRE_STARTED);
+        setChanged();
+        return null;
+    }
+
+    public boolean staticFireRunning() {
+        return staticFireTicks >= 0;
+    }
+
+    private void tickStaticFire(ServerLevel server) {
+        if (staticFireTicks < 0) {
+            return;
+        }
+        staticFireTicks++;
+        if (staticFireTicks >= StaticFire.TICKS) {
+            staticFireTicks = -1;
+            FalconMessages.actionBar(server, worldPosition, FalconMessages.STATIC_FIRE_COMPLETE);
+            FalconMessages.chat(server, worldPosition, net.minecraft.network.chat.Component.translatable(FalconMessages.STATIC_FIRE_COMPLETE));
+        }
+        setChanged();
+    }
+
     /** MECO: the existing orbit simulation decides the ascent. A failed ascent ends the flight here. */
     private void rollAscent(ServerLevel server) {
         int[] efficiency = new int[10];
@@ -495,6 +586,12 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
         if (scrubbed) {
             flags |= 512;
         }
+        if (staticFireScrub) {
+            flags |= 4096;
+        }
+        if (staticFireTicks >= 0) {
+            flags |= 8192;
+        }
         if (vehicle != null && vehicle.enginesMounted() && cartridgeLoaded()) {
             flags |= 1024;
         }
@@ -565,6 +662,7 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
             return;
         }
         watchFlight(server);
+        tickStaticFire(server);
         FalconVehicleBlockEntity vehicle = vehicle();
         boolean matedNow = vehicle != null;
         boolean umbilicalNow = umbilicalsConnected();
@@ -627,7 +725,7 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
     }
 
     private boolean canStart() {
-        return countdown == 0 && !record && !flightOpen && stepsReady(vehicle());
+        return staticFireTicks < 0 && countdown == 0 && !record && !flightOpen && stepsReady(vehicle());
     }
 
     private boolean stepsReady(@Nullable FalconVehicleBlockEntity vehicle) {
@@ -950,6 +1048,8 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
         tag.putString("BoosterSerial", boosterSerial);
         tag.putInt("BoosterFlights", boosterFlights);
         tag.putBoolean("Expendable", expendable);
+        tag.putInt("StaticFireTicks", staticFireTicks);
+        tag.putBoolean("StaticFireScrub", staticFireScrub);
         tag.putInt("HeldTicks", heldTicks);
     }
 
@@ -993,6 +1093,8 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
         boosterSerial = tag.getString("BoosterSerial");
         boosterFlights = tag.getInt("BoosterFlights");
         expendable = tag.getBoolean("Expendable");
+        staticFireTicks = tag.contains("StaticFireTicks") ? tag.getInt("StaticFireTicks") : -1;
+        staticFireScrub = tag.getBoolean("StaticFireScrub");
         heldTicks = tag.contains("HeldTicks") ? tag.getInt("HeldTicks") : -1;
     }
 

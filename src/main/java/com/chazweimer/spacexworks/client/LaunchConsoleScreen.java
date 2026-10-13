@@ -60,7 +60,11 @@ public final class LaunchConsoleScreen extends AbstractContainerScreen<LaunchCon
         // Weather and countdown share a line so the 5 checklist steps fit above the buttons.
         int seconds = menu.countdownTicks() == 0 ? 0 : (menu.countdownTicks() + 19) / 20;
         y = line(graphics, ((flags & 256) != 0 ? "Weather NO-GO" : "Weather: GO") + "   Countdown: " + seconds, y);
-        y = line(graphics, (flags & 512) != 0
+        y = line(graphics, (flags & 8192) != 0
+                ? net.minecraft.network.chat.Component.translatable("screen.spacexworks.console.static_fire_running").getString()
+                : (flags & 4096) != 0
+                ? "Flight: " + net.minecraft.network.chat.Component.translatable("screen.spacexworks.console.scrubbed_static_fire").getString()
+                : (flags & 512) != 0
                 ? "Flight: " + net.minecraft.network.chat.Component.translatable("screen.spacexworks.console.scrubbed_pad_abort").getString()
                 : (flags & 16) != 0
                 ? "Flight: " + com.chazweimer.spacexworks.falcon.FlightTimeline.clock(menu.flightSeconds()) + " " + phaseName(menu.flightPhase(), menu.flightSeconds())

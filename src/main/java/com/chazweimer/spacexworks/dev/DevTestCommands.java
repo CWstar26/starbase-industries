@@ -68,6 +68,10 @@ public final class DevTestCommands {
                                 .executes(ctx -> controllerSpeed(ctx.getSource(), BlockPosArgument.getLoadedBlockPos(ctx, "pos"),
                                         com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "scale"))))))
                 .then(Commands.literal("padfail").executes(ctx -> padFail(ctx.getSource())))
+                .then(Commands.literal("staticfire").then(Commands.argument("console", BlockPosArgument.blockPos())
+                        .executes(ctx -> staticFire(ctx.getSource(), BlockPosArgument.getLoadedBlockPos(ctx, "console"), false))
+                        .then(Commands.literal("fail")
+                                .executes(ctx -> staticFire(ctx.getSource(), BlockPosArgument.getLoadedBlockPos(ctx, "console"), true)))))
                 .then(Commands.literal("merlins").executes(ctx -> merlins(ctx.getSource())))
                 .then(Commands.literal("stockbay")
                         .then(Commands.argument("pos", BlockPosArgument.blockPos())
@@ -80,6 +84,36 @@ public final class DevTestCommands {
      * TEST SHORTCUT (op level 2): arms a one-shot forced engine failure for the next pad-hold engine check,
      * then restores the locked check. Lets a pad abort be reproduced in game without waiting on the real odds.
      */
+    /**
+     * TEST SHORTCUT (op level 2): starts a static fire on the launch console at {@code pos} (there is no player
+     * control yet, Q47). With {@code fail}, engine 1 is forced to fail once, then the locked check is restored.
+     */
+    private static int staticFire(CommandSourceStack source, BlockPos pos, boolean forceFail) {
+        if (!(source.getLevel().getBlockEntity(pos) instanceof com.chazweimer.spacexworks.falcon.LaunchConsoleBlockEntity console)) {
+            source.sendFailure(Component.literal("TEST SHORTCUT: no launch console at " + pos.toShortString()));
+            return 0;
+        }
+        if (forceFail) {
+            com.chazweimer.spacexworks.falcon.StaticFire.setCheck((efficiency, present, roll) -> {
+                com.chazweimer.spacexworks.falcon.StaticFire.setCheck(null);
+                boolean[] failed = new boolean[present.length];
+                failed[0] = present[0];
+                return present[0] ? failed : null;
+            });
+        }
+        String refused = console.startStaticFire();
+        if (forceFail) {
+            com.chazweimer.spacexworks.falcon.StaticFire.setCheck(null);
+        }
+        if (refused != null) {
+            source.sendFailure(Component.literal("TEST SHORTCUT: static fire not started: " + refused));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.literal("TEST SHORTCUT: static fire started"
+                + (forceFail ? " (engine 1 forced to fail)" : "")), true);
+        return 1;
+    }
+
     private static int padFail(CommandSourceStack source) {
         com.chazweimer.spacexworks.falcon.HoldDown.setHook((heldTicks, efficiency, present, roll) -> {
             if (heldTicks != com.chazweimer.spacexworks.falcon.HoldDown.ENGINE_CHECK_TICK) return null;
