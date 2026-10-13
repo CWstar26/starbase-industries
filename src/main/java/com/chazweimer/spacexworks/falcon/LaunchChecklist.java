@@ -18,6 +18,15 @@ public final class LaunchChecklist {
         return weatherGo && ready(enginesMounted, cartridge, recoveryHardware, umbilicals, fullLoad);
     }
 
+    /** Step names in order, matching the parameters of {@link #ready(boolean, boolean, boolean, boolean, boolean)}. */
+    public static final String[] STEP_NAMES = {"Engines + TEA-TEB", "Recovery hardware", "Umbilicals", "Full load", "Clear pad"};
+
+    /** Per-step pass state for the console display. Step 5 (clear pad) always passes. */
+    public static boolean[] steps(boolean enginesMounted, boolean cartridge, boolean recoveryHardware,
+            boolean umbilicals, boolean fullLoad) {
+        return new boolean[] {enginesMounted && cartridge, recoveryHardware, umbilicals, fullLoad, true};
+    }
+
     /** Weather is GO unless it is raining at the pad or thundering anywhere in the dimension. */
     public static boolean weatherGo(boolean rainingAtPad, boolean thundering) {
         return !rainingAtPad && !thundering;

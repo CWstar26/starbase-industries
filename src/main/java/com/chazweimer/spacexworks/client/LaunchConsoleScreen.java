@@ -14,23 +14,23 @@ public final class LaunchConsoleScreen extends AbstractContainerScreen<LaunchCon
     public LaunchConsoleScreen(LaunchConsoleMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
         this.imageWidth = 176;
-        this.imageHeight = 222;
+        this.imageHeight = 252;
     }
 
     @Override
     protected void init() {
         super.init();
         addRenderableWidget(Button.builder(Component.translatable("gui.spacexworks.umbilicals"), button -> click(LaunchConsoleMenu.BUTTON_UMBILICAL))
-                .bounds(leftPos + 8, topPos + 168, 78, 20)
+                .bounds(leftPos + 8, topPos + 198, 78, 20)
                 .build());
         addRenderableWidget(Button.builder(Component.translatable("gui.spacexworks.start_countdown"), button -> click(LaunchConsoleMenu.BUTTON_COUNTDOWN))
-                .bounds(leftPos + 90, topPos + 168, 78, 20)
+                .bounds(leftPos + 90, topPos + 198, 78, 20)
                 .build());
         addRenderableWidget(Button.builder(Component.translatable("gui.spacexworks.abort"), button -> click(LaunchConsoleMenu.BUTTON_ABORT))
-                .bounds(leftPos + 8, topPos + 192, 78, 20)
+                .bounds(leftPos + 8, topPos + 222, 78, 20)
                 .build());
         addRenderableWidget(Button.builder(Component.translatable("gui.spacexworks.clear_record"), button -> click(LaunchConsoleMenu.BUTTON_CLEAR))
-                .bounds(leftPos + 90, topPos + 192, 78, 20)
+                .bounds(leftPos + 90, topPos + 222, 78, 20)
                 .build());
     }
 
@@ -51,8 +51,12 @@ public final class LaunchConsoleScreen extends AbstractContainerScreen<LaunchCon
         int y = 6;
         y = line(graphics, title.getString(), y);
         y = line(graphics, "Mated: " + yes(flags, 1), y);
-        y = line(graphics, "Umbilicals: " + yes(flags, 2), y);
-        y = line(graphics, "Propellant: " + yes(flags, 4), y);
+        // Idea 7: the locked 5-step checklist (step 1 includes the TEA-TEB cartridge; step 5 always passes).
+        boolean[] steps = {(flags & 1024) != 0, (flags & 2048) != 0, (flags & 2) != 0, (flags & 4) != 0, true};
+        for (int i = 0; i < steps.length; i++) {
+            y = line(graphics, (i + 1) + ". " + com.chazweimer.spacexworks.falcon.LaunchChecklist.STEP_NAMES[i] + ": "
+                    + (steps[i] ? "GO" : "NO-GO"), y);
+        }
         y = line(graphics, (flags & 256) != 0 ? "Weather NO-GO" : "Weather: GO", y);
         int seconds = menu.countdownTicks() == 0 ? 0 : (menu.countdownTicks() + 19) / 20;
         y = line(graphics, "Countdown: " + seconds, y);

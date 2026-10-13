@@ -32,4 +32,15 @@ class LaunchChecklistTest {
     void clearWeatherDoesNotOverrideOtherSteps() {
         assertFalse(LaunchChecklist.ready(true, false, true, true, true, true));
     }
+    @Test
+    void stepsShowFiveLockedSteps() {
+        boolean[] steps = LaunchChecklist.steps(true, false, true, false, true);
+        org.junit.jupiter.api.Assertions.assertEquals(5, steps.length);
+        org.junit.jupiter.api.Assertions.assertEquals(5, LaunchChecklist.STEP_NAMES.length);
+        assertFalse(steps[0]);
+        assertTrue(steps[1]);
+        assertFalse(steps[2]);
+        assertTrue(steps[3]);
+        assertTrue(steps[4]);
+    }
 }
