@@ -17,7 +17,7 @@
       "item": "minecraft:iron_bars"
     },
     "C": {
-      "item": "mekanism:ingot_steel"
+      "tag": "c:ingots/steel"
     }
   },
   "result": {

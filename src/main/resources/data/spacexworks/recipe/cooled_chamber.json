@@ -9,7 +9,7 @@
     { "item": "mekanism:alloy_reinforced" },
     { "item": "mekanism:alloy_reinforced" },
     { "item": "create:sturdy_sheet" },
-    { "item": "mekanism:ingot_osmium" }
+    { "tag": "c:ingots/osmium" }
   ],
   "result": { "id": "spacexworks:cooled_chamber", "count": 1 }
 }

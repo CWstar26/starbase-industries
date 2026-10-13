@@ -6,8 +6,8 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    { "item": "mekanism:ingot_steel" },
-    { "item": "mekanism:ingot_steel" },
+    { "tag": "c:ingots/steel" },
+    { "tag": "c:ingots/steel" },
     { "item": "create:sturdy_sheet" },
     { "item": "mekanism:alloy_reinforced" }
   ],

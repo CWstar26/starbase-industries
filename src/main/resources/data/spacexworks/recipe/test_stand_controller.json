@@ -6,7 +6,7 @@
   "type": "minecraft:crafting_shapeless",
   "category": "redstone",
   "ingredients": [
-    { "item": "mekanism:ingot_steel" },
+    { "tag": "c:ingots/steel" },
     { "item": "create:precision_mechanism" },
     { "item": "minecraft:comparator" },
     { "item": "minecraft:redstone_block" }

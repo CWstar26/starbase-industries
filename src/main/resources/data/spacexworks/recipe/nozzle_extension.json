@@ -10,7 +10,7 @@
     { "item": "mekanism:alloy_reinforced" },
     { "item": "mekanism:alloy_reinforced" },
     { "item": "create:sturdy_sheet" },
-    { "item": "mekanism:ingot_steel" }
+    { "tag": "c:ingots/steel" }
   ],
   "result": { "id": "spacexworks:nozzle_extension", "count": 1 }
 }

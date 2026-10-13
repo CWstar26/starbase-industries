@@ -8,11 +8,11 @@
   "ingredients": [
     {"ingredient": {"item": "mekanism:advanced_control_circuit"}},
     {"ingredient": {"item": "create:precision_mechanism"}},
-    {"ingredient": {"item": "mekanism:ingot_osmium"}},
+    {"ingredient": {"tag": "c:ingots/osmium"}},
     {"ingredient": {"item": "mekanism:alloy_reinforced"}, "count": 2},
     {"ingredient": {"item": "create:sturdy_sheet"}},
     {"ingredient": {"item": "create:propeller"}},
-    {"ingredient": {"item": "mekanism:ingot_steel"}}
+    {"ingredient": {"tag": "c:ingots/steel"}}
   ],
   "energy": 300000,
   "time": 120,
