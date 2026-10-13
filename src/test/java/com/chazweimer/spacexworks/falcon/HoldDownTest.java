@@ -1,7 +1,10 @@
 package com.chazweimer.spacexworks.falcon;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -43,7 +46,7 @@ class HoldDownTest {
     @Test
     void defaultHookIsTheEngineCheck() {
         assertSame(HoldDown.ENGINE_CHECK, HoldDown.hook());
-        HoldDown.setHook((t, e, p, r) -> true);
+        HoldDown.setHook((t, e, p, r) -> new boolean[10]);
         HoldDown.setHook(null);
         assertSame(HoldDown.ENGINE_CHECK, HoldDown.hook());
     }
@@ -77,10 +80,34 @@ class HoldDownTest {
         int[] calls = {0};
         MerlinRolls.Roll counting = bound -> { calls[0]++; return 9999; };
         for (int t = 1; t <= HoldDown.HOLD_DOWN_TICKS; t++) {
-            assertFalse(HoldDown.ENGINE_CHECK.engineFailure(t, eff(75), all(), counting));
+            assertNull(HoldDown.ENGINE_CHECK.engineFailure(t, eff(75), all(), counting));
         }
         assertEquals(10, calls[0]);
-        assertTrue(HoldDown.ENGINE_CHECK.engineFailure(HoldDown.ENGINE_CHECK_TICK, eff(75), all(), constant(0)));
-        assertFalse(HoldDown.ENGINE_CHECK.engineFailure(HoldDown.ENGINE_CHECK_TICK + 1, eff(75), all(), constant(0)));
+        assertNotNull(HoldDown.ENGINE_CHECK.engineFailure(HoldDown.ENGINE_CHECK_TICK, eff(75), all(), constant(0)));
+        assertNull(HoldDown.ENGINE_CHECK.engineFailure(HoldDown.ENGINE_CHECK_TICK + 1, eff(75), all(), constant(0)));
+    }
+
+    @Test
+    void recordsWhichPositionsFailed() {
+        int[] e = eff(100);
+        e[2] = 60;
+        e[9] = 60; // MVac position
+        boolean[] failed = HoldDown.failedEngines(e, all(), constant(0));
+        assertNotNull(failed);
+        for (int i = 0; i < 10; i++) {
+            assertEquals(i == 2 || i == 9, failed[i], "position " + i);
+        }
+        assertNull(HoldDown.failedEngines(eff(100), all(), constant(0)));
+    }
+
+    @Test
+    void marksFailedPositionsOnTheEnginesLine() {
+        int[] codes = new int[10];
+        Arrays.fill(codes, MountedEngine.NOMINAL);
+        boolean[] failed = new boolean[10];
+        failed[4] = true;
+        int[] expected = codes.clone();
+        expected[4] = MountedEngine.FAILURE;
+        assertArrayEquals(expected, HoldDown.markFailures(codes, failed));
     }
 }

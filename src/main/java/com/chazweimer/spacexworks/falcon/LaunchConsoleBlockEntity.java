@@ -303,7 +303,14 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
             efficiency[i] = engines[i].efficiency;
             present[i] = engines[i].present;
         }
-        if (HoldDown.hook().engineFailure(heldTicks, efficiency, present, server.random::nextInt)) {
+        boolean[] failed = HoldDown.hook().engineFailure(heldTicks, efficiency, present, server.random::nextInt);
+        if (failed != null) {
+            // Saved with the console via the engine codes; snapshot() resets them to NOMINAL on the next launch.
+            for (int i = 0; i < engines.length && i < failed.length; i++) {
+                if (failed[i] && engines[i].present) {
+                    engines[i].code = MountedEngine.FAILURE;
+                }
+            }
             padAbort(server);
             return;
         }

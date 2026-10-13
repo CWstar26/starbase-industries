@@ -20,12 +20,14 @@ public final class HoldDown {
     /** Decides whether an engine fails during the hold. {@code heldTicks} counts from 1. */
     @FunctionalInterface
     public interface PadFailureHook {
-        boolean engineFailure(int heldTicks, int[] efficiency, boolean[] present, MerlinRolls.Roll roll);
+        /** Failed engine positions (length 10), or null when nothing failed. */
+        @org.jetbrains.annotations.Nullable
+        boolean[] engineFailure(int heldTicks, int[] efficiency, boolean[] present, MerlinRolls.Roll roll);
     }
 
     /** The locked pad-hold check: one MECO-rule failure roll per present engine on ENGINE_CHECK_TICK. */
     public static final PadFailureHook ENGINE_CHECK = (heldTicks, efficiency, present, roll) ->
-            heldTicks == ENGINE_CHECK_TICK && anyEngineFails(efficiency, present, roll);
+            heldTicks == ENGINE_CHECK_TICK ? failedEngines(efficiency, present, roll) : null;
 
     private static PadFailureHook hook = ENGINE_CHECK;
 
@@ -40,13 +42,32 @@ public final class HoldDown {
 
     /** Rolls every present engine with the MECO failure rule; true if any fails. */
     public static boolean anyEngineFails(int[] efficiency, boolean[] present, MerlinRolls.Roll roll) {
-        boolean failed = false;
+        return failedEngines(efficiency, present, roll) != null;
+    }
+
+    /** Rolls every present engine with the MECO failure rule; the failed positions, or null if none failed. */
+    @org.jetbrains.annotations.Nullable
+    public static boolean[] failedEngines(int[] efficiency, boolean[] present, MerlinRolls.Roll roll) {
+        boolean[] failed = new boolean[efficiency.length];
+        boolean any = false;
         for (int i = 0; i < efficiency.length; i++) {
             if (present[i] && FalconFlightMath.hit(FalconFlightMath.chanceParts(FalconFlightMath.FAILURE_PARTS, efficiency[i]), roll)) {
-                failed = true;
+                failed[i] = true;
+                any = true;
             }
         }
-        return failed;
+        return any ? failed : null;
+    }
+
+    /** Console engine codes after a pad abort: FAILURE at each failed position, others unchanged. */
+    public static int[] markFailures(int[] codes, boolean[] failed) {
+        int[] out = codes.clone();
+        for (int i = 0; i < out.length && i < failed.length; i++) {
+            if (failed[i]) {
+                out[i] = MountedEngine.FAILURE;
+            }
+        }
+        return out;
     }
 
     /** True while the rocket is still clamped: {@code heldTicks} ticks already elapsed since ignition. */

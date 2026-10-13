@@ -82,9 +82,13 @@ public final class DevTestCommands {
      */
     private static int padFail(CommandSourceStack source) {
         com.chazweimer.spacexworks.falcon.HoldDown.setHook((heldTicks, efficiency, present, roll) -> {
-            if (heldTicks != com.chazweimer.spacexworks.falcon.HoldDown.ENGINE_CHECK_TICK) return false;
+            if (heldTicks != com.chazweimer.spacexworks.falcon.HoldDown.ENGINE_CHECK_TICK) return null;
             com.chazweimer.spacexworks.falcon.HoldDown.setHook(null);
-            return true;
+            boolean[] failed = new boolean[present.length];
+            for (int i = 0; i < present.length; i++) {
+                if (present[i]) { failed[i] = true; break; } // first mounted engine fails
+            }
+            return failed;
         });
         source.sendSuccess(() -> Component.literal("TEST SHORTCUT: next pad-hold engine check will fail (one shot)"), true);
         return 1;
