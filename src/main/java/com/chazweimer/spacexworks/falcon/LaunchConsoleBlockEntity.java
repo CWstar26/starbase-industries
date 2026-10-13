@@ -345,7 +345,9 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
     }
 
     private boolean stepsReady(@Nullable FalconVehicleBlockEntity vehicle) {
-        return vehicle != null && umbilicalsConnected() && vehicle.isFullLoad();
+        // Locked 5-step checklist. Step 5 (clear pad) is waiting on Chaz to define what counts as clear.
+        return vehicle != null && vehicle.enginesMounted() && vehicle.recoveryHardware()
+                && umbilicalsConnected() && vehicle.isFullLoad();
     }
 
     private void launch(ServerLevel server, @Nullable FalconVehicleBlockEntity vehicle) {

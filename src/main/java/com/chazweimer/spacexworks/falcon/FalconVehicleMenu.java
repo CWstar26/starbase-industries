@@ -25,8 +25,8 @@ public final class FalconVehicleMenu extends AbstractContainerMenu {
         }
         addEngineSlot(FalconVehicleBlockEntity.SLOT_MVAC, 80, 36);
         addLimitedSlot(FalconVehicleBlockEntity.SLOT_FAIRING, 116, 18);
-        addLimitedSlot(FalconVehicleBlockEntity.SLOT_FINS, 116, 36);
-        addLimitedSlot(FalconVehicleBlockEntity.SLOT_LEGS, 116, 54);
+        addLimitedSlot(FalconVehicleBlockEntity.SLOT_FINS, 116, 36, FalconVehicleBlockEntity.RECOVERY_SET);
+        addLimitedSlot(FalconVehicleBlockEntity.SLOT_LEGS, 116, 54, FalconVehicleBlockEntity.RECOVERY_SET);
         for (int row = 0; row < 3; row++) {
             for (int column = 0; column < 9; column++) {
                 addSlot(new Slot(inventory, column + row * 9 + 9, 8 + column * 18, 139 + row * 18));
@@ -126,10 +126,14 @@ public final class FalconVehicleMenu extends AbstractContainerMenu {
     }
 
     private void addLimitedSlot(int index, int x, int y) {
+        addLimitedSlot(index, x, y, 1);
+    }
+
+    private void addLimitedSlot(int index, int x, int y, int max) {
         addSlot(new Slot(vehicle, index, x, y) {
             @Override
             public int getMaxStackSize() {
-                return 1;
+                return max;
             }
         });
     }

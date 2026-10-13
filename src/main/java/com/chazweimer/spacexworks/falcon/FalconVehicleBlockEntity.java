@@ -34,6 +34,8 @@ public final class FalconVehicleBlockEntity extends BlockEntity implements Conta
     public static final int SLOT_FAIRING = 10;
     public static final int SLOT_FINS = 11;
     public static final int SLOT_LEGS = 12;
+    /** Locked: the orbit check needs all 4 grid fins and all 4 landing legs. */
+    public static final int RECOVERY_SET = 4;
     private static final int TRANSFER_MB = 500;
 
     private final NonNullList<ItemStack> items = NonNullList.withSize(SLOT_COUNT, ItemStack.EMPTY);
@@ -86,7 +88,18 @@ public final class FalconVehicleBlockEntity extends BlockEntity implements Conta
     }
 
     public boolean recoveryHardware() {
-        return items.get(SLOT_FINS).is(ModFalcon.FINS.get()) && items.get(SLOT_LEGS).is(ModFalcon.LEGS.get());
+        return items.get(SLOT_FINS).is(ModFalcon.FINS.get()) && items.get(SLOT_FINS).getCount() >= RECOVERY_SET
+                && items.get(SLOT_LEGS).is(ModFalcon.LEGS.get()) && items.get(SLOT_LEGS).getCount() >= RECOVERY_SET;
+    }
+
+    /** Checklist step 1: all 9 sea-level Merlins and the MVac are mounted. */
+    public boolean enginesMounted() {
+        for (boolean engine : present()) {
+            if (!engine) {
+                return false;
+            }
+        }
+        return true;
     }
 
     public boolean fairingAttached() {

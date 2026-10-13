@@ -50,6 +50,8 @@ public final class ModFalcon {
     public static final DeferredHolder<Item, Item> FAIRING = item("payload_fairing");
     public static final DeferredHolder<Item, Item> FINS = item("grid_fins");
     public static final DeferredHolder<Item, Item> LEGS = item("landing_legs");
+    public static final DeferredHolder<Item, Item> LOX_TANK = item("lox_tank");
+    public static final DeferredHolder<Item, Item> RP1_TANK = item("rp1_tank");
     public static final DeferredHolder<Item, Item> UMBILICAL = item("umbilical");
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<FalconVehicleBlockEntity>> VEHICLE_BE =
@@ -87,6 +89,8 @@ public final class ModFalcon {
         output.accept(FAIRING.get());
         output.accept(FINS.get());
         output.accept(LEGS.get());
+        output.accept(LOX_TANK.get());
+        output.accept(RP1_TANK.get());
         output.accept(STRONGBACK_ITEM.get());
         output.accept(UMBILICAL.get());
         output.accept(CONSOLE_ITEM.get());

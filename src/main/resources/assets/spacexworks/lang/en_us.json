@@ -72,6 +72,8 @@
   "item.spacexworks.payload_fairing": "Payload Fairing",
   "item.spacexworks.grid_fins": "Grid Fins",
   "item.spacexworks.landing_legs": "Landing Legs",
+  "item.spacexworks.lox_tank": "LOX Tank",
+  "item.spacexworks.rp1_tank": "RP-1 Tank",
   "item.spacexworks.umbilical": "Umbilical",
   "entity.spacexworks.falcon_ascent": "Falcon 9",
 
