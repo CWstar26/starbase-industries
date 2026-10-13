@@ -70,7 +70,7 @@ public final class TestStandControllerScreen extends AbstractContainerScreen<Tes
     @Override
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
         graphics.drawString(font, title, titleLabelX, titleLabelY, 0x404040, false);
-        graphics.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, 0x404040, false);
+        // No "Inventory" label: the throttle slider sits where it would draw.
         for (int i = 0; i < PRESET_NAMES.length; i++) {
             graphics.drawCenteredString(font, PRESET_NAMES[i], PRESET_X + PRESET_W / 2, PRESET_Y + i * PRESET_H + 2, 0xFFFFFF);
         }
