@@ -8,8 +8,8 @@ class GigaBayMathTest {
     @Test
     void energySpreadSumsExactly() {
         long total = 0;
-        for (int t = 0; t < 1200; t++) total += GigaBayMath.energyForTick(500_000, 1200, t);
-        assertEquals(500_000, total);
+        for (int t = 0; t < 1200; t++) total += GigaBayMath.energyForTick(3_000_000, 1200, t);
+        assertEquals(3_000_000, total);
     }
 
     @Test
