@@ -46,7 +46,22 @@ neoForge {
     }
 }
 
+repositories {
+    exclusiveContent {
+        forRepository { maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
+}
+
 dependencies {
+    // Dev-run only: soft-dependency mods so gated recipes load in runClient/runServer.
+    // They stay optional in neoforge.mods.toml and are not compile dependencies.
+    runtimeOnly 'maven.modrinth:create:6.0.10+mc1.21.1'
+    runtimeOnly 'maven.modrinth:mekanism:10.7.19.85'
+    runtimeOnly 'maven.modrinth:oritech:1.2.13'
+    runtimeOnly 'maven.modrinth:architectury-api:13.0.11+neoforge'
+    runtimeOnly 'maven.modrinth:geckolib:4.9.3'
+    runtimeOnly 'maven.modrinth:athena-ctm:4.0.6'
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
