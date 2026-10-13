@@ -299,6 +299,7 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
             velocity = 0;
             FalconMessages.actionBar(server, worldPosition, FalconMessages.ASCENT_FAILURE);
             FalconMessages.chat(server, worldPosition, net.minecraft.network.chat.Component.translatable(FalconMessages.ASCENT_FAILURE));
+            FlightLog.record(server, boosterSerial, FlightLogBook.Outcome.LOST);
         }
         setChanged();
     }
@@ -345,6 +346,7 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
             recovery = 1;
             boosterFlights++;
             placeStage(server, null);
+            FlightLog.record(server, boosterSerial, FlightLogBook.Outcome.LANDED);
             FalconMessages.actionBar(server, worldPosition, FalconMessages.ORBIT_RECOVERED);
             FalconMessages.chat(server, worldPosition, net.minecraft.network.chat.Component.translatable(FalconMessages.ORBIT_RECOVERED));
         } else {
@@ -362,6 +364,7 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
                 destroyed++;
             }
             BlockPos spot = placeStage(server, lost);
+            FlightLog.record(server, boosterSerial, FlightLogBook.Outcome.LOST);
             dropScrap(server, spot == null ? worldPosition : spot, destroyed);
             FalconMessages.actionBar(server, worldPosition, FalconMessages.STAGE_LOST);
             FalconMessages.chat(server, worldPosition, net.minecraft.network.chat.Component.translatable(FalconMessages.STAGE_LOST));
