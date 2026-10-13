@@ -81,4 +81,14 @@ class GigaBayMathTest {
         assertEquals("B1001", GigaBayMath.serial(1));
         assertEquals("B1002", GigaBayMath.serial(2));
     }
+
+    @Test
+    void reusableFalconBeatsExpendableWhenBothMatch() {
+        // Reusable = expendable + 4 legs + 4 grid fins; listed after the expendable one.
+        int expendable = 10;
+        int reusable = expendable + 8;
+        assertEquals(1, GigaBayMath.mostIngredients(new int[] {expendable, reusable}));
+        assertEquals(0, GigaBayMath.mostIngredients(new int[] {reusable, expendable}));
+        assertEquals(-1, GigaBayMath.mostIngredients(new int[0]));
+    }
 }

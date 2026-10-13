@@ -117,6 +117,15 @@ public final class GigaBayRecipe implements Recipe<RecipeInput> {
 
     public List<CountedIngredient> ingredients() { return ingredients; }
     public Merlins merlins() { return merlins; }
+
+    /** Total ingredient count (counted items, Merlins, refurbish engine), used for recipe priority. */
+    public int ingredientWeight() {
+        int total = merlins.seaLevel() + merlins.mvac() + (refurbish.isPresent() ? 1 : 0);
+        for (CountedIngredient c : ingredients) {
+            total += c.count();
+        }
+        return total;
+    }
     public int energy() { return energy; }
     public int time() { return time; }
     public ItemStack result() { return result; }

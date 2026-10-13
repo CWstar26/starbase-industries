@@ -58,4 +58,18 @@ public final class GigaBayMath {
     public static boolean steerToRefurbish(boolean engineWithStats, int flightCount, boolean refurbishSlotEmpty) {
         return engineWithStats && flightCount > 0 && refurbishSlotEmpty;
     }
+
+    /**
+     * Recipe priority: when several bay recipes match (extra items never block a match), the one with the most
+     * ingredients wins. {@code weights} are total ingredient counts; ties keep the first. -1 when empty.
+     */
+    public static int mostIngredients(int[] weights) {
+        int best = -1;
+        for (int i = 0; i < weights.length; i++) {
+            if (best < 0 || weights[i] > weights[best]) {
+                best = i;
+            }
+        }
+        return best;
+    }
 }

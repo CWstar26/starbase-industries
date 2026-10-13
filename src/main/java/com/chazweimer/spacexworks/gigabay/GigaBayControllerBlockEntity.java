@@ -145,7 +145,15 @@ public final class GigaBayControllerBlockEntity extends BlockEntity implements n
     }
 
     private Optional<RecipeHolder<GigaBayRecipe>> findRecipe() {
-        return level.getRecipeManager().getRecipeFor(ModGigaBay.GIGA_BAY_TYPE.get(), input(), level);
+        // Several recipes can match (e.g. reusable and expendable Falcon): the one with the most ingredients wins.
+        java.util.List<RecipeHolder<GigaBayRecipe>> matches =
+                level.getRecipeManager().getRecipesFor(ModGigaBay.GIGA_BAY_TYPE.get(), input(), level);
+        int[] weights = new int[matches.size()];
+        for (int i = 0; i < weights.length; i++) {
+            weights[i] = matches.get(i).value().ingredientWeight();
+        }
+        int best = GigaBayMath.mostIngredients(weights);
+        return best < 0 ? Optional.empty() : Optional.of(matches.get(best));
     }
 
     /** Fixed bay buffer (Chaz direction #2). */
