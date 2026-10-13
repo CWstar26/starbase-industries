@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/orientable","textures":{"front":"spacexworks:block/test_stand_controller_front","side":"spacexworks:block/test_stand_controller_side","top":"spacexworks:block/test_stand_controller_side"}}

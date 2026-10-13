@@ -104,5 +104,6 @@
   "message.spacexworks.milestone.stage_sep": "Stage separation confirmed.",
   "message.spacexworks.milestone.boostback": "Boostback burn started. Booster heading home.",
   "message.spacexworks.milestone.entry_burn": "Entry burn.",
-  "message.spacexworks.milestone.landing_burn": "Landing burn. Booster in sight above the pad."
+  "message.spacexworks.milestone.landing_burn": "Landing burn. Booster in sight above the pad.",
+  "block.spacexworks.test_stand_controller": "Test Stand Controller"
 }
