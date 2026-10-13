@@ -42,12 +42,34 @@ public final class DevTestCommands {
                     ctx.getSource().sendSuccess(() -> Component.literal("spacexworks:giga_bay recipes loaded: " + n), false);
                     return n;
                 }))
+                .then(Commands.literal("probe").then(Commands.argument("pos", BlockPosArgument.blockPos())
+                        .executes(ctx -> probe(ctx.getSource(), BlockPosArgument.getLoadedBlockPos(ctx, "pos")))))
                 .then(Commands.literal("merlins").executes(ctx -> merlins(ctx.getSource())))
                 .then(Commands.literal("stockbay")
                         .then(Commands.argument("pos", BlockPosArgument.blockPos())
                                 .executes(ctx -> stock(ctx.getSource(), BlockPosArgument.getLoadedBlockPos(ctx, "pos"), false))
                                 .then(Commands.literal("fillEnergy")
                                         .executes(ctx -> stock(ctx.getSource(), BlockPosArgument.getLoadedBlockPos(ctx, "pos"), true))))));
+    }
+
+    /** TEST SHORTCUT: read-only report of the FE capability at a block for every side and null. */
+    private static int probe(CommandSourceStack source, BlockPos pos) {
+        StringBuilder out = new StringBuilder("FE probe " + pos.toShortString() + ":");
+        java.util.List<net.minecraft.core.Direction> sides = new java.util.ArrayList<>(java.util.Arrays.asList(net.minecraft.core.Direction.values()));
+        sides.add(null);
+        for (net.minecraft.core.Direction side : sides) {
+            net.neoforged.neoforge.energy.IEnergyStorage e = source.getLevel()
+                    .getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, pos, side);
+            out.append("\n ").append(side == null ? "null" : side.getName()).append(": ");
+            if (e == null) { out.append("none"); continue; }
+            out.append("stored=").append(e.getEnergyStored()).append("/").append(e.getMaxEnergyStored())
+                    .append(" canReceive=").append(e.canReceive()).append(" canExtract=").append(e.canExtract())
+                    .append(" simReceive1000=").append(e.receiveEnergy(1000, true))
+                    .append(" simExtract1000=").append(e.extractEnergy(1000, true));
+        }
+        String text = out.toString();
+        source.sendSuccess(() -> Component.literal(text), false);
+        return 1;
     }
 
     private static ItemStack rolledMerlin(ServerLevel level, MerlinType type) {

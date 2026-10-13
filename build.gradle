@@ -32,6 +32,13 @@ neoForge {
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
 
+        // Separate headless server dir for probes so run/ (client saves/logs) is never touched.
+        testServer {
+            server()
+            gameDirectory = project.file('run-server')
+            programArgument '--nogui'
+        }
+
         server {
             server()
             programArgument '--nogui'
