@@ -6,7 +6,6 @@
   "tooltip.spacexworks.yield": "Yield %s%%.",
   "tooltip.spacexworks.multiplier": "Flight multiplier %s×.",
   "tooltip.spacexworks.boiloff": "Boil-off %s%% per hour.",
-
   "fluid.spacexworks.densified_lox_early": "Densified LOX (Early)",
   "fluid.spacexworks.densified_lox_mid": "Densified LOX (Mid)",
   "fluid.spacexworks.densified_lox_late": "Densified LOX (Late)",
@@ -17,7 +16,6 @@
   "fluid.spacexworks.advanced_cryo_coolant": "Advanced Cryo Coolant",
   "fluid.spacexworks.rp1_catalyst": "RP-1 Catalyst",
   "fluid.spacexworks.advanced_rp1_catalyst": "Advanced RP-1 Catalyst",
-
   "item.spacexworks.densified_lox_early_bucket": "Densified LOX (Early) Bucket",
   "item.spacexworks.densified_lox_mid_bucket": "Densified LOX (Mid) Bucket",
   "item.spacexworks.densified_lox_late_bucket": "Densified LOX (Late) Bucket",
@@ -28,7 +26,6 @@
   "item.spacexworks.advanced_cryo_coolant_bucket": "Advanced Cryo Coolant Bucket",
   "item.spacexworks.rp1_catalyst_bucket": "RP-1 Catalyst Bucket",
   "item.spacexworks.advanced_rp1_catalyst_bucket": "Advanced RP-1 Catalyst Bucket",
-
   "tooltip.spacexworks.densified_lox_early": "Subcooled oxidizer. Early densification.",
   "tooltip.spacexworks.densified_lox_mid": "Subcooled oxidizer. Flight-grade densification. Coolant required.",
   "tooltip.spacexworks.densified_lox_late": "Subcooled oxidizer. Full densification. Advanced coolant required.",
@@ -39,12 +36,10 @@
   "tooltip.spacexworks.advanced_cryo_coolant": "Deep-chill coolant for late LOX densification.",
   "tooltip.spacexworks.rp1_catalyst": "Refining additive for mid-grade RP-1.",
   "tooltip.spacexworks.advanced_rp1_catalyst": "Refining additive for full-spec RP-1.",
-
   "tooltip.spacexworks.efficiency": "Efficiency: %s%%",
   "tooltip.spacexworks.grade": "Grade: %s",
   "tooltip.spacexworks.engine_type": "Type: %s",
   "tooltip.spacexworks.flights": "Flights: %s",
-
   "block.spacexworks.merlin_engine": "Merlin Engine",
   "block.spacexworks.test_stand": "Merlin Test Stand",
   "item.spacexworks.incomplete_merlin": "Incomplete Merlin",
@@ -60,7 +55,6 @@
   "item.spacexworks.untested_merlin": "Untested Merlin",
   "item.spacexworks.merlin_engine": "Merlin Engine",
   "item.spacexworks.test_stand": "Merlin Test Stand",
-
   "block.spacexworks.falcon_vehicle": "Falcon 9",
   "block.spacexworks.strongback": "Strongback",
   "block.spacexworks.launch_console": "Launch Console",
@@ -76,19 +70,23 @@
   "item.spacexworks.rp1_tank": "RP-1 Tank",
   "item.spacexworks.umbilical": "Umbilical",
   "entity.spacexworks.falcon_ascent": "Falcon 9",
-
   "message.spacexworks.orbit_recovered": "Orbit achieved. Stage recovered.",
   "message.spacexworks.ascent_failure": "Ascent failure.",
   "message.spacexworks.stage_lost": "Stage lost on landing.",
   "message.spacexworks.checklist_step": "Checklist step complete.",
   "message.spacexworks.countdown_started": "Countdown started.",
   "message.spacexworks.liftoff_authorized": "Liftoff authorized.",
-
   "gui.spacexworks.mate": "Mate",
   "gui.spacexworks.umbilicals": "Umbilicals",
   "gui.spacexworks.start_countdown": "Start countdown",
   "gui.spacexworks.abort": "Abort",
   "gui.spacexworks.clear_record": "Clear",
   "gui.spacexworks.mated": "Mated: %s",
-  "gui.spacexworks.mvac": "MVac"
+  "gui.spacexworks.mvac": "MVac",
+  "block.spacexworks.giga_bay_casing": "Giga Bay Casing",
+  "block.spacexworks.giga_bay_frame": "Giga Bay Frame",
+  "block.spacexworks.giga_bay_glass": "Giga Bay Glass",
+  "block.spacexworks.giga_bay_controller": "Giga Bay Controller",
+  "block.spacexworks.giga_bay_energy_port": "Giga Bay Energy Port",
+  "block.spacexworks.giga_bay_item_port": "Giga Bay Item Port"
 }

@@ -5,6 +5,10 @@ import com.chazweimer.spacexworks.registry.ModFalcon;
 import com.chazweimer.spacexworks.registry.ModFluids;
 import com.chazweimer.spacexworks.registry.ModMerlin;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
+import net.minecraft.client.particle.FlameParticle;
+import net.minecraft.client.particle.SmokeParticle;
+import com.chazweimer.spacexworks.registry.ModGigaBay;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
@@ -62,5 +66,11 @@ public final class SpaceXWorksClient {
             int tint = id.tint();
             event.register((stack, index) -> index == 1 ? tint : 0xFFFFFFFF, registered.bucket().get());
         });
+    }
+
+    @SubscribeEvent
+    public static void registerParticles(RegisterParticleProvidersEvent event) {
+        event.registerSpriteSet(ModGigaBay.ENGINE_FLAME.get(), FlameParticle.Provider::new);
+        event.registerSpriteSet(ModGigaBay.LAUNCH_SMOKE.get(), SmokeParticle.Provider::new);
     }
 }

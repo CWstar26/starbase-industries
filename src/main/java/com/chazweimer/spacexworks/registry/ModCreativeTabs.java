@@ -24,6 +24,7 @@ public final class ModCreativeTabs {
                         }
                         ModMerlin.addCreative(output);
                         ModFalcon.addCreative(output);
+                        ModGigaBay.addCreative(output);
                     })
                     .build());
 

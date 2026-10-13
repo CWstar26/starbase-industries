@@ -2,6 +2,7 @@ package com.chazweimer.spacexworks;
 
 import com.chazweimer.spacexworks.registry.ModCreativeTabs;
 import com.chazweimer.spacexworks.registry.ModFalcon;
+import com.chazweimer.spacexworks.registry.ModGigaBay;
 import com.chazweimer.spacexworks.registry.ModFluids;
 import com.chazweimer.spacexworks.registry.ModMerlin;
 import com.mojang.logging.LogUtils;
@@ -19,6 +20,7 @@ public final class SpaceXWorks {
         ModFluids.register(modBus);
         ModMerlin.register(modBus);
         ModFalcon.register(modBus);
+        ModGigaBay.register(modBus);
         ModCreativeTabs.register(modBus);
         modBus.addListener(ModFluids::registerCapabilities);
         modBus.addListener(ModMerlin::registerCapabilities);

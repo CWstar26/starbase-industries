@@ -5,6 +5,10 @@ import com.chazweimer.spacexworks.merlin.MerlinType;
 import com.chazweimer.spacexworks.merlin.MerlinWear;
 import com.chazweimer.spacexworks.propellant.PropellantTier;
 import com.chazweimer.spacexworks.registry.ModFalcon;
+import com.chazweimer.spacexworks.registry.ModGigaBay;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.block.BaseFireBlock;
+import net.minecraft.world.phys.AABB;
 import com.chazweimer.spacexworks.registry.ModMerlin;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -345,7 +349,7 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
     }
 
     private boolean stepsReady(@Nullable FalconVehicleBlockEntity vehicle) {
-        // Locked 5-step checklist. Step 5 (clear pad) is waiting on Chaz to define what counts as clear.
+        // Locked 5-step checklist. Step 5 (clear pad) always passes: anything too close is roasted at ignition.
         return vehicle != null && vehicle.enginesMounted() && vehicle.recoveryHardware()
                 && umbilicalsConnected() && vehicle.isFullLoad();
     }
@@ -371,8 +375,50 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
         ascentId = ascent.getId();
         vehicle.prepareForLaunch();
         server.removeBlock(vehiclePos, false);
+        roastPad(server, vehiclePos);
         FalconMessages.actionBar(server, worldPosition, FalconMessages.LIFTOFF_AUTHORIZED);
         setChanged();
+    }
+
+    /** Locked roast zone: radius in blocks from the rocket's base. */
+    public static final int ROAST_RADIUS = 6;
+    /** Locked roast damage: 10 hearts. */
+    public static final float ROAST_DAMAGE = 20.0F;
+    private static final int ROAST_FIRE_SECONDS = 8;
+
+    private static void roastPad(ServerLevel server, BlockPos base) {
+        double cx = base.getX() + 0.5D;
+        double cy = base.getY();
+        double cz = base.getZ() + 0.5D;
+        double r2 = (double) ROAST_RADIUS * ROAST_RADIUS;
+        AABB box = new AABB(base).inflate(ROAST_RADIUS);
+        for (LivingEntity living : server.getEntitiesOfClass(LivingEntity.class, box,
+                e -> e.isAlive() && e.distanceToSqr(cx, cy, cz) <= r2)) {
+            living.igniteForSeconds(ROAST_FIRE_SECONDS);
+            living.hurt(server.damageSources().onFire(), ROAST_DAMAGE);
+        }
+        for (BlockPos pos : BlockPos.betweenClosed(base.offset(-ROAST_RADIUS, -ROAST_RADIUS, -ROAST_RADIUS),
+                base.offset(ROAST_RADIUS, ROAST_RADIUS, ROAST_RADIUS))) {
+            if (pos.distSqr(base) > r2) {
+                continue;
+            }
+            BlockState state = server.getBlockState(pos);
+            if (state.isAir()) {
+                continue;
+            }
+            for (Direction side : Direction.values()) {
+                if (!state.isFlammable(server, pos, side)) {
+                    continue;
+                }
+                BlockPos target = pos.relative(side);
+                if (server.getBlockState(target).isAir() && BaseFireBlock.canBePlacedAt(server, target, side.getOpposite())) {
+                    server.setBlockAndUpdate(target, BaseFireBlock.getState(server, target));
+                    break;
+                }
+            }
+        }
+        server.sendParticles(ModGigaBay.ENGINE_FLAME.get(), cx, cy + 0.2D, cz, 40, 0.6D, 0.3D, 0.6D, 0.05D);
+        server.sendParticles(ModGigaBay.LAUNCH_SMOKE.get(), cx, cy + 0.5D, cz, 60, 2.0D, 0.5D, 2.0D, 0.02D);
     }
 
     private void snapshot(FalconVehicleBlockEntity vehicle) {
