@@ -77,6 +77,10 @@ public final class TestStandBlockEntity extends BlockEntity implements Container
         return inputItems;
     }
 
+    public boolean hasUntestedEngine() {
+        return MerlinData.isUntested(items.get(SLOT_ENGINE));
+    }
+
     public boolean tryInsertEngine(ItemStack stack) {
         if (!MerlinData.isUntested(stack) || !items.get(SLOT_ENGINE).isEmpty()) {
             return false;

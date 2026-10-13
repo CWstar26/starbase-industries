@@ -70,6 +70,8 @@ public final class ModMerlin {
             BLOCK_ENTITIES.register("test_stand_controller", () -> Builder.of(com.chazweimer.spacexworks.stand.TestStandControllerBlockEntity::new, TEST_STAND_CONTROLLER_BLOCK.get()).build(null));
     public static final DeferredHolder<net.minecraft.world.inventory.MenuType<?>, net.minecraft.world.inventory.MenuType<TestStandMenu>> TEST_STAND_MENU =
             MENUS.register("test_stand", () -> IMenuTypeExtension.create(TestStandMenu::fromNetwork));
+    public static final DeferredHolder<net.minecraft.world.inventory.MenuType<?>, net.minecraft.world.inventory.MenuType<com.chazweimer.spacexworks.stand.TestStandControllerMenu>> TEST_STAND_CONTROLLER_MENU =
+            MENUS.register("test_stand_controller", () -> IMenuTypeExtension.create(com.chazweimer.spacexworks.stand.TestStandControllerMenu::fromNetwork));
     public static final DeferredHolder<net.minecraft.world.item.crafting.RecipeSerializer<?>, net.minecraft.world.item.crafting.RecipeSerializer<MerlinRefurbishmentRecipe>> REFURBISHMENT =
             RECIPE_SERIALIZERS.register("merlin_refurbishment", () -> MerlinRefurbishmentRecipe.SERIALIZER);
 

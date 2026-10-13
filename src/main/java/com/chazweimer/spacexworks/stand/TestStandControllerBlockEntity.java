@@ -4,13 +4,94 @@ import com.chazweimer.spacexworks.registry.ModMerlin;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.MenuProvider;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerData;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
-public class TestStandControllerBlockEntity extends BlockEntity {
+public class TestStandControllerBlockEntity extends BlockEntity implements MenuProvider {
+    public static final int DATA_COUNT = 9;
+    public static final int D_LINK = 0;       // 0 not linked, 1 linked, 2 linked + engine loaded
+    public static final int D_PRESET = 1;     // -1 custom, else Preset ordinal
+    public static final int D_SECONDS = 2;
+    public static final int D_THROTTLE_START = 3;
+    public static final int D_THROTTLE_END = 4;
+    public static final int D_ELAPSED = 5;    // ticks
+    public static final int D_STATUS = 6;
+    public static final int D_RESULT = 7;     // efficiency after a passed test
+    public static final int D_THROTTLE_NOW = 8;
+
+    public static final int STATUS_IDLE = 0;
+    public static final int STATUS_RUNNING = 1;
+    public static final int STATUS_PASSED = 2;
+    public static final int STATUS_SHORT = 3;
+    public static final int STATUS_LOST = 4;
+    public static final int STATUS_NOT_LINKED = 5;
+    public static final int STATUS_NO_ENGINE = 6;
+    public static final int STATUS_NO_CARTRIDGE = 7;
+    public static final int STATUS_OUTPUT_FULL = 8;
+    public static final int STATUS_ABORTED = 9;
+
     @Nullable
     protected BlockPos linkedStand;
+    protected final SimpleContainer slots = new SimpleContainer(1) {
+        @Override
+        public boolean canPlaceItem(int slot, ItemStack stack) {
+            return stack.is(ModMerlin.TEA_TEB.get());
+        }
+
+        @Override
+        public int getMaxStackSize() {
+            return 1;
+        }
+
+        @Override
+        public void setChanged() {
+            super.setChanged();
+            TestStandControllerBlockEntity.this.setChanged();
+        }
+    };
+    protected int preset = TestProgram.Preset.ACCEPTANCE.ordinal();
+    protected int seconds = TestProgram.Preset.ACCEPTANCE.seconds;
+    protected int throttleStart = TestProgram.Preset.ACCEPTANCE.throttleStart;
+    protected int throttleEnd = TestProgram.Preset.ACCEPTANCE.throttleEnd;
+    protected int elapsed;
+    protected int status = STATUS_IDLE;
+    protected int result;
+
+    private final ContainerData data = new ContainerData() {
+        @Override
+        public int get(int index) {
+            return switch (index) {
+                case D_LINK -> linkState();
+                case D_PRESET -> preset;
+                case D_SECONDS -> seconds;
+                case D_THROTTLE_START -> throttleStart;
+                case D_THROTTLE_END -> throttleEnd;
+                case D_ELAPSED -> elapsed;
+                case D_STATUS -> status;
+                case D_RESULT -> result;
+                case D_THROTTLE_NOW -> TestProgram.throttleAt(seconds, throttleStart, throttleEnd, elapsed);
+                default -> 0;
+            };
+        }
+
+        @Override
+        public void set(int index, int value) {}
+
+        @Override
+        public int getCount() {
+            return DATA_COUNT;
+        }
+    };
 
     public TestStandControllerBlockEntity(BlockPos pos, BlockState state) {
         super(ModMerlin.TEST_STAND_CONTROLLER_BE.get(), pos, state);
@@ -35,17 +116,118 @@ public class TestStandControllerBlockEntity extends BlockEntity {
         return level.getBlockEntity(linkedStand) instanceof TestStandBlockEntity stand ? stand : null;
     }
 
+    protected int linkState() {
+        TestStandBlockEntity stand = stand();
+        if (stand == null) {
+            return 0;
+        }
+        return stand.hasUntestedEngine() ? 2 : 1;
+    }
+
+    public SimpleContainer slots() {
+        return slots;
+    }
+
+    public boolean running() {
+        return status == STATUS_RUNNING;
+    }
+
+    public void selectPreset(TestProgram.Preset p) {
+        if (running()) {
+            return;
+        }
+        preset = p.ordinal();
+        seconds = p.seconds;
+        throttleStart = p.throttleStart;
+        throttleEnd = p.throttleEnd;
+        setChanged();
+    }
+
+    public void setCustomDuration(int value) {
+        if (running()) {
+            return;
+        }
+        preset = -1;
+        seconds = TestProgram.clampDuration(value);
+        throttleStart = throttleEnd;
+        setChanged();
+    }
+
+    public void setCustomThrottle(int value) {
+        if (running()) {
+            return;
+        }
+        preset = -1;
+        throttleStart = throttleEnd = TestProgram.clampThrottle(value);
+        setChanged();
+    }
+
+    public void start(Player player) {
+        // Running a test is added separately.
+    }
+
+    public static void serverTick(Level level, BlockPos pos, BlockState state, TestStandControllerBlockEntity controller) {
+        controller.tickServer();
+    }
+
+    protected void tickServer() {}
+
+    public boolean stillValid(Player player) {
+        if (level == null || level.getBlockEntity(worldPosition) != this) {
+            return false;
+        }
+        return player.distanceToSqr(worldPosition.getX() + 0.5D, worldPosition.getY() + 0.5D, worldPosition.getZ() + 0.5D) <= 64.0D;
+    }
+
+    public void dropContents(Level level, BlockPos pos) {
+        ItemStack stack = slots.removeItemNoUpdate(0);
+        if (!stack.isEmpty()) {
+            net.minecraft.world.level.block.Block.popResource(level, pos, stack);
+        }
+    }
+
+    @Override
+    public Component getDisplayName() {
+        return Component.translatable("block.spacexworks.test_stand_controller");
+    }
+
+    @Nullable
+    @Override
+    public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) {
+        return new TestStandControllerMenu(id, inventory, this, slots, data);
+    }
+
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         if (linkedStand != null) {
             tag.putLong(TestStandControllerItem.LINK_KEY, linkedStand.asLong());
         }
+        tag.put("Slots", slots.createTag(registries));
+        tag.putInt("Preset", preset);
+        tag.putInt("Seconds", seconds);
+        tag.putInt("ThrottleStart", throttleStart);
+        tag.putInt("ThrottleEnd", throttleEnd);
+        tag.putInt("Elapsed", elapsed);
+        tag.putInt("Status", status);
+        tag.putInt("Result", result);
     }
 
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         linkedStand = tag.contains(TestStandControllerItem.LINK_KEY) ? BlockPos.of(tag.getLong(TestStandControllerItem.LINK_KEY)) : null;
+        if (tag.contains("Slots")) {
+            slots.fromTag(tag.getList("Slots", 10), registries);
+        }
+        if (tag.contains("Seconds")) {
+            preset = tag.getInt("Preset");
+            seconds = TestProgram.clampDuration(tag.getInt("Seconds"));
+            throttleStart = TestProgram.clampThrottle(tag.getInt("ThrottleStart"));
+            throttleEnd = TestProgram.clampThrottle(tag.getInt("ThrottleEnd"));
+        }
+        elapsed = tag.getInt("Elapsed");
+        status = tag.getInt("Status");
+        result = tag.getInt("Result");
     }
 }

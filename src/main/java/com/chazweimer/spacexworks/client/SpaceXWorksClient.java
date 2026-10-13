@@ -51,6 +51,7 @@ public final class SpaceXWorksClient {
     @SubscribeEvent
     public static void registerScreens(RegisterMenuScreensEvent event) {
         event.register(ModMerlin.TEST_STAND_MENU.get(), TestStandScreen::new);
+        event.register(ModMerlin.TEST_STAND_CONTROLLER_MENU.get(), TestStandControllerScreen::new);
         event.register(ModFalcon.VEHICLE_MENU.get(), FalconVehicleScreen::new);
         event.register(ModFalcon.CONSOLE_MENU.get(), LaunchConsoleScreen::new);
         event.register(ModFalcon.CONSOLE_SLOTS_MENU.get(), LaunchConsoleSlotsScreen::new);
