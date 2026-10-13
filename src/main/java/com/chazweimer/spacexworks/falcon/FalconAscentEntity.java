@@ -29,10 +29,11 @@ public final class FalconAscentEntity extends Entity {
     public static final int ASCENT_MAX_TICKS = 200;
     /** Heavy pad-smoke window (first second). */
     private static final int PAD_SMOKE_TICKS = 20;
-    // Per-tick counts are fractions of the ignition burst (40 flame, 60 smoke).
-    private static final int FLAME_PER_TICK = 10;      // 40 / 4
-    private static final int SMOKE_PAD_PER_TICK = 30;  // 60 / 2
-    private static final int SMOKE_PER_TICK = 15;      // 60 / 4
+    // Approved per-tick counts (ignition burst of 40 flame / 60 smoke stays in LaunchConsoleBlockEntity).
+    private static final int PAD_FLAME_PER_TICK = 8;
+    private static final int PAD_SMOKE_PER_TICK = 15;
+    private static final int CLIMB_FLAME_PER_TICK = 6;
+    private static final int CLIMB_SMOKE_PER_TICK = 4;
 
     /** Telemetry speed in blocks/second, rounded. */
     public static int telemetrySpeed(double blocksPerTick) {
@@ -72,10 +73,19 @@ public final class FalconAscentEntity extends Entity {
             discard();
             return;
         }
-        server.sendParticles(ModGigaBay.ENGINE_FLAME.get(), anchorX, posY + 0.2D, anchorZ,
-                FLAME_PER_TICK, 0.6D, 0.3D, 0.6D, 0.05D);
-        server.sendParticles(ModGigaBay.LAUNCH_SMOKE.get(), anchorX, posY + 0.5D, anchorZ,
-                age <= PAD_SMOKE_TICKS ? SMOKE_PAD_PER_TICK : SMOKE_PER_TICK, 2.0D, 0.5D, 2.0D, 0.02D);
+        if (age <= PAD_SMOKE_TICKS) {
+            // On the pad: flame at the bells, smoke rolling sideways along the ground.
+            server.sendParticles(ModGigaBay.ENGINE_FLAME.get(), anchorX, posY + 0.2D, anchorZ,
+                    PAD_FLAME_PER_TICK, 0.6D, 0.3D, 0.6D, 0.05D);
+            server.sendParticles(ModGigaBay.LAUNCH_SMOKE.get(), anchorX, startY + 0.3D, anchorZ,
+                    PAD_SMOKE_PER_TICK, 4.0D, 0.2D, 4.0D, 0.05D);
+        } else {
+            // Clear of the pad: flame and smoke trail from the engine bells.
+            server.sendParticles(ModGigaBay.ENGINE_FLAME.get(), anchorX, posY + 0.2D, anchorZ,
+                    CLIMB_FLAME_PER_TICK, 0.4D, 0.3D, 0.4D, 0.05D);
+            server.sendParticles(ModGigaBay.LAUNCH_SMOKE.get(), anchorX, posY, anchorZ,
+                    CLIMB_SMOKE_PER_TICK, 0.5D, 0.3D, 0.5D, 0.02D);
+        }
         double climbed = posY - startY;
         if (age % 10 == 0) {
             console.noteTelemetry((int) Math.floor(climbed), telemetrySpeed(speed));
