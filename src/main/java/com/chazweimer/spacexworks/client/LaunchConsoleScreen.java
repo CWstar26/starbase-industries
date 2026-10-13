@@ -14,23 +14,23 @@ public final class LaunchConsoleScreen extends AbstractContainerScreen<LaunchCon
     public LaunchConsoleScreen(LaunchConsoleMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
         this.imageWidth = 176;
-        this.imageHeight = 252;
+        this.imageHeight = 222;
     }
 
     @Override
     protected void init() {
         super.init();
         addRenderableWidget(Button.builder(Component.translatable("gui.spacexworks.umbilicals"), button -> click(LaunchConsoleMenu.BUTTON_UMBILICAL))
-                .bounds(leftPos + 8, topPos + 198, 78, 20)
+                .bounds(leftPos + 8, topPos + 168, 78, 20)
                 .build());
         addRenderableWidget(Button.builder(Component.translatable("gui.spacexworks.start_countdown"), button -> click(LaunchConsoleMenu.BUTTON_COUNTDOWN))
-                .bounds(leftPos + 90, topPos + 198, 78, 20)
+                .bounds(leftPos + 90, topPos + 168, 78, 20)
                 .build());
         addRenderableWidget(Button.builder(Component.translatable("gui.spacexworks.abort"), button -> click(LaunchConsoleMenu.BUTTON_ABORT))
-                .bounds(leftPos + 8, topPos + 222, 78, 20)
+                .bounds(leftPos + 8, topPos + 192, 78, 20)
                 .build());
         addRenderableWidget(Button.builder(Component.translatable("gui.spacexworks.clear_record"), button -> click(LaunchConsoleMenu.BUTTON_CLEAR))
-                .bounds(leftPos + 90, topPos + 222, 78, 20)
+                .bounds(leftPos + 90, topPos + 192, 78, 20)
                 .build());
     }
 
@@ -57,9 +57,9 @@ public final class LaunchConsoleScreen extends AbstractContainerScreen<LaunchCon
             y = line(graphics, (i + 1) + ". " + com.chazweimer.spacexworks.falcon.LaunchChecklist.STEP_NAMES[i] + ": "
                     + (steps[i] ? "GO" : "NO-GO"), y);
         }
-        y = line(graphics, (flags & 256) != 0 ? "Weather NO-GO" : "Weather: GO", y);
+        // Weather and countdown share a line so the 5 checklist steps fit above the buttons.
         int seconds = menu.countdownTicks() == 0 ? 0 : (menu.countdownTicks() + 19) / 20;
-        y = line(graphics, "Countdown: " + seconds, y);
+        y = line(graphics, ((flags & 256) != 0 ? "Weather NO-GO" : "Weather: GO") + "   Countdown: " + seconds, y);
         y = line(graphics, (flags & 512) != 0
                 ? "Flight: " + net.minecraft.network.chat.Component.translatable("screen.spacexworks.console.scrubbed_pad_abort").getString()
                 : (flags & 16) != 0
@@ -67,11 +67,10 @@ public final class LaunchConsoleScreen extends AbstractContainerScreen<LaunchCon
                 : "Liftoff: no", y);
         y = line(graphics, "LOX " + menu.loxAmount() + " mB " + tier(menu.loxTier()), y);
         y = line(graphics, "RP-1 " + menu.rp1Amount() + " mB " + tier(menu.rp1Tier()), y);
-        y = line(graphics, "Altitude: " + menu.altitude(), y);
-        y = line(graphics, "Velocity: " + menu.velocity() + " m/s", y);
-        y = line(graphics, "Remaining: " + (menu.remaining() < 0 ? "-" : menu.remaining() + "%"), y);
+        y = line(graphics, "Altitude: " + menu.altitude() + "   Velocity: " + menu.velocity() + " m/s", y);
         y = reasons(graphics, y);
-        y = line(graphics, "Recovery: " + recovery(menu.recovery()), y);
+        y = line(graphics, "Remaining: " + (menu.remaining() < 0 ? "-" : menu.remaining() + "%")
+                + "   Recovery: " + recovery(menu.recovery()), y);
         wrapped(graphics, "Engines: " + engines(), y);
     }
 
