@@ -30,6 +30,6 @@ public final class FalconAscentRenderer extends EntityRenderer<FalconAscentEntit
 
     @Override
     public ResourceLocation getTextureLocation(FalconAscentEntity entity) {
-        return ResourceLocation.withDefaultNamespace("textures/block/stone.png");
+        return com.chazweimer.spacexworks.SpaceXWorks.id("textures/block/falcon_vehicle.png");
     }
 }
