@@ -1,1 +1,38 @@
-{"parent":"spacexworks:block/falcon_vehicle"}
+{
+ "parent": "minecraft:item/generated",
+ "textures": {
+  "layer0": "spacexworks:item/falcon_vehicle_soot0"
+ },
+ "overrides": [
+  {
+   "predicate": {
+    "spacexworks:soot": 1
+   },
+   "model": "spacexworks:item/falcon_vehicle_soot1"
+  },
+  {
+   "predicate": {
+    "spacexworks:soot": 2
+   },
+   "model": "spacexworks:item/falcon_vehicle_soot2"
+  },
+  {
+   "predicate": {
+    "spacexworks:soot": 3
+   },
+   "model": "spacexworks:item/falcon_vehicle_soot3"
+  },
+  {
+   "predicate": {
+    "spacexworks:soot": 4
+   },
+   "model": "spacexworks:item/falcon_vehicle_soot4"
+  },
+  {
+   "predicate": {
+    "spacexworks:expendable": 1
+   },
+   "model": "spacexworks:item/falcon_vehicle_expendable"
+  }
+ ]
+}
