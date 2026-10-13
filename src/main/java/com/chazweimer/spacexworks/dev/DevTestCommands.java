@@ -34,6 +34,10 @@ public final class DevTestCommands {
 
     public static void register(RegisterCommandsEvent event) {
         CommandDispatcher<CommandSourceStack> d = event.getDispatcher();
+        if (!feederHooked) {
+            feederHooked = true;
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(DevTestCommands::feedTick);
+        }
         d.register(Commands.literal("spacexworks_test").requires(s -> s.hasPermission(2))
                 .then(Commands.literal("rocket").executes(ctx -> rocket(ctx.getSource())))
                 .then(Commands.literal("recipes").executes(ctx -> {
@@ -44,6 +48,12 @@ public final class DevTestCommands {
                 }))
                 .then(Commands.literal("probe").then(Commands.argument("pos", BlockPosArgument.blockPos())
                         .executes(ctx -> probe(ctx.getSource(), BlockPosArgument.getLoadedBlockPos(ctx, "pos")))))
+                .then(Commands.literal("feedbay").then(Commands.argument("pos", BlockPosArgument.blockPos())
+                        .then(Commands.argument("rate", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1))
+                                .then(Commands.argument("itemport", BlockPosArgument.blockPos())
+                                .executes(ctx -> feed(ctx.getSource(), BlockPosArgument.getLoadedBlockPos(ctx, "pos"),
+                                        com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "rate"),
+                                        BlockPosArgument.getLoadedBlockPos(ctx, "itemport")))))))
                 .then(Commands.literal("merlins").executes(ctx -> merlins(ctx.getSource())))
                 .then(Commands.literal("stockbay")
                         .then(Commands.argument("pos", BlockPosArgument.blockPos())
@@ -125,5 +135,41 @@ public final class DevTestCommands {
         source.sendSuccess(() -> Component.literal("[test shortcut] Stocked Giga Bay inputs"
                 + (fill ? " and filled energy" : "") + (left > 0 ? " (" + left + " stacks did not fit)" : "")), true);
         return 1;
+    }
+
+    private static boolean feederHooked;
+    private static BlockPos feedPos, feedItemPos;
+    private static int feedRate, feedTicks;
+    private static long feedTotal;
+
+    /** TEST SHORTCUT: push exactly `rate` RF/t into an energy port's FE capability every server tick until its output slot fills. */
+    private static int feed(CommandSourceStack source, BlockPos pos, int rate, BlockPos itemPort) {
+        feedPos = pos.immutable();
+        feedItemPos = itemPort.immutable();
+        feedRate = rate;
+        feedTicks = 0;
+        feedTotal = 0;
+        source.sendSuccess(() -> Component.literal("[test shortcut] Feeding " + rate + " RF/t into " + pos.toShortString()), true);
+        return 1;
+    }
+
+    private static void feedTick(net.neoforged.neoforge.event.tick.ServerTickEvent.Pre event) {
+        if (feedPos == null) return;
+        ServerLevel level = event.getServer().overworld();
+        net.neoforged.neoforge.items.IItemHandler items = level.getCapability(
+                net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, feedItemPos, null);
+        if ((items != null && !items.getStackInSlot(GigaBayControllerBlockEntity.OUTPUT_SLOT).isEmpty()) || feedTicks > 6000) {
+            com.chazweimer.spacexworks.SpaceXWorks.LOGGER.info("[feedbay] done: ticks={} totalFed={} rate={}", feedTicks, feedTotal, feedRate);
+            feedPos = null;
+            return;
+        }
+        net.neoforged.neoforge.energy.IEnergyStorage e = level.getCapability(
+                net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, feedPos, null);
+        if (e == null) return;
+        feedTotal += e.receiveEnergy(feedRate, false);
+        feedTicks++;
+        if (feedTicks % 200 == 0) {
+            com.chazweimer.spacexworks.SpaceXWorks.LOGGER.info("[feedbay] ticks={} totalFed={} stored={}", feedTicks, feedTotal, e.getEnergyStored());
+        }
     }
 }
