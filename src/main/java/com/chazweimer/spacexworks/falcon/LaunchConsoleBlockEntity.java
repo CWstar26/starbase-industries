@@ -152,6 +152,12 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
     }
 
     public void requestCountdown() {
+        if (countdown == 0 && !record && !flightOpen && level instanceof ServerLevel server) {
+            FalconVehicleBlockEntity v = vehicle();
+            if (v != null && v.enginesMounted() && !cartridgeLoaded()) {
+                FalconMessages.actionBar(server, worldPosition, FalconMessages.NO_CARTRIDGE);
+            }
+        }
         if (canStart()) {
             countdown = COUNTDOWN_TICKS;
             if (level instanceof ServerLevel server) {
@@ -398,15 +404,17 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
 
     private boolean stepsReady(@Nullable FalconVehicleBlockEntity vehicle) {
         // Locked 5-step checklist. Step 5 (clear pad) always passes: anything too close is roasted at ignition.
-        return vehicle != null && vehicle.enginesMounted() && vehicle.recoveryHardware()
-                && umbilicalsConnected() && vehicle.isFullLoad();
+        return vehicle != null && LaunchChecklist.ready(vehicle.enginesMounted(), cartridgeLoaded(), vehicle.recoveryHardware(),
+                umbilicalsConnected(), vehicle.isFullLoad());
     }
+
 
     private void launch(ServerLevel server, @Nullable FalconVehicleBlockEntity vehicle) {
         if (vehicle == null || !stepsReady(vehicle)) {
             return;
         }
         snapshot(vehicle);
+        slots.removeItem(SLOT_TEA_TEB, 1); // one cartridge per launch
         BlockPos vehiclePos = vehicle.getBlockPos();
         record = true;
         flightOpen = true;
