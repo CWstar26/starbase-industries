@@ -9,7 +9,7 @@ package com.chazweimer.spacexworks.falcon;
 public final class HoldDown {
     private HoldDown() {}
 
-    /** Hold after ignition, ticks. // PENDING CHAZ Q31 (proposed default 60 = 3 s). */
+    /** Hold after ignition, ticks. Locked (Q31): 60 = 3 s. */
     public static final int HOLD_DOWN_TICKS = 60;
 
     /** Decides whether an engine fails during the hold. {@code heldTicks} counts from 1. */

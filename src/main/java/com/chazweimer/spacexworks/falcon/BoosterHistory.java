@@ -14,14 +14,14 @@ public final class BoosterHistory {
     /** Item custom data key mirroring the soot stage, for model hooks that read raw data. */
     public static final String SOOT = "Soot";
 
-    /** Flights needed for the "Flight Proven" label. // PENDING CHAZ Q29 (proposed default 1). */
+    /** Flights needed for the "Flight Proven" label. Locked (Q29). */
     public static final int FLIGHT_PROVEN_THRESHOLD = 1;
 
     /** Number of sooted texture stages (Graphics Lead draws 4). Stage 0 is the clean, unflown booster,
-     *  so the soot property runs 0..SOOT_STAGES (5 states). // PENDING CHAZ Q30. */
+     *  so the soot property runs 0..SOOT_STAGES (5 states). Locked (Q30). */
     public static final int SOOT_STAGES = 4;
 
-    /** Lowest flight count for sooted stage 1..4: flights 1, 2-3, 4-6, 7+. // PENDING CHAZ Q30 (proposed default). */
+    /** Lowest flight count for sooted stage 1..4: flights 1, 2-3, 4-6, 7+. Locked (Q30). */
     public static final int[] SOOT_STAGE_MIN_FLIGHTS = {1, 2, 4, 7};
 
     public static boolean flightProven(int flights) {
