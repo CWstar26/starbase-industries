@@ -1,0 +1,27 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "mekanism"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "EEE",
+    "ECE",
+    "EEE"
+  ],
+  "key": {
+    "E": {
+      "item": "minecraft:iron_bars"
+    },
+    "C": {
+      "item": "mekanism:ingot_steel"
+    }
+  },
+  "result": {
+    "id": "spacexworks:giga_bay_frame",
+    "count": 8
+  }
+}
