@@ -73,7 +73,7 @@
   "message.spacexworks.orbit_recovered": "Orbit achieved. Stage recovered.",
   "message.spacexworks.ascent_failure": "Ascent failure.",
   "message.spacexworks.stage_lost": "Stage lost on landing.",
-  "message.spacexworks.no_cartridge": "Checklist step 1 failed: load a TEA-TEB cartridge into the launch console (sneak + right-click it).",
+  "message.spacexworks.no_cartridge": "Step 1 failed: no TEA-TEB cartridge in the launch console.",
   "message.spacexworks.checklist_step": "Checklist step complete.",
   "message.spacexworks.countdown_started": "Countdown started.",
   "message.spacexworks.liftoff_authorized": "Liftoff authorized.",
