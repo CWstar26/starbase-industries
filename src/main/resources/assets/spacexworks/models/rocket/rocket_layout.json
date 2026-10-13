@@ -1,7 +1,7 @@
 {
  "_note": "All values in blocks for a 1-block-wide rocket, origin at the rocket's bottom centre-north-west corner (block coords). To widen, scale X and Z by the new width; Y scales by the same factor only if real proportions are wanted.",
  "width": 3,
- "height": "pending Q48 (default 57)",
+ "height": 57,
  "parts": [
   {
    "model": "spacexworks:rocket/engine_section",
@@ -10,35 +10,38 @@
   {
    "model": "spacexworks:rocket/stage1_segment",
    "y_from": 1,
-   "y_to": 10,
+   "y_to": 13,
    "repeat": true
   },
   {
    "model": "spacexworks:rocket/interstage",
-   "y": 10
+   "y": 13
   },
   {
    "model": "spacexworks:rocket/stage2_segment",
-   "y": 11
+   "y_from": 14,
+   "y_to": 16,
+   "repeat": true
   },
   {
    "model": "spacexworks:rocket/mvac",
-   "y": 11,
-   "hidden_under_fairing": true,
-   "note": "shown below stage 2 after separation"
+   "y": 14,
+   "hidden_under_fairing": true
   },
   {
    "model": "spacexworks:rocket/fairing_half",
-   "y": 12,
+   "y": 16,
+   "y_scale": 1.6,
    "rotations_y": [
     0,
     180
-   ]
+   ],
+   "note": "30 px tall x1.6 = 3 units, top at 19 units = 57 blocks"
   }
  ],
  "grid_fin": {
   "model": "spacexworks:block/grid_fin",
-  "y_offset": 9,
+  "y_offset": 12,
   "pivot": [
    0.5,
    0.875,
@@ -53,7 +56,8 @@
    180,
    270
   ],
-  "note": "same model as before, translated up 9 blocks so it sits just below the interstage"
+  "note": "same model as before, translated up 9 blocks so it sits just below the interstage",
+  "world_pivot_y_blocks": 38.625
  },
  "landing_leg": {
   "model": "spacexworks:rocket/landing_leg",
@@ -67,12 +71,15 @@
   "stowed": 0,
   "deployed": -120,
   "rotations_y": [
-   45,
-   135,
-   225,
-   315
+   0,
+   90,
+   180,
+   270
   ],
-  "note": "hinge at the base, folded up flat against stage 1; deploys outward and down"
+  "note": "40 px = 2.5 units = 7.5 blocks long; hinge at the base, folded up flat on stage 1, deploys to -120",
+  "world_pivot_y_blocks": 0.3
  },
- "_render": "Parts are authored 1 block wide. Render with pose.scale(width,width,width) about the rocket centre and stack parts using the scaled Y offsets; for a stubbier option scale Y less. Vanilla model elements can't exceed -16..32 px, so scaling in the renderer is required."
+ "_render": "Parts are authored 1 block wide. Render with pose.scale(width,width,width) about the rocket centre and stack parts using the scaled Y offsets; for a stubbier option scale Y less. Vanilla model elements can't exceed -16..32 px, so scaling in the renderer is required.",
+ "scale": 3,
+ "_units": "y values are in model units (1 unit = 1 authored block); multiply by scale=3 for world blocks. Render each part with pose.scale(3,3,3) about the rocket's centre axis."
 }
