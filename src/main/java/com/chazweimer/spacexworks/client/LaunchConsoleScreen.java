@@ -59,7 +59,7 @@ public final class LaunchConsoleScreen extends AbstractContainerScreen<LaunchCon
         y = line(graphics, "LOX " + menu.loxAmount() + " mB " + tier(menu.loxTier()), y);
         y = line(graphics, "RP-1 " + menu.rp1Amount() + " mB " + tier(menu.rp1Tier()), y);
         y = line(graphics, "Altitude: " + menu.altitude(), y);
-        y = line(graphics, "Velocity: " + menu.velocity(), y);
+        y = line(graphics, "Velocity: " + menu.velocity() + " m/s", y);
         y = line(graphics, "Remaining: " + (menu.remaining() < 0 ? "-" : menu.remaining() + "%"), y);
         y = reasons(graphics, y);
         y = line(graphics, "Recovery: " + recovery(menu.recovery()), y);

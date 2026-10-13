@@ -86,12 +86,13 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
         setChanged();
     }
 
-    public void noteTelemetry(int altitudeBlocks) {
+    /** @param speedBlocksPerSecond real climb speed, blocks/second (rounded). */
+    public void noteTelemetry(int altitudeBlocks, int speedBlocksPerSecond) {
         if (!flightOpen) {
             return;
         }
         altitude = altitudeBlocks;
-        velocity = 1;
+        velocity = speedBlocksPerSecond;
         setChanged();
     }
 
@@ -364,7 +365,7 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
         flightOpen = true;
         grace = 0;
         altitude = 0;
-        velocity = 1;
+        velocity = FalconAscentEntity.telemetrySpeed(FalconAscentEntity.ASCENT_START_SPEED);
         remaining = -1;
         reasons = 0;
         recovery = 0;
