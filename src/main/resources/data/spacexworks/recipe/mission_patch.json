@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    { "item": "minecraft:white_wool" },
+    { "item": "minecraft:string" },
+    { "tag": "c:dyes" }
+  ],
+  "result": { "id": "spacexworks:mission_patch", "count": 1 }
+}
