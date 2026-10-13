@@ -330,7 +330,7 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
             }
         }
         flightEntity = null;
-        BlockPos spot = placeStage(server, null);
+        BlockPos spot = placeStage(server, null, false);
         if (spot != null && server.getBlockEntity(spot) instanceof FalconVehicleBlockEntity vehicle) {
             vehicle.restorePropellant(savedLox, savedRp1, savedLoxTier, savedRp1Tier);
             vehicle.mateToNeighbor();
@@ -411,7 +411,7 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
             recovery = 1;
             // Locked (Q36): only a recovered landing counts; a lost or partly recovered booster does not.
             boosterFlights++;
-            placeStage(server, null);
+            placeStage(server, null, true);
             FlightLog.record(server, boosterSerial, FlightLogBook.Outcome.LANDED);
             FalconMessages.actionBar(server, worldPosition, FalconMessages.ORBIT_RECOVERED);
             FalconMessages.chat(server, worldPosition, net.minecraft.network.chat.Component.translatable(FalconMessages.ORBIT_RECOVERED));
@@ -429,7 +429,7 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
                 engines[i].code = MountedEngine.LOST;
                 destroyed++;
             }
-            BlockPos spot = placeStage(server, lost);
+            BlockPos spot = placeStage(server, lost, true);
             FlightLog.record(server, boosterSerial, FlightLogBook.Outcome.LOST);
             dropScrap(server, spot == null ? worldPosition : spot, destroyed);
             FalconMessages.actionBar(server, worldPosition, FalconMessages.STAGE_LOST);
@@ -470,6 +470,12 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
         }
         if (scrubbed) {
             flags |= 512;
+        }
+        if (vehicle != null && vehicle.enginesMounted() && cartridgeLoaded()) {
+            flags |= 1024;
+        }
+        if (vehicle != null && vehicle.recoveryHardware()) {
+            flags |= 2048;
         }
         int lox = record ? savedLox : vehicle == null ? 0 : vehicle.loxAmount();
         int rp1 = record ? savedRp1 : vehicle == null ? 0 : vehicle.rp1Amount();
@@ -722,15 +728,15 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
     }
 
     @Nullable
-    private BlockPos placeStage(ServerLevel server, @Nullable boolean[] lost) {
+    private BlockPos placeStage(ServerLevel server, @Nullable boolean[] lost, boolean flown) {
         BlockPos spot = findSpot(server);
         if (spot == null) {
-            dropReturnedPieces(server, worldPosition, lost);
+            dropReturnedPieces(server, worldPosition, lost, flown);
             return null;
         }
         server.setBlock(spot, ModFalcon.VEHICLE_BLOCK.get().defaultBlockState(), 3);
         if (!(server.getBlockEntity(spot) instanceof FalconVehicleBlockEntity vehicle)) {
-            dropReturnedPieces(server, spot, lost);
+            dropReturnedPieces(server, spot, lost, flown);
             return null;
         }
         vehicle.restoreHistory(boosterSerial, boosterFlights);
@@ -742,11 +748,14 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
             if (lost != null && lost[slot]) {
                 continue;
             }
+            if (!LandingReturn.returnsEngine(slot, flown)) {
+                continue;
+            }
             ItemStack stack = new ItemStack(ModMerlin.ENGINE.get());
             MerlinData.writeEngine(stack, engine.efficiency, engine.flightCount, engine.type);
             vehicle.giveEngine(slot, stack);
         }
-        if (fairing) {
+        if (fairing && LandingReturn.returnsFairing(flown)) {
             vehicle.giveAttachment(FalconVehicleBlockEntity.SLOT_FAIRING);
         }
         if (fins) {
@@ -758,7 +767,7 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
         return spot;
     }
 
-    private void dropReturnedPieces(ServerLevel server, BlockPos pos, @Nullable boolean[] lost) {
+    private void dropReturnedPieces(ServerLevel server, BlockPos pos, @Nullable boolean[] lost, boolean flown) {
         for (int slot = 0; slot < 10; slot++) {
             MountedEngine engine = engines[slot];
             if (!engine.present || engine.type == null || engine.code == MountedEngine.LOST) {
@@ -767,11 +776,14 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
             if (lost != null && lost[slot]) {
                 continue;
             }
+            if (!LandingReturn.returnsEngine(slot, flown)) {
+                continue;
+            }
             ItemStack stack = new ItemStack(ModMerlin.ENGINE.get());
             MerlinData.writeEngine(stack, engine.efficiency, engine.flightCount, engine.type);
             Block.popResource(server, pos, stack);
         }
-        if (fairing) {
+        if (fairing && LandingReturn.returnsFairing(flown)) {
             Block.popResource(server, pos, new ItemStack(ModFalcon.FAIRING.get()));
         }
         if (fins) {
