@@ -33,6 +33,9 @@ public final class FalconVehicleItem extends BlockItem {
         if (BoosterHistory.flightProven(flights)) {
             tooltip.add(Component.translatable("tooltip.spacexworks.flight_proven").withStyle(ChatFormatting.GOLD));
         }
+        if (stack.has(com.chazweimer.spacexworks.registry.ModComponents.EXPENDABLE.get())) {
+            tooltip.add(Component.translatable("tooltip.spacexworks.expendable").withStyle(ChatFormatting.RED));
+        }
         ItemContainerContents engines = stack.get(DataComponents.CONTAINER);
         if (engines != null) {
             net.minecraft.core.NonNullList<ItemStack> slots =

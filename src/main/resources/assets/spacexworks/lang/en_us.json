@@ -103,6 +103,7 @@
   "tooltip.spacexworks.falcon_serial": "Serial: %s",
   "tooltip.spacexworks.booster_flights": "Flights: %s",
   "tooltip.spacexworks.flight_proven": "Flight Proven",
+  "tooltip.spacexworks.expendable": "Expendable",
   "tooltip.spacexworks.falcon_engines": "Engines aboard: %s",
   "block.spacexworks.giga_bay_fluid_port": "Giga Bay Fluid Port",
   "item.spacexworks.mission_patch": "Mission Patch",

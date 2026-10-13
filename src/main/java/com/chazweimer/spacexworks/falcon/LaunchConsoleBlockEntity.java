@@ -90,6 +90,8 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
     /** Idea 6: ticks the rocket has been held on the pad since ignition; -1 when not holding. */
     private int heldTicks = -1;
     private int boosterFlights;
+    /** Snapshot of FalconVehicleBlockEntity#isExpendable at launch: no landing burn, no booster returned. */
+    private boolean expendable;
     public static final int SLOT_PATCH = 0;
     public static final int SLOT_TEA_TEB = 1;
     /** Console item slots: mission patch (mission_patch only) and the TEA-TEB cartridge. */
@@ -283,7 +285,11 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
             if (m == FlightTimeline.Milestone.MECO) {
                 rollAscent(server);
             } else if (m == FlightTimeline.Milestone.LANDING_BURN) {
-                startLandingBurn(server);
+                if (expendable) {
+                    expendBooster(server);
+                } else {
+                    startLandingBurn(server);
+                }
             }
         }
         setChanged();
@@ -358,7 +364,7 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
             present[i] = engines[i].present;
         }
         FalconFlightMath.Simulation sim = FalconFlightMath.simulate(
-                efficiency, present, FalconFlightMath.recoveryHardware(fins, legs), savedLoxTier, savedRp1Tier, server.random::nextInt);
+                efficiency, present, expendable || FalconFlightMath.recoveryHardware(fins, legs), savedLoxTier, savedRp1Tier, server.random::nextInt);
         remaining = sim.remainingPercent();
         reasons = sim.reasons();
         orbit = sim.orbit() ? 1 : 2;
@@ -372,6 +378,17 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
             FalconMessages.chat(server, worldPosition, net.minecraft.network.chat.Component.translatable(FalconMessages.ASCENT_FAILURE));
             FlightLog.record(server, boosterSerial, FlightLogBook.Outcome.LOST);
         }
+        setChanged();
+    }
+
+    /** Q45 (b): an expendable booster skips the landing burn and recovery; nothing returns to the pad. */
+    private void expendBooster(ServerLevel server) {
+        flightOpen = false;
+        flightEntity = null;
+        velocity = 0;
+        altitude = 0;
+        recovery = 2;
+        FlightLog.record(server, boosterSerial, FlightLogBook.Outcome.LOST);
         setChanged();
     }
 
@@ -481,7 +498,7 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
         if (vehicle != null && vehicle.enginesMounted() && cartridgeLoaded()) {
             flags |= 1024;
         }
-        if (vehicle != null && vehicle.recoveryHardware()) {
+        if (vehicle != null && vehicle.recoveryStepGo()) {
             flags |= 2048;
         }
         int lox = record ? savedLox : vehicle == null ? 0 : vehicle.loxAmount();
@@ -615,7 +632,7 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
 
     private boolean stepsReady(@Nullable FalconVehicleBlockEntity vehicle) {
         // Locked 5-step checklist. Step 5 (clear pad) always passes: anything too close is roasted at ignition.
-        return vehicle != null && LaunchChecklist.ready(vehicle.enginesMounted(), cartridgeLoaded(), vehicle.recoveryHardware(),
+        return vehicle != null && LaunchChecklist.ready(vehicle.enginesMounted(), cartridgeLoaded(), vehicle.recoveryStepGo(),
                 umbilicalsConnected(), vehicle.isFullLoad(), weatherGo(vehicle.getBlockPos()));
     }
 
@@ -719,6 +736,7 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
         padPos = vehicle.getBlockPos().immutable();
         boosterSerial = vehicle.serial();
         boosterFlights = vehicle.boosterFlights();
+        expendable = vehicle.isExpendable();
         for (int slot = 0; slot < 10; slot++) {
             MountedEngine engine = new MountedEngine();
             ItemStack stack = vehicle.getItem(slot);
@@ -922,6 +940,7 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
         tag.put("Engines", list);
         tag.putString("BoosterSerial", boosterSerial);
         tag.putInt("BoosterFlights", boosterFlights);
+        tag.putBoolean("Expendable", expendable);
         tag.putInt("HeldTicks", heldTicks);
     }
 
@@ -964,6 +983,7 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
         }
         boosterSerial = tag.getString("BoosterSerial");
         boosterFlights = tag.getInt("BoosterFlights");
+        expendable = tag.getBoolean("Expendable");
         heldTicks = tag.contains("HeldTicks") ? tag.getInt("HeldTicks") : -1;
     }
 

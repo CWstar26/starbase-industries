@@ -63,6 +63,9 @@ public final class FalconVehicleBlock extends BaseEntityBlock {
                 drop.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
                         net.minecraft.world.item.component.CustomData.of(tag));
             }
+            if (vehicle.isExpendable()) {
+                drop.set(com.chazweimer.spacexworks.registry.ModComponents.EXPENDABLE.get(), net.minecraft.util.Unit.INSTANCE);
+            }
             popResource(level, pos, drop);
             Containers.dropContents(level, pos, vehicle);
         }

@@ -19,6 +19,7 @@ public final class SpaceXWorks {
     public SpaceXWorks(IEventBus modBus) {
         ModFluids.register(modBus);
         ModMerlin.register(modBus);
+        com.chazweimer.spacexworks.registry.ModComponents.register(modBus);
         ModFalcon.register(modBus);
         ModGigaBay.register(modBus);
         ModCreativeTabs.register(modBus);

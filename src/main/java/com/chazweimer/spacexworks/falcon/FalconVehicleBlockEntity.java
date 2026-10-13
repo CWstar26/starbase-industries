@@ -68,6 +68,18 @@ public final class FalconVehicleBlockEntity extends BlockEntity implements Conta
     }
 
     /** Set when a recovered booster is placed back (keeps its serial and history). */
+    /** Q45 (b): built as the expendable Falcon (spacexworks:expendable on the item); the booster is not recovered. */
+    private boolean expendable;
+
+    public boolean isExpendable() {
+        return expendable;
+    }
+
+    /** Checklist step 2: full recovery hardware, or none needed because the vehicle is expendable. */
+    public boolean recoveryStepGo() {
+        return expendable || recoveryHardware();
+    }
+
     public void restoreHistory(String serial, int flights) {
         this.serial = serial == null ? "" : serial;
         this.boosterFlights = Math.max(0, flights);
@@ -115,6 +127,7 @@ public final class FalconVehicleBlockEntity extends BlockEntity implements Conta
             }
             dropRejectedOnPlace();
         }
+        expendable = input.get(com.chazweimer.spacexworks.registry.ModComponents.EXPENDABLE.get()) != null;
         net.minecraft.world.item.component.CustomData data = input.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
         if (data != null) {
             CompoundTag tag = data.copyTag();
@@ -459,6 +472,9 @@ public final class FalconVehicleBlockEntity extends BlockEntity implements Conta
             tag.putString("Serial", serial);
         }
         tag.putInt(BoosterHistory.FLIGHTS, boosterFlights);
+        if (expendable) {
+            tag.putBoolean("Expendable", true);
+        }
         if (strongbackPos != null) {
             tag.putLong("Strongback", strongbackPos.asLong());
         }
@@ -475,6 +491,7 @@ public final class FalconVehicleBlockEntity extends BlockEntity implements Conta
         mated = tag.getBoolean("Mated");
         serial = tag.getString("Serial");
         boosterFlights = Math.max(0, tag.getInt(BoosterHistory.FLIGHTS));
+        expendable = tag.getBoolean("Expendable");
         strongbackPos = tag.contains("Strongback") ? BlockPos.of(tag.getLong("Strongback")) : null;
     }
 
