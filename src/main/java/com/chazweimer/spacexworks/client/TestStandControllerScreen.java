@@ -76,13 +76,15 @@ public final class TestStandControllerScreen extends AbstractContainerScreen<Tes
         }
         graphics.drawCenteredString(font, "Start", START_X + START_W / 2, START_Y + 6, 0xFFFFFF);
         String[] lines = readout();
-        graphics.pose().pushPose();
-        graphics.pose().translate(READOUT_X + 2, READOUT_Y + 2, 0);
-        graphics.pose().scale(0.75F, 0.75F, 1.0F);
         for (int i = 0; i < lines.length; i++) {
-            graphics.drawString(font, lines[i], 0, i * 11, GREEN, false);
+            // 0.75 scale, shrunk further for a line that would run past the readout (e.g. "Not enough propellant").
+            float scale = Math.min(0.75F, (READOUT_W - 4) / (float) Math.max(1, font.width(lines[i])));
+            graphics.pose().pushPose();
+            graphics.pose().translate(READOUT_X + 2, READOUT_Y + 2 + i * 11 * 0.75F, 0);
+            graphics.pose().scale(scale, scale, 1.0F);
+            graphics.drawString(font, lines[i], 0, 0, GREEN, false);
+            graphics.pose().popPose();
         }
-        graphics.pose().popPose();
     }
 
     private String[] readout() {
