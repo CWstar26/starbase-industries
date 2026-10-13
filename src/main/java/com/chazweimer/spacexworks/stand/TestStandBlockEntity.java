@@ -90,21 +90,95 @@ public final class TestStandBlockEntity extends BlockEntity implements Container
         return items.get(SLOT_OUTPUT).isEmpty();
     }
 
-    /** True when the stand's tank holds at least {@code mB} of flight propellant. */
+    /** True when the stand's tank plus adjacent fluid handlers hold at least {@code mB} of flight propellant (Q4). */
     public boolean hasPropellant(int mB) {
-        return mB <= 0 || tank.getFluidAmount() >= mB;
+        if (mB <= 0) {
+            return true;
+        }
+        long[] avail = availablePropellant(propellantSources());
+        return avail[0] + avail[1] >= mB;
     }
 
+    /** Draws {@code mB} from the stand's tank and adjacent handlers, aiming for ~62% LOX / 38% RP-1 (not enforced). */
     public boolean drainPropellant(int mB) {
         if (mB <= 0) {
             return true;
         }
-        if (tank.getFluidAmount() < mB) {
+        java.util.List<IFluidHandler> sources = propellantSources();
+        long[] avail = availablePropellant(sources);
+        PropellantDraw draw = PropellantDraw.plan(mB, avail[0], avail[1]);
+        if (draw == null) {
             return false;
         }
-        tank.drain(mB, IFluidHandler.FluidAction.EXECUTE);
+        int loxLeft = draw.lox;
+        int rp1Left = draw.rp1;
+        for (IFluidHandler h : sources) {
+            for (int t = 0; t < h.getTanks() && (loxLeft > 0 || rp1Left > 0); t++) {
+                FluidStack in = h.getFluidInTank(t);
+                Boolean lox = loxKind(in);
+                if (lox == null) {
+                    continue;
+                }
+                int want = Math.min(in.getAmount(), lox ? loxLeft : rp1Left);
+                if (want <= 0) {
+                    continue;
+                }
+                int got = h.drain(in.copyWithAmount(want), IFluidHandler.FluidAction.EXECUTE).getAmount();
+                if (lox) {
+                    loxLeft -= got;
+                } else {
+                    rp1Left -= got;
+                }
+            }
+        }
         setChanged();
-        return true;
+        return loxLeft <= 0 && rp1Left <= 0;
+    }
+
+    /** Own tank first, then each adjacent block's FluidHandler capability (other test stands' own tanks included). */
+    private java.util.List<IFluidHandler> propellantSources() {
+        java.util.List<IFluidHandler> out = new java.util.ArrayList<>();
+        out.add(tank);
+        if (level == null) {
+            return out;
+        }
+        for (Direction d : Direction.values()) {
+            BlockPos p = worldPosition.relative(d);
+            IFluidHandler h = level.getCapability(
+                    net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, p, d.getOpposite());
+            if (h != null && h != tank && !out.contains(h)) {
+                out.add(h);
+            }
+        }
+        return out;
+    }
+
+    /** {LOX mB, RP-1 mB} across all sources. */
+    private static long[] availablePropellant(java.util.List<IFluidHandler> sources) {
+        long[] a = new long[2];
+        for (IFluidHandler h : sources) {
+            for (int t = 0; t < h.getTanks(); t++) {
+                FluidStack in = h.getFluidInTank(t);
+                Boolean lox = loxKind(in);
+                if (lox != null) {
+                    a[lox ? 0 : 1] += in.getAmount();
+                }
+            }
+        }
+        return a;
+    }
+
+    /** TRUE for densified LOX, FALSE for densified RP-1, null for anything else. */
+    @Nullable
+    private static Boolean loxKind(FluidStack stack) {
+        if (stack.isEmpty()) {
+            return null;
+        }
+        PropellantId id = PropellantId.fromFluid(stack.getFluid());
+        if (id == null || !id.isFlightPropellant()) {
+            return null;
+        }
+        return id.name().contains("LOX");
     }
 
     /**
