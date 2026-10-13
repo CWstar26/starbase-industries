@@ -57,8 +57,9 @@ public final class GigaBayControllerBlock extends BaseEntityBlock {
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (player instanceof ServerPlayer server && level.getBlockEntity(pos) instanceof GigaBayControllerBlockEntity bay) {
             bay.revalidate();
-            // Approved: an empty main hand on a formed bay takes the finished vehicle, data components and all.
-            if (bay.isFormed() && player.getMainHandItem().isEmpty()) {
+            // Chaz lock: sneak + right-click with an empty hand takes the finished vehicle (components intact; dropped if
+            // the inventory is full). A plain right-click always opens the GUI.
+            if (bay.isFormed() && player.isShiftKeyDown() && player.getMainHandItem().isEmpty()) {
                 ItemStack vehicle = bay.takeOutput();
                 if (!vehicle.isEmpty()) {
                     if (!player.getInventory().add(vehicle)) player.drop(vehicle, false);
