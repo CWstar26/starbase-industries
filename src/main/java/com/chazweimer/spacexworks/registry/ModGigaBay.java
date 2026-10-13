@@ -4,7 +4,10 @@ import com.chazweimer.spacexworks.SpaceXWorks;
 import com.chazweimer.spacexworks.recipe.GigaBayRecipe;
 import com.chazweimer.spacexworks.gigabay.GigaBayControllerBlock;
 import com.chazweimer.spacexworks.gigabay.GigaBayControllerBlockEntity;
+import com.chazweimer.spacexworks.gigabay.GigaBayMenu;
 import com.chazweimer.spacexworks.gigabay.GigaBayPortBlock;
+import net.minecraft.world.inventory.MenuType;
+import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
 import com.chazweimer.spacexworks.gigabay.GigaBayPortBlockEntity;
 import java.util.List;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -68,6 +71,10 @@ public final class ModGigaBay {
     public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<GigaBayRecipe>> GIGA_BAY_SERIALIZER =
             RECIPE_SERIALIZERS.register("giga_bay", () -> GigaBayRecipe.SERIALIZER);
 
+    public static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, SpaceXWorks.MOD_ID);
+    public static final DeferredHolder<MenuType<?>, MenuType<GigaBayMenu>> GIGA_BAY_MENU =
+            MENUS.register("giga_bay", () -> IMenuTypeExtension.create(GigaBayMenu::fromNetwork));
+
     private ModGigaBay() {}
 
     private static BlockBehaviour.Properties solid() {
@@ -86,6 +93,7 @@ public final class ModGigaBay {
         modBus.addListener(ModGigaBay::registerCapabilities);
         RECIPE_TYPES.register(modBus);
         RECIPE_SERIALIZERS.register(modBus);
+        MENUS.register(modBus);
     }
 
     private static void registerCapabilities(RegisterCapabilitiesEvent event) {

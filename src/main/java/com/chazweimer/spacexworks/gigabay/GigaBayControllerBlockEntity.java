@@ -31,7 +31,7 @@ import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import org.jetbrains.annotations.Nullable;
 
-public final class GigaBayControllerBlockEntity extends BlockEntity {
+public final class GigaBayControllerBlockEntity extends BlockEntity implements net.minecraft.world.MenuProvider {
     public static final int INPUT_SLOTS = 18;
     public static final int OUTPUT_SLOT = INPUT_SLOTS;
     public static final int VALIDATE_INTERVAL = 40;
@@ -58,6 +58,34 @@ public final class GigaBayControllerBlockEntity extends BlockEntity {
     public boolean isFormed() { return formed; }
     public IEnergyStorage energyStorage() { return energy; }
     public IItemHandler portItems() { return portItems; }
+    /** GUI view: full access to the inputs; the output slot is take-only in the menu. */
+    IItemHandler menuItems() { return items; }
+
+    private final net.minecraft.world.inventory.ContainerData menuData = new net.minecraft.world.inventory.ContainerData() {
+        @Override
+        public int get(int index) {
+            return switch (index) {
+                case 0 -> progress;
+                case 1 -> activeRecipe == null || level == null ? 0
+                        : level.getRecipeManager().byKey(activeRecipe).map(h -> h.value() instanceof GigaBayRecipe r ? r.time() : 0).orElse(0);
+                case 2 -> energyStored >>> 16;
+                case 3 -> energyStored & 0xFFFF;
+                default -> 0;
+            };
+        }
+        @Override public void set(int index, int value) {}
+        @Override public int getCount() { return GigaBayMenu.DATA_COUNT; }
+    };
+    net.minecraft.world.inventory.ContainerData menuData() { return menuData; }
+
+    @Override
+    public Component getDisplayName() { return Component.translatable("block.spacexworks.giga_bay_controller"); }
+
+    @Override
+    public net.minecraft.world.inventory.AbstractContainerMenu createMenu(int id, net.minecraft.world.entity.player.Inventory inventory,
+            net.minecraft.world.entity.player.Player player) {
+        return new GigaBayMenu(id, inventory, this);
+    }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, GigaBayControllerBlockEntity bay) {
         if (level.getGameTime() % VALIDATE_INTERVAL == Math.floorMod(pos.asLong(), VALIDATE_INTERVAL)) {

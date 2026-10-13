@@ -53,6 +53,7 @@ public final class SpaceXWorksClient {
         event.register(ModMerlin.TEST_STAND_MENU.get(), TestStandScreen::new);
         event.register(ModFalcon.VEHICLE_MENU.get(), FalconVehicleScreen::new);
         event.register(ModFalcon.CONSOLE_MENU.get(), LaunchConsoleScreen::new);
+        event.register(com.chazweimer.spacexworks.registry.ModGigaBay.GIGA_BAY_MENU.get(), GigaBayScreen::new);
     }
 
     @SubscribeEvent
