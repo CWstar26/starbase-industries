@@ -35,6 +35,7 @@ public final class TestStandScreen extends AbstractContainerScreen<TestStandMenu
     @Override
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
         super.renderLabels(graphics, mouseX, mouseY);
-        graphics.drawString(this.font, this.menu.fluidAmount() + " mB", 80, 54, 0x404040, false);
+        graphics.drawString(this.font, "LOX " + this.menu.loxAmount() + " mB", 80, 54, 0x404040, false);
+        graphics.drawString(this.font, "RP-1 " + this.menu.rp1Amount() + " mB", 80, 63, 0x404040, false);
     }
 }

@@ -1,9 +1,8 @@
 package com.chazweimer.spacexworks.stand;
 
 /**
- * Splits a propellant draw between LOX and RP-1 (Q4 locked: stand draws from its own tank and connected tanks).
- * Aims for about {@link TestProgram#LOX_PERCENT}% LOX when both are available, but the split is not enforced:
- * any shortfall in one fluid is made up from the other.
+ * Splits a propellant draw between LOX and RP-1 (locked: both fluids in the {@link TestProgram#LOX_PERCENT}/
+ * remainder split; no fluid substitutes for the other).
  */
 public final class PropellantDraw {
     public final int lox;
@@ -14,19 +13,27 @@ public final class PropellantDraw {
         this.rp1 = rp1;
     }
 
-    /** @return the planned split, or null when the two fluids together hold less than {@code mB}. */
+    /** @return the exact 62/38 split of {@code mB}, or null unless each fluid alone covers its share. */
     public static PropellantDraw plan(int mB, long availableLox, long availableRp1) {
         if (mB <= 0) {
             return new PropellantDraw(0, 0);
         }
-        long aLox = Math.max(0L, availableLox);
-        long aRp1 = Math.max(0L, availableRp1);
-        if (aLox + aRp1 < mB) {
+        int lox = TestProgram.loxPart(mB);
+        int rp1 = TestProgram.rp1Part(mB);
+        if (availableLox < lox || availableRp1 < rp1) {
             return null;
         }
-        int lox = (int) Math.min(aLox, TestProgram.loxPart(mB));
-        int rp1 = (int) Math.min(aRp1, mB - lox);
-        lox = mB - rp1; // top up from LOX if RP-1 was short
         return new PropellantDraw(lox, rp1);
+    }
+
+    /**
+     * The part of a running test's draw between {@code drawnBefore} and {@code drawnAfter} total mB, using the
+     * split of the running totals so the per-tick pieces add up exactly to the start check's split.
+     */
+    public static PropellantDraw step(int drawnBefore, int drawnAfter) {
+        int before = Math.max(0, drawnBefore);
+        int after = Math.max(before, drawnAfter);
+        return new PropellantDraw(TestProgram.loxPart(after) - TestProgram.loxPart(before),
+                TestProgram.rp1Part(after) - TestProgram.rp1Part(before));
     }
 }

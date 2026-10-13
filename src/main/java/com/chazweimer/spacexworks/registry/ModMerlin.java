@@ -87,7 +87,7 @@ public final class ModMerlin {
 
     public static void registerCapabilities(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, TEST_STAND_BE.get(), TestStandBlockEntity::itemHandler);
-        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, TEST_STAND_BE.get(), (stand, side) -> stand.fluidTank());
+        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, TEST_STAND_BE.get(), TestStandBlockEntity::fluidHandler);
     }
 
     public static void addCreative(CreativeModeTab.Output output) {

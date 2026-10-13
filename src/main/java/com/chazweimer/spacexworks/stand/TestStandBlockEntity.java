@@ -38,14 +38,13 @@ import org.jetbrains.annotations.Nullable;
 public final class TestStandBlockEntity extends BlockEntity implements Container, MenuProvider {
     public static final int DURATION = 100;
     public static final int PROPELLANT_MB = 100;
-    public static final int TANK_CAPACITY = 1000;
     public static final int EXPLOSION_PERCENT = 12;
     public static final int SLOT_ENGINE = 0;
     public static final int SLOT_IGNITER = 1;
     public static final int SLOT_OUTPUT = 2;
 
     private final NonNullList<ItemStack> items = NonNullList.withSize(3, ItemStack.EMPTY);
-    private final FluidTank tank = new FluidTank(TANK_CAPACITY, this::acceptsPropellant);
+    private final StandFluids fluids = new StandFluids(this::setChanged);
     private final IItemHandler inputItems = new RangedWrapper(new StandItemHandler(this), 0, 2);
     private final IItemHandler outputItems = new RangedWrapper(new StandItemHandler(this), 2, 3);
     private int progress;
@@ -60,16 +59,25 @@ public final class TestStandBlockEntity extends BlockEntity implements Container
         stand.tickServer();
     }
 
-    public FluidTank fluidTank() {
-        return tank;
+    /** The two internal tanks as one standard FluidHandler, for every side (any mod's pipes). */
+    public IFluidHandler fluidHandler(@Nullable Direction side) {
+        return fluids;
+    }
+
+    public StandFluids fluids() {
+        return fluids;
     }
 
     public int progress() {
         return progress;
     }
 
-    public int fluidAmount() {
-        return tank.getFluidAmount();
+    public int loxAmount() {
+        return fluids.lox().getFluidAmount();
+    }
+
+    public int rp1Amount() {
+        return fluids.rp1().getFluidAmount();
     }
 
     public IItemHandler itemHandler(@Nullable Direction side) {
@@ -90,28 +98,33 @@ public final class TestStandBlockEntity extends BlockEntity implements Container
         return items.get(SLOT_OUTPUT).isEmpty();
     }
 
-    /** True when the stand's tank plus adjacent fluid handlers hold at least {@code mB} of flight propellant (Q4). */
+    /** True when the stand's tanks plus adjacent fluid handlers hold the full LOX and the full RP-1 share of
+     *  {@code mB} (locked: no substitution between fluids). */
     public boolean hasPropellant(int mB) {
         if (mB <= 0) {
             return true;
         }
         long[] avail = availablePropellant(propellantSources());
-        return avail[0] + avail[1] >= mB;
+        return PropellantDraw.plan(mB, avail[0], avail[1]) != null;
     }
 
-    /** Draws {@code mB} from the stand's tank and adjacent handlers, aiming for ~62% LOX / 38% RP-1 (not enforced). */
+    /** Draws the 62/38 split of {@code mB} from the stand's tanks and adjacent handlers. */
     public boolean drainPropellant(int mB) {
-        if (mB <= 0) {
+        PropellantDraw draw = PropellantDraw.plan(mB, Long.MAX_VALUE, Long.MAX_VALUE);
+        return drainPropellant(draw.lox, draw.rp1);
+    }
+
+    /**
+     * Draws exactly {@code lox} mB of LOX and {@code rp1} mB of RP-1. If either runs dry it takes what there is and
+     * returns false (fallback: the running test stops); the start check should prevent that.
+     */
+    public boolean drainPropellant(int loxMb, int rp1Mb) {
+        if (loxMb <= 0 && rp1Mb <= 0) {
             return true;
         }
         java.util.List<IFluidHandler> sources = propellantSources();
-        long[] avail = availablePropellant(sources);
-        PropellantDraw draw = PropellantDraw.plan(mB, avail[0], avail[1]);
-        if (draw == null) {
-            return false;
-        }
-        int loxLeft = draw.lox;
-        int rp1Left = draw.rp1;
+        int loxLeft = Math.max(0, loxMb);
+        int rp1Left = Math.max(0, rp1Mb);
         for (IFluidHandler h : sources) {
             for (int t = 0; t < h.getTanks() && (loxLeft > 0 || rp1Left > 0); t++) {
                 FluidStack in = h.getFluidInTank(t);
@@ -138,7 +151,7 @@ public final class TestStandBlockEntity extends BlockEntity implements Container
     /** Own tank first, then each adjacent block's FluidHandler capability (other test stands' own tanks included). */
     private java.util.List<IFluidHandler> propellantSources() {
         java.util.List<IFluidHandler> out = new java.util.ArrayList<>();
-        out.add(tank);
+        out.add(fluids);
         if (level == null) {
             return out;
         }
@@ -146,7 +159,7 @@ public final class TestStandBlockEntity extends BlockEntity implements Container
             BlockPos p = worldPosition.relative(d);
             IFluidHandler h = level.getCapability(
                     net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, p, d.getOpposite());
-            if (h != null && h != tank && !out.contains(h)) {
+            if (h != null && h != fluids && !out.contains(h)) {
                 out.add(h);
             }
         }
@@ -168,17 +181,9 @@ public final class TestStandBlockEntity extends BlockEntity implements Container
         return a;
     }
 
-    /** TRUE for densified LOX, FALSE for densified RP-1, null for anything else. */
     @Nullable
     private static Boolean loxKind(FluidStack stack) {
-        if (stack.isEmpty()) {
-            return null;
-        }
-        PropellantId id = PropellantId.fromFluid(stack.getFluid());
-        if (id == null || !id.isFlightPropellant()) {
-            return null;
-        }
-        return id.name().contains("LOX");
+        return StandFluids.kind(stack);
     }
 
     /**
@@ -224,13 +229,13 @@ public final class TestStandBlockEntity extends BlockEntity implements Container
 
     public boolean tryFluidContainer(Player player, net.minecraft.world.InteractionHand hand) {
         ItemStack held = player.getItemInHand(hand);
-        var emptied = FluidUtil.tryEmptyContainer(held, tank, TANK_CAPACITY, player, true);
+        var emptied = FluidUtil.tryEmptyContainer(held, fluids, StandFluids.LOX_CAPACITY, player, true);
         if (emptied.isSuccess()) {
             player.setItemInHand(hand, emptied.getResult());
             setChanged();
             return true;
         }
-        var filled = FluidUtil.tryFillContainer(held, tank, TANK_CAPACITY, player, true);
+        var filled = FluidUtil.tryFillContainer(held, fluids, StandFluids.LOX_CAPACITY, player, true);
         if (filled.isSuccess()) {
             player.setItemInHand(hand, filled.getResult());
             setChanged();
@@ -247,11 +252,11 @@ public final class TestStandBlockEntity extends BlockEntity implements Container
                 items.set(slot, ItemStack.EMPTY);
             }
         }
-        if (tank.getFluidAmount() >= TANK_CAPACITY) {
-            PropellantId id = PropellantId.fromFluid(tank.getFluid().getFluid());
-            if (id != null) {
+        for (FluidTank tank : new FluidTank[] {fluids.lox(), fluids.rp1()}) {
+            PropellantId id = tank.isEmpty() ? null : PropellantId.fromFluid(tank.getFluid().getFluid());
+            while (id != null && tank.getFluidAmount() >= 1000) {
                 net.minecraft.world.level.block.Block.popResource(level, pos, new ItemStack(ModFluids.ALL.get(id).bucket().get()));
-                tank.drain(TANK_CAPACITY, IFluidHandler.FluidAction.EXECUTE);
+                tank.drain(1000, IFluidHandler.FluidAction.EXECUTE);
             }
         }
     }
@@ -284,12 +289,12 @@ public final class TestStandBlockEntity extends BlockEntity implements Container
     private boolean ready() {
         return MerlinData.isUntested(items.get(SLOT_ENGINE))
                 && items.get(SLOT_IGNITER).is(ModMerlin.TEA_TEB.get())
-                && tank.getFluidAmount() >= PROPELLANT_MB;
+                && hasPropellant(PROPELLANT_MB);
     }
 
     private void finish() {
         shrink(SLOT_IGNITER);
-        tank.drain(PROPELLANT_MB, IFluidHandler.FluidAction.EXECUTE);
+        drainPropellant(PROPELLANT_MB);
         resolveEngine();
     }
 
@@ -335,11 +340,6 @@ public final class TestStandBlockEntity extends BlockEntity implements Container
         if (stack.isEmpty()) {
             items.set(slot, ItemStack.EMPTY);
         }
-    }
-
-    private boolean acceptsPropellant(FluidStack stack) {
-        PropellantId id = PropellantId.fromFluid(stack.getFluid());
-        return id != null && id.isFlightPropellant();
     }
 
     @Override
@@ -405,7 +405,7 @@ public final class TestStandBlockEntity extends BlockEntity implements Container
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         ContainerHelper.saveAllItems(tag, items, registries);
-        tag.put("tank", tank.writeToNBT(registries, new CompoundTag()));
+        fluids.save(tag, registries);
         tag.putInt("progress", progress);
     }
 
@@ -413,9 +413,7 @@ public final class TestStandBlockEntity extends BlockEntity implements Container
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         ContainerHelper.loadAllItems(tag, items, registries);
-        if (tag.contains("tank")) {
-            tank.readFromNBT(registries, tag.getCompound("tank"));
-        }
+        fluids.load(tag, registries);
         progress = tag.getInt("progress");
     }
 }

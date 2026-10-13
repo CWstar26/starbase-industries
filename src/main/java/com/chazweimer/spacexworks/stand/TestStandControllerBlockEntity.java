@@ -186,7 +186,7 @@ public class TestStandControllerBlockEntity extends BlockEntity implements MenuP
         status = startCheck(stand != null, stand != null && stand.hasEngine(), slots.getItem(0).is(ModMerlin.TEA_TEB.get()),
                 stand != null && stand.outputEmpty(), seconds);
         if (status == STATUS_RUNNING && !stand.hasPropellant(TestProgram.propellantFor(seconds, throttleStart, throttleEnd))) {
-            status = STATUS_NO_PROPELLANT; // the connected tanks can't cover the whole test
+            status = STATUS_NO_PROPELLANT; // the full LOX and RP-1 share of the whole test must be available
         }
         if (status == STATUS_RUNNING) {
             slots.removeItem(0, 1); // one TEA-TEB per test
@@ -219,8 +219,9 @@ public class TestStandControllerBlockEntity extends BlockEntity implements MenuP
         elapsed = Math.min(seconds * 20, elapsed + speed);
         int target = TestProgram.propellantDrawnBy(seconds, throttleStart, throttleEnd, elapsed);
         if (target > drawn) {
-            if (!stand.drainPropellant(target - drawn)) {
-                status = STATUS_NO_PROPELLANT; // tank was emptied mid-test
+            PropellantDraw step = PropellantDraw.step(drawn, target);
+            if (!stand.drainPropellant(step.lox, step.rp1)) {
+                status = STATUS_NO_PROPELLANT; // fallback: a tank ran dry mid-test (the start check should prevent this)
                 setChanged();
                 return;
             }

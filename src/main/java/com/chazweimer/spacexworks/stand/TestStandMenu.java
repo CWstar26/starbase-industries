@@ -13,7 +13,8 @@ import org.jetbrains.annotations.Nullable;
 public final class TestStandMenu extends AbstractContainerMenu {
     private final TestStandBlockEntity stand;
     private int progress;
-    private int fluidAmount;
+    private int loxAmount;
+    private int rp1Amount;
 
     public TestStandMenu(int id, Inventory inventory, TestStandBlockEntity stand) {
         super(ModMerlin.TEST_STAND_MENU.get(), id);
@@ -47,7 +48,7 @@ public final class TestStandMenu extends AbstractContainerMenu {
         addDataSlots(new ContainerData() {
             @Override
             public int get(int index) {
-                return index == 0 ? stand.progress() : stand.fluidAmount();
+                return index == 0 ? stand.progress() : index == 1 ? stand.loxAmount() : stand.rp1Amount();
             }
 
             @Override
@@ -55,13 +56,15 @@ public final class TestStandMenu extends AbstractContainerMenu {
                 if (index == 0) {
                     progress = value;
                 } else if (index == 1) {
-                    fluidAmount = value;
+                    loxAmount = value;
+                } else if (index == 2) {
+                    rp1Amount = value;
                 }
             }
 
             @Override
             public int getCount() {
-                return 2;
+                return 3;
             }
         });
     }
@@ -77,8 +80,12 @@ public final class TestStandMenu extends AbstractContainerMenu {
         return progress;
     }
 
-    public int fluidAmount() {
-        return fluidAmount;
+    public int loxAmount() {
+        return loxAmount;
+    }
+
+    public int rp1Amount() {
+        return rp1Amount;
     }
 
     @Override
