@@ -106,15 +106,8 @@ public final class GigaBayControllerBlockEntity extends BlockEntity {
         return level.getRecipeManager().getRecipeFor(ModGigaBay.GIGA_BAY_TYPE.get(), input(), level);
     }
 
-    /** Buffer capacity = largest giga_bay recipe energy (no separate number is locked). */
-    private int capacity() {
-        if (level == null) return 0;
-        int max = 0;
-        for (RecipeHolder<GigaBayRecipe> holder : level.getRecipeManager().getAllRecipesFor(ModGigaBay.GIGA_BAY_TYPE.get())) {
-            max = Math.max(max, holder.value().energy());
-        }
-        return max;
-    }
+    /** Fixed bay buffer (Chaz direction #2). */
+    private int capacity() { return GigaBayMath.BUFFER_CAPACITY; }
 
     private void work() {
         Optional<RecipeHolder<GigaBayRecipe>> found = findRecipe();

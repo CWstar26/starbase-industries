@@ -1,6 +1,7 @@
 package com.chazweimer.spacexworks.gigabay;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
@@ -10,6 +11,13 @@ class GigaBayMathTest {
         long total = 0;
         for (int t = 0; t < 1200; t++) total += GigaBayMath.energyForTick(3_000_000, 1200, t);
         assertEquals(3_000_000, total);
+    }
+
+    @Test
+    void fixedBufferHoldsOneFullCraft() {
+        assertEquals(5_000_000, GigaBayMath.BUFFER_CAPACITY);
+        assertTrue(GigaBayMath.BUFFER_CAPACITY >= 3_000_000, "buffer must hold one full Falcon 9 craft");
+        for (int t = 0; t < 1200; t++) assertEquals(2_500, GigaBayMath.energyForTick(3_000_000, 1200, t));
     }
 
     @Test

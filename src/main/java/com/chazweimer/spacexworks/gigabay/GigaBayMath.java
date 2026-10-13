@@ -4,6 +4,8 @@ package com.chazweimer.spacexworks.gigabay;
 public final class GigaBayMath {
     public static final int WIDTH = 9;
     public static final int HEIGHT = 18;
+    /** Fixed Giga Bay energy buffer: 5,000,000 RF (Chaz direction #2). */
+    public static final int BUFFER_CAPACITY = 5_000_000;
 
     public enum Zone { EDGE, FLOOR_ROOF, WALL, INSIDE }
 
