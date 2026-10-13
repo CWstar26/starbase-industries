@@ -16,4 +16,9 @@ public final class EngineFitness {
     public static boolean installable(boolean testedEngine, int flightCount, int refurbishedAtFlights, boolean failed) {
         return testedEngine && !failed && !needsRefurbish(flightCount, refurbishedAtFlights);
     }
+
+    /** Giga Bay refurbish input: a tested engine that is not failed (the bay never spends RF or parts on a failed one). */
+    public static boolean refurbishable(boolean testedEngine, boolean failed) {
+        return testedEngine && !failed;
+    }
 }

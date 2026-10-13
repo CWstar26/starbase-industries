@@ -80,9 +80,10 @@ public final class GigaBayRecipe implements Recipe<RecipeInput> {
         ItemStack refurbishEngine();
     }
 
-    /** A worn engine: a Merlin with engine stats. */
+    /** A worn engine: a Merlin with engine stats that is not marked failed. */
     public static boolean isRefurbishable(ItemStack stack) {
-        return MerlinData.isEngine(stack) && MerlinData.hasEngineStats(stack);
+        return com.chazweimer.spacexworks.merlin.EngineFitness.refurbishable(
+                MerlinData.isEngine(stack) && MerlinData.hasEngineStats(stack), MerlinData.isFailed(stack));
     }
 
     /** The refurbished engine: a copy of the worn one (efficiency, flight count, history kept), re-rolled. */

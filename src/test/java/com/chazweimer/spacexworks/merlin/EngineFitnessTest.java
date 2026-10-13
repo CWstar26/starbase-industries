@@ -28,4 +28,11 @@ class EngineFitnessTest {
         assertFalse(EngineFitness.installable(true, 0, 0, true));
         assertFalse(EngineFitness.installable(false, 0, 0, false));
     }
+
+    @Test
+    void failedEngineIsNotRefurbishable() {
+        assertTrue(EngineFitness.refurbishable(true, false));
+        assertFalse(EngineFitness.refurbishable(true, true));
+        assertFalse(EngineFitness.refurbishable(false, false));
+    }
 }
