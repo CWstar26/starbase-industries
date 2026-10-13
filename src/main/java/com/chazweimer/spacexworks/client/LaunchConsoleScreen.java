@@ -62,9 +62,8 @@ public final class LaunchConsoleScreen extends AbstractContainerScreen<LaunchCon
     @Override
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
         int flags = menu.flags();
-        int y = 6;
-        y = line(graphics, title.getString(), y);
-        y = line(graphics, "Mated: " + yes(flags, 1), y);
+        int y = com.chazweimer.spacexworks.falcon.ConsoleLayout.TEXT_TOP;
+        y = line(graphics, title.getString() + "   Mated: " + yes(flags, 1), y);
         // Idea 7: the locked 5-step checklist (step 1 includes the TEA-TEB cartridge; step 5 always passes).
         boolean[] steps = {(flags & 1024) != 0, (flags & 2048) != 0, (flags & 2) != 0, (flags & 4) != 0, true};
         for (int i = 0; i < steps.length; i++) {
@@ -86,7 +85,10 @@ public final class LaunchConsoleScreen extends AbstractContainerScreen<LaunchCon
         y = line(graphics, "LOX " + menu.loxAmount() + " mB " + tier(menu.loxTier()), y);
         y = line(graphics, "RP-1 " + menu.rp1Amount() + " mB " + tier(menu.rp1Tier()), y);
         y = line(graphics, "Altitude: " + menu.altitude() + "   Velocity: " + menu.velocity() + " m/s", y);
-        y = reasons(graphics, y);
+        String why = com.chazweimer.spacexworks.falcon.ConsoleLayout.reasons(menu.reasons());
+        if (!why.isEmpty()) {
+            y = wrapped(graphics, why, y);
+        }
         y = wrapped(graphics, "Remaining: " + (menu.remaining() < 0 ? "-" : menu.remaining() + "%")
                 + "   Recovery: " + recovery(menu.recovery()), y);
         wrapped(graphics, "Engines: " + engines(), y);
@@ -95,22 +97,10 @@ public final class LaunchConsoleScreen extends AbstractContainerScreen<LaunchCon
     /** Draws text wrapped to the panel width (the 10-engine status line is wider than the 176 px panel). */
     private int wrapped(GuiGraphics graphics, String text, int y) {
         for (net.minecraft.util.FormattedCharSequence part : font.split(Component.literal(text), imageWidth - 16)) {
-            graphics.drawString(font, part, 8, y, 0x404040, false);
-            y += 10;
-        }
-        return y;
-    }
-
-    private int reasons(GuiGraphics graphics, int y) {
-        int reasons = menu.reasons();
-        if ((reasons & FalconFlightMath.REASON_EFFICIENCY) != 0) {
-            y = line(graphics, "Efficiency below 80%.", y);
-        }
-        if ((reasons & FalconFlightMath.REASON_ENGINES) != 0) {
-            y = line(graphics, "Too many engine failures.", y);
-        }
-        if ((reasons & FalconFlightMath.REASON_HARDWARE) != 0) {
-            y = line(graphics, "Recovery hardware missing.", y);
+            if (y + font.lineHeight <= com.chazweimer.spacexworks.falcon.ConsoleLayout.TEXT_BOTTOM) {
+                graphics.drawString(font, part, 8, y, 0x404040, false);
+            }
+            y += com.chazweimer.spacexworks.falcon.ConsoleLayout.LINE_HEIGHT;
         }
         return y;
     }
@@ -127,8 +117,10 @@ public final class LaunchConsoleScreen extends AbstractContainerScreen<LaunchCon
     }
 
     private int line(GuiGraphics graphics, String text, int y) {
-        graphics.drawString(font, text, 8, y, 0x404040, false);
-        return y + 10;
+        if (y + font.lineHeight <= com.chazweimer.spacexworks.falcon.ConsoleLayout.TEXT_BOTTOM) {
+            graphics.drawString(font, text, 8, y, 0x404040, false);
+        }
+        return y + com.chazweimer.spacexworks.falcon.ConsoleLayout.LINE_HEIGHT;
     }
 
     private void click(int id) {
