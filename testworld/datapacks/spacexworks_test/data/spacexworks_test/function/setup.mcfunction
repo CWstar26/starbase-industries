@@ -42,6 +42,6 @@ fill 28 -54 1 28 -47 7 spacexworks:giga_bay_glass
 setblock 24 -58 0 spacexworks:giga_bay_controller
 setblock 22 -58 0 spacexworks:giga_bay_energy_port
 setblock 26 -58 0 spacexworks:giga_bay_item_port
-# TEST SHORTCUT: Mekanism creative cube powers the energy port; stock one recipe of inputs.
+# TEST SHORTCUT: Mekanism creative cube powers the energy port. The bay starts empty (approved);
+# to load one recipe of inputs, run /function spacexworks_test:stock or /spacexworks_test stockbay 24 -58 0.
 function spacexworks_test:power
-function spacexworks_test:stock

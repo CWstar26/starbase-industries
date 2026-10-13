@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds run/saves/spacexworks_test headlessly: dedicated server generates a flat creative world,
-# runs spacexworks_test:setup, stops, then the world is copied into the client saves folder.
+# runs spacexworks_test:setup (bay powered, not stocked), stops, then the world is copied into the client saves folder.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 RUN=run
@@ -39,8 +39,7 @@ python3 tools/rcon.py 25575 sxtest "function spacexworks_test:setup" "execute if
 sleep 5
 python3 tools/rcon.py 25575 sxtest "execute if block 24 -58 0 spacexworks:giga_bay_controller[formed=true]" \
   "execute if block 22 -58 -1 mekanism:creative_energy_cube" "spacexworks_test recipes" "data get block 22 -58 -1" "data get block 24 -58 0 Items" "data get block 24 -58 0 Energy" "data get block 24 -58 0 Progress" || true
-sleep 30
-python3 tools/rcon.py 25575 sxtest "data get block 24 -58 0 Energy" "data get block 24 -58 0 Progress" "save-all flush" "stop" || true
+python3 tools/rcon.py 25575 sxtest "save-all flush" "stop" || true
 wait $GRADLE_PID || true
 # Do not leave RCON enabled for later runServer use.
 sed -i 's/^enable-rcon=true/enable-rcon=false/' "$RUN/server.properties"
