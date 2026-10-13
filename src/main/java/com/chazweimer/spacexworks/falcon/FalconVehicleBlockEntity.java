@@ -74,6 +74,25 @@ public final class FalconVehicleBlockEntity extends BlockEntity implements Conta
         setChanged();
     }
 
+    private final java.util.List<ItemStack> rejectedOnPlace = new java.util.ArrayList<>();
+
+    private void dropRejectedOnPlace() {
+        if (rejectedOnPlace.isEmpty() || level == null || level.isClientSide) {
+            return;
+        }
+        for (ItemStack stack : rejectedOnPlace) {
+            net.minecraft.world.Containers.dropItemStack(level,
+                    worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5, stack);
+        }
+        rejectedOnPlace.clear();
+    }
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        dropRejectedOnPlace();
+    }
+
     @Override
     protected void applyImplicitComponents(BlockEntity.DataComponentInput input) {
         super.applyImplicitComponents(input);
@@ -83,10 +102,18 @@ public final class FalconVehicleBlockEntity extends BlockEntity implements Conta
             NonNullList<ItemStack> stored = NonNullList.withSize(SLOT_COUNT, ItemStack.EMPTY);
             engines.copyInto(stored);
             for (int i = 0; i < SLOT_COUNT; i++) {
-                if (!stored.get(i).isEmpty() && canPlaceItem(i, stored.get(i))) {
+                if (stored.get(i).isEmpty()) {
+                    continue;
+                }
+                if (canPlaceItem(i, stored.get(i))) {
                     items.set(i, stored.get(i));
+                } else {
+                    // Saved contents the slot now rejects (e.g. a flown MVac from an older save)
+                    // are dropped at the placement position instead of deleted.
+                    rejectedOnPlace.add(stored.get(i).copy());
                 }
             }
+            dropRejectedOnPlace();
         }
         net.minecraft.world.item.component.CustomData data = input.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
         if (data != null) {
