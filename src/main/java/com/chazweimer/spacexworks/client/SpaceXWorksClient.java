@@ -69,6 +69,10 @@ public final class SpaceXWorksClient {
             net.minecraft.client.renderer.item.ItemProperties.register(com.chazweimer.spacexworks.registry.ModMerlin.UNTESTED.get(),
                     SpaceXWorks.id("mvac"), (stack, level, entity, seed) -> com.chazweimer.spacexworks.merlin.MerlinData
                             .typeOf(stack) == com.chazweimer.spacexworks.merlin.MerlinType.MVAC ? 1.0F : 0.0F);
+            // "spacexworks:expendable" = 1 when the falcon_vehicle carries the expendable marker, else 0.
+            net.minecraft.client.renderer.item.ItemProperties.register(ModFalcon.VEHICLE_ITEM.get(),
+                    SpaceXWorks.id("expendable"), (stack, level, entity, seed) ->
+                            stack.has(com.chazweimer.spacexworks.registry.ModComponents.EXPENDABLE.get()) ? 1.0F : 0.0F);
         });
     }
 
