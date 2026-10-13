@@ -19,7 +19,9 @@ public final class GigaBayMenu extends AbstractContainerMenu {
     public static final int MERLIN_SLOTS = 10;
     public static final int PART_SLOTS = 5;
     public static final int SPARE_SLOTS = 3;
-    public static final int BAY_SLOTS = GigaBayControllerBlockEntity.INPUT_SLOTS + 1;
+    public static final int BAY_SLOTS = GigaBayControllerBlockEntity.TOTAL_SLOTS;
+    /** Refurbish slot position (Q37). The three spares sit to its right. */
+    public static final int REFURBISH_X = 8, REFURBISH_Y = 72;
     /** progress, time, energy high, energy low (data slots sync as shorts). */
     public static final int DATA_COUNT = 4;
 
@@ -40,10 +42,11 @@ public final class GigaBayMenu extends AbstractContainerMenu {
             for (int col = 0; col < 5; col++) addSlot(single(items, slot++, 8 + 18 * col, 18 + 18 * row));
         }
         for (int col = 0; col < PART_SLOTS; col++) addSlot(new SlotItemHandler(items, slot++, 8 + 18 * col, 54));
-        for (int x : new int[] {8, 26, 44}) addSlot(new SlotItemHandler(items, slot++, x, 72));
+        for (int x : new int[] {26, 44, 62}) addSlot(new SlotItemHandler(items, slot++, x, 72));
         addSlot(new SlotItemHandler(items, GigaBayControllerBlockEntity.OUTPUT_SLOT, 132, 37) {
             @Override public boolean mayPlace(ItemStack stack) { return false; }
         });
+        addSlot(single(items, GigaBayControllerBlockEntity.REFURBISH_SLOT, REFURBISH_X, REFURBISH_Y));
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) addSlot(new Slot(inventory, col + row * 9 + 9, 8 + 18 * col, 102 + 18 * row));
         }
@@ -81,7 +84,10 @@ public final class GigaBayMenu extends AbstractContainerMenu {
         ItemStack copy = stack.copy();
         if (index < BAY_SLOTS) {
             if (!moveItemStackTo(stack, BAY_SLOTS, slots.size(), true)) return ItemStack.EMPTY;
-        } else if (!moveItemStackTo(stack, 0, GigaBayControllerBlockEntity.INPUT_SLOTS, false)) {
+        } else if (!(com.chazweimer.spacexworks.recipe.GigaBayRecipe.isRefurbishable(stack)
+                && com.chazweimer.spacexworks.merlin.MerlinData.flightCount(stack) > 0
+                && moveItemStackTo(stack, GigaBayControllerBlockEntity.REFURBISH_SLOT, GigaBayControllerBlockEntity.REFURBISH_SLOT + 1, false))
+                && !moveItemStackTo(stack, 0, GigaBayControllerBlockEntity.INPUT_SLOTS, false)) {
             return ItemStack.EMPTY;
         }
         if (stack.isEmpty()) slot.set(ItemStack.EMPTY); else slot.setChanged();

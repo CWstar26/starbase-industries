@@ -34,13 +34,22 @@ import org.jetbrains.annotations.Nullable;
 public final class GigaBayControllerBlockEntity extends BlockEntity implements net.minecraft.world.MenuProvider {
     public static final int INPUT_SLOTS = 18;
     public static final int OUTPUT_SLOT = INPUT_SLOTS;
+    /** Worn engine for a refurbish recipe (Q37). After the output so older saves keep their slot numbers. */
+    public static final int REFURBISH_SLOT = INPUT_SLOTS + 1;
+    public static final int TOTAL_SLOTS = INPUT_SLOTS + 2;
     public static final int VALIDATE_INTERVAL = 40;
     /** Vehicle item data: Falcon 9 serial number. */
     public static final String SERIAL = "Serial";
 
-    private final ItemStackHandler items = new ItemStackHandler(INPUT_SLOTS + 1) {
+    private final ItemStackHandler items = new ItemStackHandler(TOTAL_SLOTS) {
         @Override
         protected void onContentsChanged(int slot) { setChanged(); }
+        @Override
+        public boolean isItemValid(int slot, ItemStack stack) {
+            return slot != REFURBISH_SLOT || GigaBayRecipe.isRefurbishable(stack);
+        }
+        @Override
+        public int getSlotLimit(int slot) { return slot == REFURBISH_SLOT ? 1 : super.getSlotLimit(slot); }
     };
     private final IItemHandler portItems = new PortItems();
     private final Energy energy = new Energy();
@@ -125,11 +134,13 @@ public final class GigaBayControllerBlockEntity extends BlockEntity implements n
     }
 
     private RecipeInput input() {
-        return new RecipeInput() {
+        return new GigaBayRecipe.BayInput() {
             @Override
             public ItemStack getItem(int index) { return items.getStackInSlot(index); }
             @Override
             public int size() { return INPUT_SLOTS; }
+            @Override
+            public ItemStack refurbishEngine() { return items.getStackInSlot(REFURBISH_SLOT); }
         };
     }
 
@@ -166,6 +177,10 @@ public final class GigaBayControllerBlockEntity extends BlockEntity implements n
 
 
     private void finish(GigaBayRecipe recipe) {
+        if (recipe.refurbish().isPresent()) {
+            finishRefurbish(recipe);
+            return;
+        }
         List<ItemStack> seaLevel = takeMerlins(MerlinType.SEA_LEVEL, recipe.merlins().seaLevel());
         List<ItemStack> mvac = takeMerlins(MerlinType.MVAC, recipe.merlins().mvac());
         ItemStack fairing = ItemStack.EMPTY, fins = ItemStack.EMPTY, legs = ItemStack.EMPTY;
@@ -198,6 +213,25 @@ public final class GigaBayControllerBlockEntity extends BlockEntity implements n
         tag.putString(SERIAL, serial);
         result.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
         items.setStackInSlot(OUTPUT_SLOT, result);
+    }
+
+    /** Refurbish recipe: consume the listed inputs and the worn engine; the output is that engine, re-rolled. */
+    private void finishRefurbish(GigaBayRecipe recipe) {
+        takeMerlins(MerlinType.SEA_LEVEL, recipe.merlins().seaLevel());
+        takeMerlins(MerlinType.MVAC, recipe.merlins().mvac());
+        for (GigaBayRecipe.CountedIngredient counted : recipe.ingredients()) {
+            int left = counted.count();
+            for (int i = 0; i < INPUT_SLOTS && left > 0; i++) {
+                ItemStack stack = items.getStackInSlot(i);
+                if (!stack.isEmpty() && counted.ingredient().test(stack)) {
+                    int take = Math.min(left, stack.getCount());
+                    items.extractItem(i, take, false);
+                    left -= take;
+                }
+            }
+        }
+        ItemStack worn = items.extractItem(REFURBISH_SLOT, 1, false);
+        items.setStackInSlot(OUTPUT_SLOT, GigaBayRecipe.refurbished(worn, level.random::nextInt));
     }
 
     private static ItemStack merge(ItemStack into, ItemStack add) {
@@ -283,6 +317,13 @@ public final class GigaBayControllerBlockEntity extends BlockEntity implements n
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         items.deserializeNBT(registries, tag.getCompound("Items"));
+        if (items.getSlots() < TOTAL_SLOTS) {
+            // Older saves stored 19 slots; deserialize resized the handler. Grow it back, keeping the contents.
+            List<ItemStack> old = new ArrayList<>();
+            for (int i = 0; i < items.getSlots(); i++) old.add(items.getStackInSlot(i));
+            items.setSize(TOTAL_SLOTS);
+            for (int i = 0; i < old.size(); i++) items.setStackInSlot(i, old.get(i));
+        }
         formed = tag.getBoolean("Formed");
         energyStored = tag.getInt("Energy");
         // "Spent" is RF; pre-throttle saves stored ticks in "Progress" (1 tick = 2,500 RF at the only recipe's rate).
@@ -307,19 +348,35 @@ public final class GigaBayControllerBlockEntity extends BlockEntity implements n
         @Override public boolean canReceive() { return true; }
     }
 
-    /** Port view: input slots accept inserts only; the output slot allows extraction only. */
+    /**
+     * True when a port insert should steer this stack to the refurbish slot: a worn engine (one that has flown) while
+     * the slot is empty. Hoppers and pipes fill the first slot that accepts, so the input slots decline it then.
+     * Test-passed engines that have never flown (flight count 0) always go to the input slots.
+     */
+    private boolean steerToRefurbish(ItemStack stack) {
+        return GigaBayMath.steerToRefurbish(GigaBayRecipe.isRefurbishable(stack),
+                com.chazweimer.spacexworks.merlin.MerlinData.flightCount(stack), items.getStackInSlot(REFURBISH_SLOT).isEmpty());
+    }
+
+    /** Port view: input and refurbish slots accept inserts only; the output slot allows extraction only. */
     private final class PortItems implements IItemHandler {
         @Override public int getSlots() { return items.getSlots(); }
         @Override public ItemStack getStackInSlot(int slot) { return items.getStackInSlot(slot); }
         @Override
         public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-            return slot == OUTPUT_SLOT ? stack : items.insertItem(slot, stack, simulate);
+            if (!isItemValid(slot, stack)) return stack;
+            return items.insertItem(slot, stack, simulate);
         }
         @Override
         public ItemStack extractItem(int slot, int amount, boolean simulate) {
             return slot == OUTPUT_SLOT ? items.extractItem(slot, amount, simulate) : ItemStack.EMPTY;
         }
         @Override public int getSlotLimit(int slot) { return items.getSlotLimit(slot); }
-        @Override public boolean isItemValid(int slot, ItemStack stack) { return slot != OUTPUT_SLOT; }
+        @Override
+        public boolean isItemValid(int slot, ItemStack stack) {
+            if (slot == OUTPUT_SLOT) return false;
+            if (slot == REFURBISH_SLOT) return items.isItemValid(slot, stack);
+            return !steerToRefurbish(stack);
+        }
     }
 }

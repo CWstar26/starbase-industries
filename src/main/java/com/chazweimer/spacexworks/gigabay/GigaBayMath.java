@@ -53,4 +53,9 @@ public final class GigaBayMath {
     public static String serial(int number) {
         return "B" + (1000 + number);
     }
+
+    /** Q37: a port insert goes to the refurbish slot when it is a worn engine (has flown) and the slot is empty. */
+    public static boolean steerToRefurbish(boolean engineWithStats, int flightCount, boolean refurbishSlotEmpty) {
+        return engineWithStats && flightCount > 0 && refurbishSlotEmpty;
+    }
 }

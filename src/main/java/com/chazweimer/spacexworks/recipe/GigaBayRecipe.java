@@ -7,6 +7,8 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
+import java.util.Optional;
+import com.chazweimer.spacexworks.merlin.MerlinRolls;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -55,13 +57,56 @@ public final class GigaBayRecipe implements Recipe<RecipeInput> {
         }
     }
 
+    /**
+     * Optional refurbish input (Q37): one worn engine of {@code engine_type} in the bay's refurbish slot. The
+     * output is that engine, keeping its efficiency, flight count and history (all item data), with the locked
+     * refurbish re-roll applied exactly as the crafting refurbish does it ({@link MerlinRolls#rollRefurbEfficiency}:
+     * a fresh roll floored at old efficiency + 5). No amounts live here; energy and time stay in the JSON.
+     */
+    public record Refurbish(MerlinType engineType) {
+        public static final Codec<Refurbish> CODEC = RecordCodecBuilder.create(i -> i.group(
+                MerlinType.CODEC.fieldOf("engine_type").forGetter(Refurbish::engineType)
+        ).apply(i, Refurbish::new));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Refurbish> STREAM = StreamCodec.composite(
+                ByteBufCodecs.STRING_UTF8.map(id -> MerlinType.parse(id).getOrThrow(), MerlinType::id), Refurbish::engineType, Refurbish::new);
+
+        public boolean accepts(ItemStack stack) {
+            return isRefurbishable(stack) && MerlinData.typeOf(stack) == engineType;
+        }
+    }
+
+    /** Bay input that also exposes the refurbish slot. */
+    public interface BayInput extends RecipeInput {
+        ItemStack refurbishEngine();
+    }
+
+    /** A worn engine: a Merlin with engine stats. */
+    public static boolean isRefurbishable(ItemStack stack) {
+        return MerlinData.isEngine(stack) && MerlinData.hasEngineStats(stack);
+    }
+
+    /** The refurbished engine: a copy of the worn one (efficiency, flight count, history kept), re-rolled. */
+    public static ItemStack refurbished(ItemStack worn, MerlinRolls.Roll roll) {
+        ItemStack out = worn.copyWithCount(1);
+        int efficiency = MerlinRolls.rollRefurbEfficiency(MerlinData.efficiency(worn), roll);
+        MerlinData.writeEngine(out, efficiency, MerlinData.flightCount(worn), MerlinData.typeOf(worn));
+        return out;
+    }
+
     private final List<CountedIngredient> ingredients;
     private final Merlins merlins;
     private final int energy;
     private final int time;
     private final ItemStack result;
+    private final Optional<Refurbish> refurbish;
 
     public GigaBayRecipe(List<CountedIngredient> ingredients, Merlins merlins, int energy, int time, ItemStack result) {
+        this(ingredients, merlins, energy, time, result, Optional.empty());
+    }
+
+    public GigaBayRecipe(List<CountedIngredient> ingredients, Merlins merlins, int energy, int time, ItemStack result,
+            Optional<Refurbish> refurbish) {
+        this.refurbish = refurbish;
         this.ingredients = List.copyOf(ingredients);
         this.merlins = merlins;
         this.energy = energy;
@@ -74,6 +119,7 @@ public final class GigaBayRecipe implements Recipe<RecipeInput> {
     public int energy() { return energy; }
     public int time() { return time; }
     public ItemStack result() { return result; }
+    public Optional<Refurbish> refurbish() { return refurbish; }
 
     /** True when the stack is a test-passed (flight-ready) Merlin of the given type. */
     public static boolean isTestPassed(ItemStack stack, MerlinType type) {
@@ -82,6 +128,9 @@ public final class GigaBayRecipe implements Recipe<RecipeInput> {
 
     @Override
     public boolean matches(RecipeInput input, Level level) {
+        if (refurbish.isPresent()) {
+            if (!(input instanceof BayInput bay) || !refurbish.get().accepts(bay.refurbishEngine())) return false;
+        }
         for (MerlinType type : MerlinType.values()) {
             int need = merlins.required(type);
             if (need == 0) continue;
@@ -146,7 +195,8 @@ public final class GigaBayRecipe implements Recipe<RecipeInput> {
                 Merlins.CODEC.optionalFieldOf("merlins", Merlins.NONE).forGetter(GigaBayRecipe::merlins),
                 ExtraCodecs.NON_NEGATIVE_INT.fieldOf("energy").forGetter(GigaBayRecipe::energy),
                 ExtraCodecs.POSITIVE_INT.fieldOf("time").forGetter(GigaBayRecipe::time),
-                ItemStack.STRICT_CODEC.fieldOf("result").forGetter(GigaBayRecipe::result)
+                ItemStack.STRICT_CODEC.fieldOf("result").forGetter(GigaBayRecipe::result),
+                Refurbish.CODEC.optionalFieldOf("refurbish").forGetter(GigaBayRecipe::refurbish)
         ).apply(i, GigaBayRecipe::new));
 
         private static final StreamCodec<RegistryFriendlyByteBuf, GigaBayRecipe> STREAM = StreamCodec.composite(
@@ -155,6 +205,7 @@ public final class GigaBayRecipe implements Recipe<RecipeInput> {
                 ByteBufCodecs.VAR_INT, GigaBayRecipe::energy,
                 ByteBufCodecs.VAR_INT, GigaBayRecipe::time,
                 ItemStack.STREAM_CODEC, GigaBayRecipe::result,
+                ByteBufCodecs.optional(Refurbish.STREAM), GigaBayRecipe::refurbish,
                 GigaBayRecipe::new);
 
         @Override
