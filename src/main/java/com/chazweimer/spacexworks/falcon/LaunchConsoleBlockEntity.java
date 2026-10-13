@@ -70,7 +70,7 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
     private final MountedEngine[] engines = newEngines();
     public static final int SLOT_PATCH = 0;
     public static final int SLOT_TEA_TEB = 1;
-    /** Console item slots: mission patch (any single item until a patch item exists) and the TEA-TEB cartridge. */
+    /** Console item slots: mission patch (mission_patch only) and the TEA-TEB cartridge. */
     private final net.minecraft.world.SimpleContainer slots = new net.minecraft.world.SimpleContainer(2) {
         @Override
         public int getMaxStackSize() {
@@ -79,6 +79,9 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
 
         @Override
         public boolean canPlaceItem(int slot, ItemStack stack) {
+            if (slot == SLOT_PATCH) {
+                return stack.is(com.chazweimer.spacexworks.registry.ModMerlin.MISSION_PATCH.get());
+            }
             return slot != SLOT_TEA_TEB || stack.is(com.chazweimer.spacexworks.registry.ModMerlin.TEA_TEB.get());
         }
 

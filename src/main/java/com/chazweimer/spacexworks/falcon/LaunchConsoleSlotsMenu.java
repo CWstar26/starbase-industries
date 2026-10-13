@@ -17,8 +17,12 @@ public final class LaunchConsoleSlotsMenu extends AbstractContainerMenu {
     public LaunchConsoleSlotsMenu(int id, Inventory inventory, LaunchConsoleBlockEntity console) {
         super(ModFalcon.CONSOLE_SLOTS_MENU.get(), id);
         this.console = console;
-        // No mission patch item is registered yet, so the patch slot takes any single item.
         addSlot(new Slot(console.slots(), LaunchConsoleBlockEntity.SLOT_PATCH, 44, 35) {
+            @Override
+            public boolean mayPlace(ItemStack stack) {
+                return stack.is(ModMerlin.MISSION_PATCH.get());
+            }
+
             @Override
             public int getMaxStackSize() {
                 return 1;
@@ -73,7 +77,11 @@ public final class LaunchConsoleSlotsMenu extends AbstractContainerMenu {
             if (!moveItemStackTo(stack, 1, 2, false)) {
                 return ItemStack.EMPTY;
             }
-        } else if (!moveItemStackTo(stack, 0, 1, false)) {
+        } else if (stack.is(ModMerlin.MISSION_PATCH.get())) {
+            if (!moveItemStackTo(stack, 0, 1, false)) {
+                return ItemStack.EMPTY;
+            }
+        } else {
             return ItemStack.EMPTY;
         }
         if (stack.isEmpty()) {

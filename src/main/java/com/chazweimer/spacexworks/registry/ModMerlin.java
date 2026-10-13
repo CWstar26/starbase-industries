@@ -49,6 +49,8 @@ public final class ModMerlin {
     public static final DeferredHolder<Item, Item> NOZZLE_EXTENSION = item("nozzle_extension");
     public static final DeferredHolder<Item, Item> TEA_TEB_CHARGE = item("tea_teb_charge");
     public static final DeferredHolder<Item, Item> TEA_TEB = item("tea_teb");
+    public static final DeferredHolder<Item, Item> MISSION_PATCH = ITEMS.register("mission_patch",
+            () -> new Item(new Item.Properties().stacksTo(1)));
     public static final DeferredHolder<Item, UntestedMerlinItem> UNTESTED = ITEMS.register("untested_merlin",
             () -> new UntestedMerlinItem(new Item.Properties().stacksTo(1)));
     public static final DeferredHolder<Item, MerlinEngineBlockItem> ENGINE = ITEMS.register("merlin_engine",
@@ -91,6 +93,7 @@ public final class ModMerlin {
         output.accept(NOZZLE_EXTENSION.get());
         output.accept(TEA_TEB_CHARGE.get());
         output.accept(TEA_TEB.get());
+        output.accept(MISSION_PATCH.get());
         output.accept(typed(UNTESTED.get(), MerlinType.SEA_LEVEL));
         output.accept(typed(UNTESTED.get(), MerlinType.MVAC));
         output.accept(engine(MerlinType.SEA_LEVEL));
