@@ -95,5 +95,6 @@
   "message.spacexworks.giga_bay.missing": "waiting for inputs.",
   "message.spacexworks.giga_bay.output_full": "Output full: extract the vehicle through an item port.",
   "tooltip.spacexworks.falcon_serial": "Serial: %s",
-  "tooltip.spacexworks.falcon_engines": "Engines aboard: %s"
+  "tooltip.spacexworks.falcon_engines": "Engines aboard: %s",
+  "block.spacexworks.giga_bay_fluid_port": "Giga Bay Fluid Port"
 }
