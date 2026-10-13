@@ -171,9 +171,43 @@ public final class FalconAscentEntity extends Entity {
         entityData.set(SOOT, Math.max(0, Math.min(BoosterHistory.SOOT_STAGES, stage)));
     }
 
+    /** Grid fins aboard (locked: 4 when the vehicle has them, else 0), synced so the renderer draws them only then. */
+    public static final int GRID_FIN_COUNT = 4;
+    /** Fin hinge angle, degrees: 0 folded, 90 open (outward). Stays 0 until Q38 (animation) is answered. */
+    public static final float FIN_FOLDED = 0.0F;
+    public static final float FIN_OPEN = 90.0F;
+
+    private static final net.minecraft.network.syncher.EntityDataAccessor<Integer> GRID_FINS =
+            SynchedEntityData.defineId(FalconAscentEntity.class, net.minecraft.network.syncher.EntityDataSerializers.INT);
+    private static final net.minecraft.network.syncher.EntityDataAccessor<Float> FIN_ANGLE =
+            SynchedEntityData.defineId(FalconAscentEntity.class, net.minecraft.network.syncher.EntityDataSerializers.FLOAT);
+
+    public int gridFins() {
+        return entityData.get(GRID_FINS);
+    }
+
+    public boolean hasGridFins() {
+        return gridFins() > 0;
+    }
+
+    /** From the vehicle's fin slot: present -> GRID_FIN_COUNT, absent -> 0. */
+    public void setGridFins(boolean present) {
+        entityData.set(GRID_FINS, present ? GRID_FIN_COUNT : 0);
+    }
+
+    public float finAngle() {
+        return entityData.get(FIN_ANGLE);
+    }
+
+    public void setFinAngle(float degrees) {
+        entityData.set(FIN_ANGLE, Math.max(FIN_FOLDED, Math.min(FIN_OPEN, degrees)));
+    }
+
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         builder.define(SOOT, 0);
+        builder.define(GRID_FINS, 0);
+        builder.define(FIN_ANGLE, FIN_FOLDED);
     }
 
     @Override
@@ -188,6 +222,8 @@ public final class FalconAscentEntity extends Entity {
         descending = tag.getBoolean("Descending");
         landY = tag.getInt("LandY");
         setSootStage(tag.getInt("Soot"));
+        entityData.set(GRID_FINS, Math.max(0, Math.min(GRID_FIN_COUNT, tag.getInt("GridFins"))));
+        setFinAngle(tag.getFloat("FinAngle"));
     }
 
     @Override
@@ -202,6 +238,8 @@ public final class FalconAscentEntity extends Entity {
         tag.putBoolean("Descending", descending);
         tag.putInt("LandY", landY);
         tag.putInt("Soot", sootStage());
+        tag.putInt("GridFins", gridFins());
+        tag.putFloat("FinAngle", finAngle());
     }
 
     @Override

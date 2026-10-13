@@ -21,6 +21,9 @@ public final class FalconAscentRenderer extends EntityRenderer<FalconAscentEntit
         pose.translate(-0.5D, 0.0D, -0.5D);
         Minecraft.getInstance().getBlockRenderer().renderSingleBlock(
                 ModFalcon.VEHICLE_BLOCK.get().defaultBlockState(), pose, buffer, light, OverlayTexture.NO_OVERLAY);
+        if (entity.hasGridFins()) {
+            GridFinRenderer.render(pose, buffer, light, entity.gridFins(), entity.finAngle());
+        }
         pose.popPose();
         super.render(entity, yaw, partialTick, pose, buffer, light);
     }

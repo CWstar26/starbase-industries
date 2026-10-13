@@ -371,6 +371,7 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
         BlockPos target = spot != null ? spot : (padPos == null ? worldPosition : padPos).above();
         FalconAscentEntity booster = FalconAscentEntity.descent(server, worldPosition, target);
         booster.setSootStage(BoosterHistory.sootStage(boosterFlights));
+        booster.setGridFins(fins);
         server.addFreshEntity(booster);
         flightEntity = booster.getUUID();
         ascentId = booster.getId();
@@ -629,6 +630,7 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
         FalconAscentEntity ascent = new FalconAscentEntity(
                 server, worldPosition, vehiclePos.getX() + 0.5D, vehiclePos.getY(), vehiclePos.getZ() + 0.5D);
         ascent.setSootStage(BoosterHistory.sootStage(boosterFlights));
+        ascent.setGridFins(fins);
         server.addFreshEntity(ascent);
         ascentId = ascent.getId();
         flightEntity = ascent.getUUID();

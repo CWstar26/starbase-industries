@@ -66,6 +66,12 @@ public final class SpaceXWorksClient {
                         .sootStage(com.chazweimer.spacexworks.falcon.BoosterHistory.flights(stack))));
     }
 
+    /** Grid fin model is not tied to a block state, so it is baked as a standalone model. */
+    @SubscribeEvent
+    public static void registerAdditionalModels(net.neoforged.neoforge.client.event.ModelEvent.RegisterAdditional event) {
+        event.register(GridFinRenderer.MODEL);
+    }
+
     @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModFalcon.ASCENT.get(), FalconAscentRenderer::new);
