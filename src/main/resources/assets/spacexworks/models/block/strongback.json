@@ -1,1 +1,1 @@
-{"parent":"minecraft:block/cube_all","textures":{"all":"spacexworks:block/strongback"}}
+{"parent": "minecraft:block/cube_all", "textures": {"all": "spacexworks:block/strongback"}, "render_type": "minecraft:cutout"}
