@@ -46,7 +46,7 @@ public final class DevTestCommands {
                 .then(Commands.literal("recipes").executes(ctx -> {
                     int n = ctx.getSource().getServer().getRecipeManager()
                             .getAllRecipesFor(com.chazweimer.spacexworks.registry.ModGigaBay.GIGA_BAY_TYPE.get()).size();
-                    ctx.getSource().sendSuccess(() -> Component.literal("spacexworks:giga_bay recipes loaded: " + n), false);
+                    ctx.getSource().sendSuccess(() -> Component.literal("TEST SHORTCUT: spacexworks:giga_bay recipes loaded: " + n), false);
                     return n;
                 }))
                 .then(Commands.literal("probe").then(Commands.argument("pos", BlockPosArgument.blockPos())
@@ -156,7 +156,7 @@ public final class DevTestCommands {
 
     /** TEST SHORTCUT: read-only report of the FE capability at a block for every side and null. */
     private static int probe(CommandSourceStack source, BlockPos pos) {
-        StringBuilder out = new StringBuilder("FE probe " + pos.toShortString() + ":");
+        StringBuilder out = new StringBuilder("TEST SHORTCUT: FE probe " + pos.toShortString() + ":");
         java.util.List<net.minecraft.core.Direction> sides = new java.util.ArrayList<>(java.util.Arrays.asList(net.minecraft.core.Direction.values()));
         sides.add(null);
         for (net.minecraft.core.Direction side : sides) {
@@ -201,20 +201,20 @@ public final class DevTestCommands {
         tag.putString(GigaBayControllerBlockEntity.SERIAL, serial);
         vehicle.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
         player.getInventory().placeItemBackInInventory(vehicle);
-        source.sendSuccess(() -> Component.literal("[test shortcut] Gave Falcon 9 " + serial), true);
+        source.sendSuccess(() -> Component.literal("TEST SHORTCUT: Gave Falcon 9 " + serial), true);
         return 1;
     }
 
     private static int merlins(CommandSourceStack source) throws CommandSyntaxException {
         ServerPlayer player = source.getPlayerOrException();
         rolledSet(source.getLevel()).forEach(s -> player.getInventory().placeItemBackInInventory(s));
-        source.sendSuccess(() -> Component.literal("[test shortcut] Gave 9 sea-level + 1 MVac test-passed Merlins"), true);
+        source.sendSuccess(() -> Component.literal("TEST SHORTCUT: Gave 9 sea-level + 1 MVac test-passed Merlins"), true);
         return 1;
     }
 
     private static int stock(CommandSourceStack source, BlockPos pos, boolean fill) {
         if (!(source.getLevel().getBlockEntity(pos) instanceof GigaBayControllerBlockEntity bay)) {
-            source.sendFailure(Component.literal("No Giga Bay controller at " + pos.toShortString()));
+            source.sendFailure(Component.literal("TEST SHORTCUT: no Giga Bay controller at " + pos.toShortString()));
             return 0;
         }
         List<ItemStack> stock = rolledSet(source.getLevel());
@@ -224,7 +224,7 @@ public final class DevTestCommands {
         stock.add(new ItemStack(ModFalcon.RP1_TANK.get()));
         stock.add(new ItemStack(ModFalcon.FAIRING.get()));
         int left = bay.devStock(stock, fill);
-        source.sendSuccess(() -> Component.literal("[test shortcut] Stocked Giga Bay inputs"
+        source.sendSuccess(() -> Component.literal("TEST SHORTCUT: Stocked Giga Bay inputs"
                 + (fill ? " and filled energy" : "") + (left > 0 ? " (" + left + " stacks did not fit)" : "")), true);
         return 1;
     }
@@ -241,7 +241,7 @@ public final class DevTestCommands {
         feedRate = rate;
         feedTicks = 0;
         feedTotal = 0;
-        source.sendSuccess(() -> Component.literal("[test shortcut] Feeding " + rate + " RF/t into " + pos.toShortString()), true);
+        source.sendSuccess(() -> Component.literal("TEST SHORTCUT: Feeding " + rate + " RF/t into " + pos.toShortString()), true);
         return 1;
     }
 
