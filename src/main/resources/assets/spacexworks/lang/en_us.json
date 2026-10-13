@@ -88,5 +88,9 @@
   "block.spacexworks.giga_bay_glass": "Giga Bay Glass",
   "block.spacexworks.giga_bay_controller": "Giga Bay Controller",
   "block.spacexworks.giga_bay_energy_port": "Giga Bay Energy Port",
-  "block.spacexworks.giga_bay_item_port": "Giga Bay Item Port"
+  "block.spacexworks.giga_bay_item_port": "Giga Bay Item Port",
+  "message.spacexworks.giga_bay.not_formed": "Giga Bay: not formed. Needs a 9x9x18 shell: frame edges, casing floor/roof, casing or glass walls, hollow inside, plus at least one energy port and one item port on the walls.",
+  "message.spacexworks.giga_bay.formed": "Giga Bay: formed. Progress %s%%, energy %s / %s RF, %s",
+  "message.spacexworks.giga_bay.ready": "inputs match a recipe.",
+  "message.spacexworks.giga_bay.missing": "waiting for inputs."
 }

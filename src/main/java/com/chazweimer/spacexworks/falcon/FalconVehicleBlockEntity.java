@@ -49,6 +49,36 @@ public final class FalconVehicleBlockEntity extends BlockEntity implements Conta
     @Nullable
     private BlockPos strongbackPos;
 
+    /** Falcon 9 serial number (lock 6), carried from the Giga Bay output item. Empty if none. */
+    private String serial = "";
+
+    public String serial() {
+        return serial;
+    }
+
+    @Override
+    protected void applyImplicitComponents(BlockEntity.DataComponentInput input) {
+        super.applyImplicitComponents(input);
+        net.minecraft.world.item.component.ItemContainerContents engines =
+                input.get(net.minecraft.core.component.DataComponents.CONTAINER);
+        if (engines != null) {
+            NonNullList<ItemStack> stored = NonNullList.withSize(SLOT_MVAC + 1, ItemStack.EMPTY);
+            engines.copyInto(stored);
+            for (int i = 0; i <= SLOT_MVAC; i++) {
+                if (!stored.get(i).isEmpty() && canPlaceItem(i, stored.get(i))) {
+                    items.set(i, stored.get(i));
+                }
+            }
+        }
+        net.minecraft.world.item.component.CustomData data = input.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+        if (data != null) {
+            CompoundTag tag = data.copyTag();
+            if (tag.contains("Serial")) {
+                serial = tag.getString("Serial");
+            }
+        }
+    }
+
     public FalconVehicleBlockEntity(BlockPos pos, BlockState state) {
         super(ModFalcon.VEHICLE_BE.get(), pos, state);
     }
@@ -370,6 +400,9 @@ public final class FalconVehicleBlockEntity extends BlockEntity implements Conta
             tag.putString("Rp1Tier", rp1Tier.name());
         }
         tag.putBoolean("Mated", mated);
+        if (!serial.isEmpty()) {
+            tag.putString("Serial", serial);
+        }
         if (strongbackPos != null) {
             tag.putLong("Strongback", strongbackPos.asLong());
         }
@@ -384,6 +417,7 @@ public final class FalconVehicleBlockEntity extends BlockEntity implements Conta
         loxTier = tier(tag, "LoxTier");
         rp1Tier = tier(tag, "Rp1Tier");
         mated = tag.getBoolean("Mated");
+        serial = tag.getString("Serial");
         strongbackPos = tag.contains("Strongback") ? BlockPos.of(tag.getLong("Strongback")) : null;
     }
 

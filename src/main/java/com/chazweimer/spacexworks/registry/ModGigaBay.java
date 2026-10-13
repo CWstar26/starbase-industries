@@ -2,7 +2,14 @@ package com.chazweimer.spacexworks.registry;
 
 import com.chazweimer.spacexworks.SpaceXWorks;
 import com.chazweimer.spacexworks.recipe.GigaBayRecipe;
+import com.chazweimer.spacexworks.gigabay.GigaBayControllerBlock;
+import com.chazweimer.spacexworks.gigabay.GigaBayControllerBlockEntity;
+import com.chazweimer.spacexworks.gigabay.GigaBayPortBlock;
+import com.chazweimer.spacexworks.gigabay.GigaBayPortBlockEntity;
 import java.util.List;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.Registries;
@@ -33,14 +40,23 @@ public final class ModGigaBay {
     public static final DeferredHolder<Block, Block> GLASS = BLOCKS.register("giga_bay_glass", () -> new TransparentBlock(
             solid().noOcclusion().sound(SoundType.GLASS).isViewBlocking((s, l, p) -> false).isSuffocating((s, l, p) -> false)
                     .isRedstoneConductor((s, l, p) -> false)));
-    public static final DeferredHolder<Block, Block> CONTROLLER = BLOCKS.register("giga_bay_controller", () -> new Block(solid()));
-    public static final DeferredHolder<Block, Block> ENERGY_PORT = BLOCKS.register("giga_bay_energy_port", () -> new Block(solid()));
-    public static final DeferredHolder<Block, Block> ITEM_PORT = BLOCKS.register("giga_bay_item_port", () -> new Block(solid()));
+    public static final DeferredHolder<Block, Block> CONTROLLER = BLOCKS.register("giga_bay_controller", () -> new GigaBayControllerBlock(solid()));
+    public static final DeferredHolder<Block, Block> ENERGY_PORT = BLOCKS.register("giga_bay_energy_port", () -> new GigaBayPortBlock(solid(), true));
+    public static final DeferredHolder<Block, Block> ITEM_PORT = BLOCKS.register("giga_bay_item_port", () -> new GigaBayPortBlock(solid(), false));
 
     public static final List<DeferredHolder<Item, BlockItem>> BLOCK_ITEMS = List.of(
             blockItem("giga_bay_casing", CASING), blockItem("giga_bay_frame", FRAME), blockItem("giga_bay_glass", GLASS),
             blockItem("giga_bay_controller", CONTROLLER), blockItem("giga_bay_energy_port", ENERGY_PORT),
             blockItem("giga_bay_item_port", ITEM_PORT));
+
+    public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
+            DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, SpaceXWorks.MOD_ID);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<GigaBayControllerBlockEntity>> CONTROLLER_BE =
+            BLOCK_ENTITIES.register("giga_bay_controller", () -> BlockEntityType.Builder.of(
+                    GigaBayControllerBlockEntity::new, CONTROLLER.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<GigaBayPortBlockEntity>> PORT_BE =
+            BLOCK_ENTITIES.register("giga_bay_port", () -> BlockEntityType.Builder.of(
+                    GigaBayPortBlockEntity::new, ENERGY_PORT.get(), ITEM_PORT.get()).build(null));
 
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> ENGINE_FLAME =
             PARTICLES.register("engine_flame", () -> new SimpleParticleType(false));
@@ -66,8 +82,15 @@ public final class ModGigaBay {
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         PARTICLES.register(modBus);
+        BLOCK_ENTITIES.register(modBus);
+        modBus.addListener(ModGigaBay::registerCapabilities);
         RECIPE_TYPES.register(modBus);
         RECIPE_SERIALIZERS.register(modBus);
+    }
+
+    private static void registerCapabilities(RegisterCapabilitiesEvent event) {
+        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, PORT_BE.get(), GigaBayPortBlockEntity::energy);
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, PORT_BE.get(), GigaBayPortBlockEntity::items);
     }
 
     public static void addCreative(CreativeModeTab.Output output) {

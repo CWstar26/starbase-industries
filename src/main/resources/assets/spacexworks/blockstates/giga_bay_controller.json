@@ -1,1 +1,1 @@
-{"variants":{"":{"model":"spacexworks:block/giga_bay_controller"}}}
+{"variants":{"formed=false":{"model":"spacexworks:block/giga_bay_controller"},"formed=true":{"model":"spacexworks:block/giga_bay_controller"}}}
