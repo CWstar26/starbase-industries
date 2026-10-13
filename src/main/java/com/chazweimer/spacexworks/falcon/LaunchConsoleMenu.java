@@ -45,6 +45,15 @@ public final class LaunchConsoleMenu extends AbstractContainerMenu {
         throw new IllegalStateException("Launch console is not loaded");
     }
 
+    /** 0 no flight, 1 visible ascent, 2 off-screen, 3 landing burn. */
+    public int flightPhase() {
+        return data[24];
+    }
+
+    public int flightSeconds() {
+        return data[25];
+    }
+
     public int flags() {
         return data[0];
     }

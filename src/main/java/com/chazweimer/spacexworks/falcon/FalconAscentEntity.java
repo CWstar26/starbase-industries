@@ -18,6 +18,9 @@ public final class FalconAscentEntity extends Entity {
     private int age;
     private double posY;
     private double speed = ASCENT_START_SPEED;
+    /** True for the visible landing burn at FlightTimeline.LANDING_BURN_VISIBLE (same entity and renderer, flying down). */
+    private boolean descending;
+    private int landY;
 
     /** Approved overnight vote: climb start speed, blocks/tick. */
     public static final double ASCENT_START_SPEED = 0.1D;
@@ -56,10 +59,60 @@ public final class FalconAscentEntity extends Entity {
         setPos(x, y, z);
     }
 
+    /** The returning booster, placed LANDING_BURN_HEIGHT above its landing spot. */
+    public static FalconAscentEntity descent(Level level, BlockPos console, BlockPos spot) {
+        FalconAscentEntity e = new FalconAscentEntity(level, console, spot.getX() + 0.5D,
+                spot.getY() + FlightTimeline.LANDING_BURN_HEIGHT, spot.getZ() + 0.5D);
+        e.descending = true;
+        e.landY = spot.getY();
+        e.startY = spot.getY();
+        e.posY = spot.getY() + FlightTimeline.LANDING_BURN_HEIGHT;
+        e.speed = FlightTimeline.landingStartSpeed();
+        return e;
+    }
+
+    public boolean descending() {
+        return descending;
+    }
+
+    private void tickDescent(ServerLevel server, LaunchConsoleBlockEntity console) {
+        age++;
+        double height = FlightTimeline.landingHeight(age);
+        speed = Math.max(0.0D, FlightTimeline.landingStartSpeed() - FlightTimeline.landingDecel() * age);
+        posY = landY + height;
+        setPos(anchorX, posY, anchorZ);
+        // Landing burn: flame from the bells pointing down, plus ground smoke in the last 2 seconds.
+        server.sendParticles(ModGigaBay.ENGINE_FLAME.get(), anchorX, posY - 0.3D, anchorZ,
+                PAD_FLAME_PER_TICK, 0.4D, 0.6D, 0.4D, 0.08D);
+        server.sendParticles(ModGigaBay.LAUNCH_SMOKE.get(), anchorX, posY - 1.0D, anchorZ,
+                CLIMB_SMOKE_PER_TICK, 0.5D, 0.5D, 0.5D, 0.02D);
+        if (height < 8.0D) {
+            server.sendParticles(ModGigaBay.LAUNCH_SMOKE.get(), anchorX, landY + 0.3D, anchorZ,
+                    PAD_SMOKE_PER_TICK, 3.0D, 0.2D, 3.0D, 0.05D);
+        }
+        if (age % 10 == 0) {
+            console.noteTelemetry((int) Math.floor(height), telemetrySpeed(speed));
+        }
+        if (age >= FlightTimeline.LANDING_BURN_TICKS) {
+            com.chazweimer.spacexworks.SpaceXWorks.LOGGER.info("Falcon booster touchdown after {} ticks of landing burn", age);
+            console.completeLanding();
+            discard();
+        }
+    }
+
     @Override
     public void tick() {
         super.tick();
         if (level().isClientSide()) {
+            return;
+        }
+        if (descending) {
+            if (level() instanceof ServerLevel server
+                    && server.getBlockEntity(consolePos) instanceof LaunchConsoleBlockEntity console) {
+                tickDescent(server, console);
+            } else {
+                discard();
+            }
             return;
         }
         age++;
@@ -92,7 +145,7 @@ public final class FalconAscentEntity extends Entity {
         }
         if (climbed >= VISUAL_RANGE_BLOCKS || age > ASCENT_MAX_TICKS) {
             com.chazweimer.spacexworks.SpaceXWorks.LOGGER.info("Falcon ascent handoff after {} ticks, {} blocks above pad", age, String.format("%.2f", climbed));
-            console.finishFlight();
+            console.ascentHandoff();
             discard();
         }
     }
@@ -110,6 +163,8 @@ public final class FalconAscentEntity extends Entity {
         age = tag.getInt("Age");
         posY = tag.contains("PosY") ? tag.getDouble("PosY") : startY;
         speed = tag.contains("Speed") ? tag.getDouble("Speed") : ASCENT_START_SPEED;
+        descending = tag.getBoolean("Descending");
+        landY = tag.getInt("LandY");
     }
 
     @Override
@@ -121,6 +176,8 @@ public final class FalconAscentEntity extends Entity {
         tag.putInt("Age", age);
         tag.putDouble("PosY", posY);
         tag.putDouble("Speed", speed);
+        tag.putBoolean("Descending", descending);
+        tag.putInt("LandY", landY);
     }
 
     @Override

@@ -98,5 +98,11 @@
   "tooltip.spacexworks.falcon_serial": "Serial: %s",
   "tooltip.spacexworks.falcon_engines": "Engines aboard: %s",
   "block.spacexworks.giga_bay_fluid_port": "Giga Bay Fluid Port",
-  "item.spacexworks.mission_patch": "Mission Patch"
+  "item.spacexworks.mission_patch": "Mission Patch",
+  "message.spacexworks.milestone.max_q": "Max-Q. Peak aerodynamic pressure.",
+  "message.spacexworks.milestone.meco": "MECO. Main engine cutoff.",
+  "message.spacexworks.milestone.stage_sep": "Stage separation confirmed.",
+  "message.spacexworks.milestone.boostback": "Boostback burn started. Booster heading home.",
+  "message.spacexworks.milestone.entry_burn": "Entry burn.",
+  "message.spacexworks.milestone.landing_burn": "Landing burn. Booster in sight above the pad."
 }

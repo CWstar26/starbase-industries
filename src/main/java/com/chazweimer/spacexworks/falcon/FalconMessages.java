@@ -17,6 +17,23 @@ public final class FalconMessages {
 
     private FalconMessages() {}
 
+    /** Chat range for milestone and landing reports, blocks from the console. */
+    public static final double CHAT_RANGE = 128.0D;
+
+    public static void chat(ServerLevel level, BlockPos pos, Component message) {
+        double range = CHAT_RANGE * CHAT_RANGE;
+        for (ServerPlayer player : level.players()) {
+            if (player.distanceToSqr(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D) <= range) {
+                player.sendSystemMessage(message);
+            }
+        }
+    }
+
+    public static void milestone(ServerLevel level, BlockPos pos, FlightTimeline.Milestone m) {
+        chat(level, pos, Component.literal("[" + FlightTimeline.clock(m.seconds) + "] ")
+                .append(Component.translatable(m.messageKey())));
+    }
+
     public static void actionBar(ServerLevel level, BlockPos pos, String key) {
         Component message = Component.translatable(key);
         double range = 64.0D * 64.0D;

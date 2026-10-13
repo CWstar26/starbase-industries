@@ -55,7 +55,9 @@ public final class LaunchConsoleScreen extends AbstractContainerScreen<LaunchCon
         y = line(graphics, "Propellant: " + yes(flags, 4), y);
         int seconds = menu.countdownTicks() == 0 ? 0 : (menu.countdownTicks() + 19) / 20;
         y = line(graphics, "Countdown: " + seconds, y);
-        y = line(graphics, "Liftoff: " + yes(flags, 16), y);
+        y = line(graphics, (flags & 16) != 0
+                ? "Flight: " + com.chazweimer.spacexworks.falcon.FlightTimeline.clock(menu.flightSeconds()) + " " + phaseName(menu.flightPhase(), menu.flightSeconds())
+                : "Liftoff: no", y);
         y = line(graphics, "LOX " + menu.loxAmount() + " mB " + tier(menu.loxTier()), y);
         y = line(graphics, "RP-1 " + menu.rp1Amount() + " mB " + tier(menu.rp1Tier()), y);
         y = line(graphics, "Altitude: " + menu.altitude(), y);
@@ -100,6 +102,21 @@ public final class LaunchConsoleScreen extends AbstractContainerScreen<LaunchCon
         if (minecraft != null && minecraft.gameMode != null) {
             minecraft.gameMode.handleInventoryButtonClick(menu.containerId, id);
         }
+    }
+
+    private static String phaseName(int phase, int seconds) {
+        return switch (phase) {
+            case 1 -> "climb";
+            case 2 -> phaseDetail(seconds);
+            case 3 -> "landing burn";
+            default -> "ended";
+        };
+    }
+
+    private static String phaseDetail(int seconds) {
+        int n = com.chazweimer.spacexworks.falcon.FlightTimeline.reachedCount((long) seconds * 20L);
+        String[] names = {"climb", "Max-Q", "MECO", "stage sep", "boostback", "coast/entry", "landing"};
+        return n == 0 ? "off-screen" : names[Math.min(n, names.length - 1)];
     }
 
     private static String yes(int flags, int bit) {

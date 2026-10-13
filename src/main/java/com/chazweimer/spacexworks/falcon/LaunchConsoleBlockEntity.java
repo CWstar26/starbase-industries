@@ -35,7 +35,10 @@ import org.jetbrains.annotations.Nullable;
 
 public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuProvider {
     public static final int COUNTDOWN_TICKS = 200;
-    public static final int DATA_COUNT = 24;
+    public static final int DATA_COUNT = 26;
+    public static final int PHASE_ASCENT = 0;
+    public static final int PHASE_OFFSCREEN = 1;
+    public static final int PHASE_LANDING = 2;
 
     private boolean toggle;
     private boolean wasPowered;
@@ -48,6 +51,18 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
     private boolean flightOpen;
     private int grace;
     private int ascentId = -1;
+    /** Persistent id of the visible ascent or landing entity (runtime ids change on reload). */
+    @Nullable
+    private java.util.UUID flightEntity;
+    private int phase;
+    /** Flight clock in ticks since liftoff (scaled by timeScale off-screen). */
+    private long flightTicks;
+    /** Game time when the clock last advanced; the gap is caught up after the chunk was unloaded. */
+    private long lastGameTime;
+    /** Milestones already announced (FlightTimeline.Milestone ordinal count). */
+    private int milestones;
+    /** TEST SHORTCUT: off-screen clock multiplier, set only by /spacexworks_test timeline (op level 2). */
+    private int timeScale = 1;
     private int altitude;
     private int velocity;
     private int savedLox;
@@ -202,12 +217,66 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
         setChanged();
     }
 
-    public void finishFlight() {
-        if (!flightOpen || !(level instanceof ServerLevel server)) {
+    /** Visible climb reached 64 blocks: the flight continues off-screen on the console's clock. */
+    public void ascentHandoff() {
+        if (!flightOpen || phase != PHASE_ASCENT) {
             return;
         }
-        flightOpen = false;
-        velocity = 0;
+        phase = PHASE_OFFSCREEN;
+        flightEntity = null;
+        setChanged();
+    }
+
+    public void setTimeScale(int scale) {
+        timeScale = FlightTimeline.clampScale(scale);
+        setChanged();
+    }
+
+    public int timeScale() {
+        return timeScale;
+    }
+
+    public long flightTicks() {
+        return flightTicks;
+    }
+
+    public int phase() {
+        return phase;
+    }
+
+    public boolean flightOpen() {
+        return flightOpen;
+    }
+
+    private void tickFlightClock(ServerLevel server) {
+        long now = server.getGameTime();
+        long gap = lastGameTime <= 0 ? 1 : now - lastGameTime;
+        lastGameTime = now;
+        if (phase == PHASE_ASCENT) {
+            // The visible climb is entity-driven and always real time.
+            flightTicks = FlightTimeline.advance(flightTicks, gap, 1);
+            return;
+        }
+        flightTicks = FlightTimeline.advance(flightTicks, gap, phase == PHASE_OFFSCREEN ? timeScale : 1);
+        if (phase != PHASE_OFFSCREEN) {
+            return;
+        }
+        FlightTimeline.Milestone[] all = FlightTimeline.Milestone.values();
+        int reached = FlightTimeline.reachedCount(flightTicks);
+        while (flightOpen && phase == PHASE_OFFSCREEN && milestones < reached) {
+            FlightTimeline.Milestone m = all[milestones++];
+            FalconMessages.milestone(server, worldPosition, m);
+            if (m == FlightTimeline.Milestone.MECO) {
+                rollAscent(server);
+            } else if (m == FlightTimeline.Milestone.LANDING_BURN) {
+                startLandingBurn(server);
+            }
+        }
+        setChanged();
+    }
+
+    /** MECO: the existing orbit simulation decides the ascent. A failed ascent ends the flight here. */
+    private void rollAscent(ServerLevel server) {
         int[] efficiency = new int[10];
         boolean[] present = new boolean[10];
         for (int i = 0; i < 10; i++) {
@@ -223,10 +292,43 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
             engines[i].code = codeFor(present[i], sim.degraded()[i], sim.earlyShutdown()[i], sim.failed()[i]);
         }
         if (!sim.orbit()) {
+            flightOpen = false;
+            velocity = 0;
             FalconMessages.actionBar(server, worldPosition, FalconMessages.ASCENT_FAILURE);
-            setChanged();
+            FalconMessages.chat(server, worldPosition, net.minecraft.network.chat.Component.translatable(FalconMessages.ASCENT_FAILURE));
+        }
+        setChanged();
+    }
+
+    /** T+LANDING_BURN_VISIBLE: the booster reappears above its landing spot and burns down to it. */
+    private void startLandingBurn(ServerLevel server) {
+        phase = PHASE_LANDING;
+        BlockPos spot = findSpot(server);
+        BlockPos target = spot != null ? spot : (padPos == null ? worldPosition : padPos).above();
+        FalconAscentEntity booster = FalconAscentEntity.descent(server, worldPosition, target);
+        server.addFreshEntity(booster);
+        flightEntity = booster.getUUID();
+        ascentId = booster.getId();
+        grace = 0;
+        setChanged();
+    }
+
+    /** Touchdown: the existing recovery outcome (wear, recovery roll, return to pad or landing zone, losses). */
+    public void completeLanding() {
+        if (!flightOpen || !(level instanceof ServerLevel server)) {
             return;
         }
+        flightOpen = false;
+        flightEntity = null;
+        velocity = 0;
+        altitude = 0;
+        boolean[] present = new boolean[10];
+        int[] efficiency = new int[10];
+        for (int i = 0; i < 10; i++) {
+            efficiency[i] = engines[i].efficiency;
+            present[i] = engines[i].present;
+        }
+        int average = FalconFlightMath.averageEfficiency(efficiency, present);
         for (int i = 0; i < 10; i++) {
             if (!engines[i].present) {
                 continue;
@@ -235,10 +337,11 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
             engines[i].efficiency = worn.efficiency();
             engines[i].flightCount = worn.flightCount();
         }
-        if (FalconFlightMath.recoverySucceeds(sim.remainingPercent(), sim.average(), server.random::nextInt)) {
+        if (FalconFlightMath.recoverySucceeds(remaining, average, server.random::nextInt)) {
             recovery = 1;
             placeStage(server, null);
             FalconMessages.actionBar(server, worldPosition, FalconMessages.ORBIT_RECOVERED);
+            FalconMessages.chat(server, worldPosition, net.minecraft.network.chat.Component.translatable(FalconMessages.ORBIT_RECOVERED));
         } else {
             recovery = 2;
             boolean[] lost = FalconFlightMath.destructionMask(present, server.random::nextInt);
@@ -256,6 +359,7 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
             BlockPos spot = placeStage(server, lost);
             dropScrap(server, spot == null ? worldPosition : spot, destroyed);
             FalconMessages.actionBar(server, worldPosition, FalconMessages.STAGE_LOST);
+            FalconMessages.chat(server, worldPosition, net.minecraft.network.chat.Component.translatable(FalconMessages.STAGE_LOST));
         }
         setChanged();
     }
@@ -306,6 +410,8 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
             case 11 -> reasons;
             case 12 -> recovery;
             case 13 -> orbit;
+            case 24 -> flightOpen ? phase + 1 : 0;
+            case 25 -> record ? FlightTimeline.seconds(flightTicks) : 0;
             default -> index >= 14 && index < 24 ? engines[index - 14].code : 0;
         };
     }
@@ -390,11 +496,20 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
         if (!flightOpen) {
             return;
         }
-        net.minecraft.world.entity.Entity ascent = server.getEntity(ascentId);
-        if (ascent == null || ascent.isRemoved()) {
+        tickFlightClock(server);
+        if (!flightOpen || phase == PHASE_OFFSCREEN) {
+            return;
+        }
+        net.minecraft.world.entity.Entity visible = flightEntity == null ? null : server.getEntity(flightEntity);
+        if (visible == null || visible.isRemoved()) {
+            // Entity gone (killed, or never reloaded): skip ahead the same way its own end would.
             grace++;
-            if (grace > 20) {
-                finishFlight();
+            if (grace > 40) {
+                if (phase == PHASE_ASCENT) {
+                    ascentHandoff();
+                } else {
+                    completeLanding();
+                }
             }
         } else {
             grace = 0;
@@ -432,6 +547,11 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
                 server, worldPosition, vehiclePos.getX() + 0.5D, vehiclePos.getY(), vehiclePos.getZ() + 0.5D);
         server.addFreshEntity(ascent);
         ascentId = ascent.getId();
+        flightEntity = ascent.getUUID();
+        phase = PHASE_ASCENT;
+        flightTicks = 0;
+        lastGameTime = server.getGameTime();
+        milestones = 0;
         vehicle.prepareForLaunch();
         server.removeBlock(vehiclePos, false);
         roastPad(server, vehiclePos);
@@ -644,6 +764,14 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
         tag.putBoolean("Record", record);
         tag.putBoolean("FlightOpen", flightOpen);
         tag.putInt("AscentId", ascentId);
+        if (flightEntity != null) {
+            tag.putUUID("FlightEntity", flightEntity);
+        }
+        tag.putInt("Phase", phase);
+        tag.putLong("FlightTicks", flightTicks);
+        tag.putLong("LastGameTime", lastGameTime);
+        tag.putInt("Milestones", milestones);
+        tag.putInt("TimeScale", timeScale);
         tag.putInt("Altitude", altitude);
         tag.putInt("Velocity", velocity);
         tag.putInt("Lox", savedLox);
@@ -685,6 +813,12 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
         record = tag.getBoolean("Record");
         flightOpen = tag.getBoolean("FlightOpen");
         ascentId = tag.getInt("AscentId");
+        flightEntity = tag.hasUUID("FlightEntity") ? tag.getUUID("FlightEntity") : null;
+        phase = tag.getInt("Phase");
+        flightTicks = tag.getLong("FlightTicks");
+        lastGameTime = tag.getLong("LastGameTime");
+        milestones = tag.getInt("Milestones");
+        timeScale = tag.contains("TimeScale") ? FlightTimeline.clampScale(tag.getInt("TimeScale")) : 1;
         altitude = tag.getInt("Altitude");
         velocity = tag.getInt("Velocity");
         savedLox = tag.getInt("Lox");

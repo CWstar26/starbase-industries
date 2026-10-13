@@ -26,7 +26,8 @@ import net.minecraft.world.item.component.ItemContainerContents;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 /**
- * TEST SHORTCUT ONLY (op level 2): /spacexworks_test rocket | merlins | stockbay <controller pos> [fillEnergy].
+ * TEST SHORTCUT ONLY (op level 2): /spacexworks_test rocket | merlins | stockbay <controller pos> [fillEnergy]
+ * | timeline <console pos> <1..120> (TEST SHORTCUT: speeds up the off-screen flight clock; real times are unchanged).
  * Merlin stats are rolled with the real MerlinRolls.rollFreshEfficiency code; no gameplay path uses this.
  */
 public final class DevTestCommands {
@@ -54,12 +55,32 @@ public final class DevTestCommands {
                                 .executes(ctx -> feed(ctx.getSource(), BlockPosArgument.getLoadedBlockPos(ctx, "pos"),
                                         com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "rate"),
                                         BlockPosArgument.getLoadedBlockPos(ctx, "itemport")))))))
+                .then(Commands.literal("timeline").then(Commands.argument("pos", BlockPosArgument.blockPos())
+                        .then(Commands.argument("scale", com.mojang.brigadier.arguments.IntegerArgumentType.integer(
+                                        com.chazweimer.spacexworks.falcon.FlightTimeline.MIN_SCALE,
+                                        com.chazweimer.spacexworks.falcon.FlightTimeline.MAX_SCALE))
+                                .executes(ctx -> timeline(ctx.getSource(), BlockPosArgument.getLoadedBlockPos(ctx, "pos"),
+                                        com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "scale"))))))
                 .then(Commands.literal("merlins").executes(ctx -> merlins(ctx.getSource())))
                 .then(Commands.literal("stockbay")
                         .then(Commands.argument("pos", BlockPosArgument.blockPos())
                                 .executes(ctx -> stock(ctx.getSource(), BlockPosArgument.getLoadedBlockPos(ctx, "pos"), false))
                                 .then(Commands.literal("fillEnergy")
                                         .executes(ctx -> stock(ctx.getSource(), BlockPosArgument.getLoadedBlockPos(ctx, "pos"), true))))));
+    }
+
+    /** TEST SHORTCUT (op level 2): multiplies the console's off-screen flight clock. FlightTimeline times are unchanged. */
+    private static int timeline(CommandSourceStack source, BlockPos pos, int scale) {
+        if (!(source.getLevel().getBlockEntity(pos) instanceof com.chazweimer.spacexworks.falcon.LaunchConsoleBlockEntity console)) {
+            source.sendFailure(Component.literal("TEST SHORTCUT: no launch console at " + pos.toShortString()));
+            return 0;
+        }
+        console.setTimeScale(scale);
+        int t = com.chazweimer.spacexworks.falcon.FlightTimeline.seconds(console.flightTicks());
+        source.sendSuccess(() -> Component.literal("TEST SHORTCUT: off-screen flight clock x" + console.timeScale()
+                + " at " + pos.toShortString() + " (flight " + (console.flightOpen() ? com.chazweimer.spacexworks.falcon.FlightTimeline.clock(t) : "not running")
+                + "). Real flight times unchanged; set 1 for real time."), true);
+        return console.timeScale();
     }
 
     /** TEST SHORTCUT: read-only report of the FE capability at a block for every side and null. */
