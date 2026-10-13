@@ -209,6 +209,15 @@ public final class FalconVehicleBlockEntity extends BlockEntity implements Conta
         setChanged();
     }
 
+    /** Pad abort (Q32): the loaded propellant stays in the vehicle. */
+    public void restorePropellant(int lox, int rp1, PropellantTier loxTier, PropellantTier rp1Tier) {
+        this.loxAmount = Math.max(0, lox);
+        this.rp1Amount = Math.max(0, rp1);
+        this.loxTier = loxTier;
+        this.rp1Tier = rp1Tier;
+        setChanged();
+    }
+
     public void pullPropellant(Level level, BlockPos strongback) {
         int loxBudget = Math.min(TRANSFER_MB, Math.max(0, PropellantLoad.loxMb() - loxAmount));
         int rp1Budget = Math.min(TRANSFER_MB, Math.max(0, PropellantLoad.rp1Mb() - rp1Amount));

@@ -6,12 +6,17 @@ import java.util.List;
 
 /** Idea 2: pure flight log contents (no Minecraft types), wrapped by the FlightLog SavedData. */
 public final class FlightLogBook {
-    public enum Outcome { LANDED, LOST }
+    /** SCRUBBED = pad abort (Q34): logged, never counted as a booster flight. */
+    public enum Outcome { LANDED, LOST, SCRUBBED }
 
     public record Entry(int flight, String serial, long day, Outcome outcome) {
         public String line() {
             return "#" + flight + "  " + (serial.isEmpty() ? "(no serial)" : serial) + "  Day " + day + "  "
-                    + (outcome == Outcome.LANDED ? "Landed" : "Lost");
+                    + switch (outcome) {
+                        case LANDED -> "Landed";
+                        case LOST -> "Lost";
+                        case SCRUBBED -> "Scrubbed (pad abort)";
+                    };
         }
     }
 

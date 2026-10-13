@@ -300,7 +300,7 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
             efficiency[i] = engines[i].efficiency;
             present[i] = engines[i].present;
         }
-        if (HoldDown.hook().engineFailure(heldTicks, efficiency, present)) {
+        if (HoldDown.hook().engineFailure(heldTicks, efficiency, present, server.random::nextInt)) {
             padAbort(server);
             return;
         }
@@ -311,10 +311,9 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
     }
 
     /**
-     * Idea 6: engine failure during the hold aborts on the pad. What the abort does to the rocket, the TEA-TEB and
-     * the engines is undefined. // PENDING CHAZ (new question). Placeholder: the stage is put back on the pad
-     * exactly as snapshotted (engines and efficiency unchanged, no wear, no flight counted, not logged); the
-     * TEA-TEB stays consumed (it was used at ignition) and the propellant loaded is not returned.
+     * Idea 6 pad abort, locked (Q32, Q34): the stage goes back on the pad exactly as snapshotted (engines,
+     * efficiency, attachments and the loaded propellant unchanged, re-mated to the strongback), no flight is
+     * counted, the TEA-TEB stays consumed (used at ignition), and the flight log records "Scrubbed (pad abort)".
      */
     private void padAbort(ServerLevel server) {
         heldTicks = -1;
@@ -328,7 +327,12 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
             }
         }
         flightEntity = null;
-        placeStage(server, null);
+        BlockPos spot = placeStage(server, null);
+        if (spot != null && server.getBlockEntity(spot) instanceof FalconVehicleBlockEntity vehicle) {
+            vehicle.restorePropellant(savedLox, savedRp1, savedLoxTier, savedRp1Tier);
+            vehicle.mateToNeighbor();
+        }
+        FlightLog.record(server, boosterSerial, FlightLogBook.Outcome.SCRUBBED);
         FalconMessages.actionBar(server, worldPosition, FalconMessages.PAD_ABORT);
         FalconMessages.chat(server, worldPosition, net.minecraft.network.chat.Component.translatable(FalconMessages.PAD_ABORT));
         setChanged();
@@ -400,6 +404,7 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
         }
         if (FalconFlightMath.recoverySucceeds(remaining, average, server.random::nextInt)) {
             recovery = 1;
+            // Locked (Q36): only a recovered landing counts; a lost or partly recovered booster does not.
             boosterFlights++;
             placeStage(server, null);
             FlightLog.record(server, boosterSerial, FlightLogBook.Outcome.LANDED);
@@ -784,7 +789,7 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
             origin = landingZone;
         }
         BlockPos[] candidates = {
-                origin.above(), origin.north(), origin.south(), origin.east(), origin.west(), origin
+                origin, origin.above(), origin.north(), origin.south(), origin.east(), origin.west()
         };
         for (BlockPos candidate : candidates) {
             if (server.getBlockState(candidate).canBeReplaced()) {

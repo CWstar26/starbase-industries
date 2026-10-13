@@ -10,7 +10,7 @@ import net.minecraft.world.level.saveddata.SavedData;
 /** Idea 2: world flight log SavedData (every launch: booster serial, in-game day, landed or lost). */
 public final class FlightLog extends SavedData {
     public static final String ID = "spacexworks_flight_log";
-    /** Entries shown by /spacexworks flightlog. // PENDING CHAZ (display not specified; new question). */
+    /** Entries shown by /spacexworks flightlog. Locked (Q35). */
     public static final int CHAT_ENTRIES = 10;
 
     private final FlightLogBook book = new FlightLogBook();

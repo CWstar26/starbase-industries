@@ -28,6 +28,10 @@ class FlightLogTest {
     @Test
     void lineFormatAndUnknownOutcome() {
         assertEquals("#4  B1001  Day 7  Lost", new FlightLogBook.Entry(4, "B1001", 7, FlightLogBook.Outcome.LOST).line());
+        assertEquals("#5  B1001  Day 7  Scrubbed (pad abort)",
+                new FlightLogBook.Entry(5, "B1001", 7, FlightLogBook.Outcome.SCRUBBED).line());
+        assertEquals(FlightLogBook.Outcome.SCRUBBED, FlightLogBook.outcome("SCRUBBED"));
+        assertEquals(10, FlightLog.CHAT_ENTRIES);
         assertEquals(FlightLogBook.Outcome.LOST, FlightLogBook.outcome("bogus"));
     }
 }
