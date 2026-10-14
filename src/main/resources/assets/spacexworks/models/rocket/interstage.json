@@ -1,7 +1,8 @@
 {
  "textures": {
   "t": "spacexworks:rocket/interstage",
-  "particle": "spacexworks:rocket/interstage"
+  "particle": "spacexworks:rocket/interstage",
+  "top": "spacexworks:rocket/interstage_top"
  },
  "elements": [
   {
@@ -59,7 +60,7 @@
       16,
       16
      ],
-     "texture": "#t"
+     "texture": "#top"
     },
     "down": {
      "uv": [
