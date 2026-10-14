@@ -309,6 +309,10 @@ public final class FalconVehicleBlockEntity extends BlockEntity implements Conta
         if (level == null) {
             return false;
         }
+        Direction structure = LaunchStructures.validDirection(level, worldPosition);
+        if (structure != null && tryMate(worldPosition.relative(structure, LaunchStructure.STRONGBACK_OFFSET))) {
+            return true; // A3: 7x7 pad + 57-tall strongback, mated to the strongback base
+        }
         for (Direction direction : horizontal()) {
             BlockPos neighbor = worldPosition.relative(direction);
             if (level.getBlockEntity(neighbor) instanceof StrongbackBlockEntity && tryMate(neighbor)) {

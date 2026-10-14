@@ -1,7 +1,7 @@
 {
   "itemGroup.spacexworks": "SpaceX Parody",
   "message.spacexworks.tank_only": "Propellant stays in the tank.",
-  "message.spacexworks.static_fire_complete": "Static fire complete. Efficiency %s%%.",
+  "message.spacexworks.static_fire_complete": "Static fire complete.",
   "message.spacexworks.static_fire_lost": "Engine lost during static fire.",
   "tooltip.spacexworks.yield": "Yield %s%%.",
   "tooltip.spacexworks.multiplier": "Flight multiplier %s×.",
@@ -82,7 +82,6 @@
   "message.spacexworks.booster_expended": "Mission success: booster expended.",
   "screen.spacexworks.console.static_fire_running": "Static fire: running",
   "message.spacexworks.static_fire_started": "Static fire: ignition.",
-  "message.spacexworks.static_fire_complete": "Static fire complete.",
   "message.spacexworks.static_fire_scrub": "Static fire: engine failure. Launch scrubbed.",
   "message.spacexworks.pad_abort": "Pad abort: engine failure during hold-down. Launch scrubbed.",
   "message.spacexworks.no_cartridge": "Step 1 failed: no TEA-TEB cartridge in the launch console.",
@@ -125,5 +124,6 @@
   "message.spacexworks.controller_linked": "Controller linked to test stand at %s, %s, %s.",
   "message.spacexworks.controller_too_far": "Too far from the linked test stand. Place the controller within %s blocks.",
   "tooltip.spacexworks.controller_not_linked": "Not linked. Sneak + right-click a Merlin Test Stand to link.",
-  "tooltip.spacexworks.controller_linked": "Linked to test stand at %s, %s, %s"
+  "tooltip.spacexworks.controller_linked": "Linked to test stand at %s, %s, %s",
+  "block.spacexworks.launch_pad": "Launch Pad"
 }

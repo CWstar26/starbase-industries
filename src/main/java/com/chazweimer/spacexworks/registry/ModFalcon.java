@@ -40,6 +40,8 @@ public final class ModFalcon {
             BLOCKS.register("strongback", () -> new StrongbackBlock());
     public static final DeferredHolder<Block, LaunchConsoleBlock> CONSOLE_BLOCK =
             BLOCKS.register("launch_console", () -> new LaunchConsoleBlock());
+    public static final DeferredHolder<Block, com.chazweimer.spacexworks.falcon.LaunchPadBlock> LAUNCH_PAD_BLOCK =
+            BLOCKS.register("launch_pad", () -> new com.chazweimer.spacexworks.falcon.LaunchPadBlock());
     public static final DeferredHolder<Block, LandingZoneBlock> LANDING_ZONE_BLOCK =
             BLOCKS.register("landing_zone", () -> new LandingZoneBlock());
 
@@ -48,6 +50,7 @@ public final class ModFalcon {
     public static final DeferredHolder<Item, BlockItem> STRONGBACK_ITEM = blockItem("strongback", STRONGBACK_BLOCK);
     public static final DeferredHolder<Item, BlockItem> CONSOLE_ITEM = blockItem("launch_console", CONSOLE_BLOCK);
     public static final DeferredHolder<Item, BlockItem> LANDING_ZONE_ITEM = blockItem("landing_zone", LANDING_ZONE_BLOCK);
+    public static final DeferredHolder<Item, BlockItem> LAUNCH_PAD_ITEM = blockItem("launch_pad", LAUNCH_PAD_BLOCK);
     public static final DeferredHolder<Item, Item> FAIRING = item("payload_fairing");
     public static final DeferredHolder<Item, Item> FINS = item("grid_fins");
     public static final DeferredHolder<Item, Item> LEGS = item("landing_legs");
@@ -106,6 +109,7 @@ public final class ModFalcon {
         output.accept(UMBILICAL.get());
         output.accept(CONSOLE_ITEM.get());
         output.accept(LANDING_ZONE_ITEM.get());
+        output.accept(LAUNCH_PAD_ITEM.get());
     }
 
     private static DeferredHolder<Item, Item> item(String path) {

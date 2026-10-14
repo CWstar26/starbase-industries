@@ -1,1 +1,1 @@
-{"variants":{"":{"model":"spacexworks:block/strongback"}}}
+{"variants":{"part=base":{"model":"spacexworks:block/strongback_base"},"part=segment":{"model":"spacexworks:block/strongback"},"part=top":{"model":"spacexworks:block/strongback_top"}}}
