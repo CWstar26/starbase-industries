@@ -2,6 +2,7 @@ package com.chazweimer.spacexworks.falcon;
 
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionResult;
@@ -26,7 +27,7 @@ public final class FalconVehicleBlock extends BaseEntityBlock {
     public FalconVehicleBlock() {
         // No loot table on purpose: a vehicle destroyed by an explosion is lost with its contents.
         // A player break drops the item (with serial) and contents in playerWillDestroy.
-        this(Properties.of().strength(3.5F, 6.0F).sound(SoundType.METAL).noLootTable());
+        this(Properties.of().strength(3.5F, 6.0F).sound(SoundType.METAL).noLootTable().noOcclusion()); // drawn by its renderer: must not cull neighbour faces
     }
 
     @Override
@@ -77,4 +78,11 @@ public final class FalconVehicleBlock extends BaseEntityBlock {
             server.openMenu(vehicle, buf -> buf.writeBlockPos(pos));
         }
     }
+
+    // Invisible as a block (the renderer draws it): let light through so the pad face below is not dark.
+    @Override
+    protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) { return true; }
+
+    @Override
+    protected float getShadeBrightness(BlockState state, BlockGetter level, BlockPos pos) { return 1.0F; }
 }

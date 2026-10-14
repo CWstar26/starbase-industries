@@ -85,7 +85,7 @@ public final class StrongbackBlock extends BaseEntityBlock {
     }
 
     public StrongbackBlock() {
-        this(Properties.of().strength(3.5F, 6.0F).sound(SoundType.METAL));
+        this(Properties.of().strength(3.5F, 6.0F).sound(SoundType.METAL).noOcclusion()); // cutout truss: must not cull neighbour faces
     }
 
     @Override
