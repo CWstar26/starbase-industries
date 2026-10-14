@@ -81,11 +81,13 @@ public final class SpaceXWorksClient {
     public static void registerAdditionalModels(net.neoforged.neoforge.client.event.ModelEvent.RegisterAdditional event) {
         event.register(GridFinRenderer.MODEL);
         event.register(LandingLegRenderer.MODEL);
+        FalconRocketRenderer.reload(net.minecraft.client.Minecraft.getInstance().getResourceManager(), event::register);
     }
 
     @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModFalcon.ASCENT.get(), FalconAscentRenderer::new);
+        event.registerBlockEntityRenderer(ModFalcon.VEHICLE_BE.get(), FalconVehicleRenderer::new);
     }
 
     @SubscribeEvent

@@ -73,6 +73,7 @@ dependencies {
     runtimeOnly 'maven.modrinth:ae2:19.2.18'
     runtimeOnly 'maven.modrinth:guideme:21.1.19'
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+    testImplementation 'com.google.code.gson:gson:2.10.1' // RocketLayoutTest (same Gson Minecraft ships)
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 

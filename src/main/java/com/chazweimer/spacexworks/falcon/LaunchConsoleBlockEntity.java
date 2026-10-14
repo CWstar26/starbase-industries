@@ -914,6 +914,9 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
         }
         if (legs) {
             vehicle.giveAttachment(FalconVehicleBlockEntity.SLOT_LEGS);
+            if (flown) {
+                vehicle.setLegsDeployed(true); // A2: landed booster keeps its legs out
+            }
         }
         return spot;
     }

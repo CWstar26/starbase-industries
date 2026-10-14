@@ -48,6 +48,9 @@ public final class FalconVehicleBlockEntity extends BlockEntity implements Conta
     @Nullable
     private PropellantTier rp1Tier;
     private boolean mated;
+    /** A2: set when a recovered booster is placed back; legs stay deployed until it is mated to a strongback. */
+    private boolean legsDeployed;
+    private int syncedRenderFlags = -1;
     @Nullable
     private BlockPos strongbackPos;
 
@@ -178,6 +181,74 @@ public final class FalconVehicleBlockEntity extends BlockEntity implements Conta
         return loxAmount >= PropellantLoad.loxMb() && rp1Amount >= PropellantLoad.rp1Mb();
     }
 
+    public boolean legsDeployed() {
+        return legsDeployed;
+    }
+
+    public void setLegsDeployed(boolean deployed) {
+        legsDeployed = deployed;
+        setChanged();
+    }
+
+    /** Grid fins the renderer should draw (0 when none installed). */
+    public int renderGridFins() {
+        ItemStack fins = items.get(SLOT_FINS);
+        return fins.is(ModFalcon.FINS.get()) ? fins.getCount() : 0;
+    }
+
+    public boolean renderLegs() {
+        return items.get(SLOT_LEGS).is(ModFalcon.LEGS.get()) && items.get(SLOT_LEGS).getCount() >= RECOVERY_SET;
+    }
+
+    private int renderFlags() {
+        return renderGridFins() | (renderLegs() ? 16 : 0) | (legsDeployed ? 32 : 0);
+    }
+
+    @Override
+    public void setChanged() {
+        super.setChanged();
+        if (level != null && !level.isClientSide()) {
+            int flags = renderFlags();
+            if (flags != syncedRenderFlags) {
+                syncedRenderFlags = flags;
+                level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+            }
+        }
+    }
+
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        CompoundTag tag = new CompoundTag();
+        tag.putInt("RenderFins", renderGridFins());
+        tag.putBoolean("RenderLegs", renderLegs());
+        tag.putBoolean("LegsDeployed", legsDeployed);
+        return tag;
+    }
+
+    @Override
+    public net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getUpdatePacket() {
+        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    @Override
+    public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries) {
+        readRenderTag(tag);
+    }
+
+    @Override
+    public void onDataPacket(net.minecraft.network.Connection net, net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket pkt,
+                             HolderLookup.Provider registries) {
+        readRenderTag(pkt.getTag());
+    }
+
+    /** Client copy: only the render flags travel (inventory stays server-side). */
+    private void readRenderTag(CompoundTag tag) {
+        legsDeployed = tag.getBoolean("LegsDeployed");
+        int fins = tag.getInt("RenderFins");
+        items.set(SLOT_FINS, fins > 0 ? new ItemStack(ModFalcon.FINS.get(), fins) : ItemStack.EMPTY);
+        items.set(SLOT_LEGS, tag.getBoolean("RenderLegs") ? new ItemStack(ModFalcon.LEGS.get(), RECOVERY_SET) : ItemStack.EMPTY);
+    }
+
     public boolean recoveryHardware() {
         return items.get(SLOT_FINS).is(ModFalcon.FINS.get()) && items.get(SLOT_FINS).getCount() >= RECOVERY_SET
                 && items.get(SLOT_LEGS).is(ModFalcon.LEGS.get()) && items.get(SLOT_LEGS).getCount() >= RECOVERY_SET;
@@ -228,6 +299,7 @@ public final class FalconVehicleBlockEntity extends BlockEntity implements Conta
             return false;
         }
         mated = true;
+        legsDeployed = false; // legs fold back when the booster is lifted onto the strongback
         strongbackPos = strongback.immutable();
         setChanged();
         return true;
@@ -540,6 +612,9 @@ public final class FalconVehicleBlockEntity extends BlockEntity implements Conta
             tag.putString("Rp1Tier", rp1Tier.name());
         }
         tag.putBoolean("Mated", mated);
+        if (legsDeployed) {
+            tag.putBoolean("LegsDeployed", true);
+        }
         if (!serial.isEmpty()) {
             tag.putString("Serial", serial);
         }
@@ -561,6 +636,7 @@ public final class FalconVehicleBlockEntity extends BlockEntity implements Conta
         loxTier = tier(tag, "LoxTier");
         rp1Tier = tier(tag, "Rp1Tier");
         mated = tag.getBoolean("Mated");
+        legsDeployed = tag.getBoolean("LegsDeployed");
         serial = tag.getString("Serial");
         boosterFlights = Math.max(0, tag.getInt(BoosterHistory.FLIGHTS));
         expendable = tag.getBoolean("Expendable");

@@ -227,6 +227,12 @@ public final class FalconAscentEntity extends Entity {
     }
 
     /** Leg angle for rendering, interpolated with partialTick. */
+    /** Synced leg deploy progress 0..1, interpolated with partialTick (client). */
+    public float legProgress(float partialTick) {
+        float t = Math.max(0.0F, Math.min(1.0F, partialTick));
+        return Math.max(0.0F, Math.min(1.0F, legDeployO + (legDeployC - legDeployO) * t));
+    }
+
     public float legAngle(float partialTick) {
         return FlightTimeline.legAngle(legDeployO, legDeployC, partialTick);
     }
