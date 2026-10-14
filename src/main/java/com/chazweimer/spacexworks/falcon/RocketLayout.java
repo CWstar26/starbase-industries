@@ -210,6 +210,15 @@ public record RocketLayout(double scale, double width, double height, double fin
     }
 
     /**
+     * Lift (blocks) of the flying booster while the legs deploy: ramps linearly with leg progress to the landed
+     * lift, so touchdown hands over to the lifted landed block without a jump.
+     */
+    public double liftAtBlocks(List<double[]> legPoints, double progress) {
+        double p = Math.max(0.0, Math.min(1.0, progress));
+        return landedLiftBlocks(legPoints) * p;
+    }
+
+    /**
      * Parts drawn for the landed booster: an explicit per-part "landed" flag wins; otherwise everything below the
      * stage-2 start, taken as the lowest base of the parts that sit under the fairing (the MVac).
      */

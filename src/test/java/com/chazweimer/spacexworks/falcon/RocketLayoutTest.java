@@ -128,4 +128,14 @@ class RocketLayoutTest {
                 {"parts":[{"model":"a:b","y":0},{"model":"a:mv","y":2,"hidden_under_fairing":true},{"model":"a:c","y":3,"landed":true}]}""");
         assertEquals(java.util.List.of("a:b", "a:c"), explicit.landedParts().stream().map(RocketLayout.Part::model).toList());
     }
+
+    @Test
+    void flightLiftRampsToTheLandedLift() throws Exception {
+        RocketLayout l = shipped();
+        java.util.List<double[]> corners = legCorners();
+        assertEquals(0.0, l.liftAtBlocks(corners, 0.0), 1e-12);
+        assertEquals(l.landedLiftBlocks(corners) / 2.0, l.liftAtBlocks(corners, 0.5), 1e-9);
+        assertEquals(l.landedLiftBlocks(corners), l.liftAtBlocks(corners, 1.0), 1e-12);
+        assertEquals(l.landedLiftBlocks(corners), l.liftAtBlocks(corners, 3.0), 1e-12); // clamped
+    }
 }

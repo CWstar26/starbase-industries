@@ -38,6 +38,7 @@ public final class FalconRocketRenderer {
 
     /** Landed booster lift in blocks (leg feet on the ground), from the layout + leg model geometry. */
     private static double landedLift;
+    private static java.util.List<double[]> legCorners = java.util.List.of();
 
     /** Re-read on every model reload; registers only part models whose json exists (no missing-model log lines). */
     public static void reload(ResourceManager resources, Consumer<ModelResourceLocation> register) {
@@ -64,8 +65,15 @@ public final class FalconRocketRenderer {
                     // missing leg model: lift falls back to the layout's px_range
                 }
             }
+            legCorners = corners;
             landedLift = layout.landedLiftBlocks(corners);
         }
+    }
+
+    /** Flight lift for the current leg progress (0 with no layout). */
+    public static double liftAtBlocks(float legProgress) {
+        RocketLayout l = layout;
+        return l == null ? 0.0 : l.liftAtBlocks(legCorners, legProgress);
     }
 
     public static double landedLiftBlocks() {
