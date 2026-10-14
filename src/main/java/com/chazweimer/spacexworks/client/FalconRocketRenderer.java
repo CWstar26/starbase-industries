@@ -34,11 +34,15 @@ public final class FalconRocketRenderer {
     private FalconRocketRenderer() {}
 
     /** What to draw. Progress values are 0..1 (fins folded->open, legs stowed->deployed). */
-    public record State(int gridFins, float finProgress, boolean legs, float legProgress) {}
+    public record State(int gridFins, float finProgress, boolean legs, float legProgress, boolean landed) {}
+
+    /** Landed booster lift in blocks (leg feet on the ground), from the layout + leg model geometry. */
+    private static double landedLift;
 
     /** Re-read on every model reload; registers only part models whose json exists (no missing-model log lines). */
     public static void reload(ResourceManager resources, Consumer<ModelResourceLocation> register) {
         layout = null;
+        landedLift = 0.0;
         try (Reader r = resources.openAsReader(LAYOUT)) {
             layout = RocketLayout.parse(r);
         } catch (Exception e) {
@@ -49,7 +53,23 @@ public final class FalconRocketRenderer {
             registerIfPresent(resources, p.model(), register);
         }
         if (layout.gridFin() != null) registerIfPresent(resources, layout.gridFin().model(), register);
-        if (layout.landingLeg() != null) registerIfPresent(resources, layout.landingLeg().model(), register);
+        if (layout.landingLeg() != null) {
+            registerIfPresent(resources, layout.landingLeg().model(), register);
+            java.util.List<double[]> corners = java.util.List.of();
+            ResourceLocation leg = ResourceLocation.tryParse(layout.landingLeg().model());
+            if (leg != null) {
+                try (Reader r = resources.openAsReader(leg.withPath(p -> "models/" + p + ".json"))) {
+                    corners = RocketLayout.modelCorners(com.google.gson.JsonParser.parseReader(r).getAsJsonObject());
+                } catch (Exception ignored) {
+                    // missing leg model: lift falls back to the layout's px_range
+                }
+            }
+            landedLift = layout.landedLiftBlocks(corners);
+        }
+    }
+
+    public static double landedLiftBlocks() {
+        return landedLift;
     }
 
     private static void registerIfPresent(ResourceManager resources, String model, Consumer<ModelResourceLocation> register) {
@@ -81,7 +101,7 @@ public final class FalconRocketRenderer {
         pose.translate(0.5F, 0.0F, 0.5F);
         pose.scale(s, s, s);
         pose.translate(-0.5F, 0.0F, -0.5F);
-        for (RocketLayout.Part p : l.parts()) {
+        for (RocketLayout.Part p : state.landed() ? l.landedParts() : l.parts()) {
             if (p.hiddenUnderFairing()) continue; // enclosed by the fairing; not visible from outside
             for (double y : p.ys()) {
                 for (double rot : p.rotationsY()) {

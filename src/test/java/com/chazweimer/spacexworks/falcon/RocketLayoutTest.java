@@ -76,4 +76,56 @@ class RocketLayoutTest {
         assertArrayEquals(new double[] {0.5, 3.0, 0.5}, l.parts().get(1).size());
         assertEquals(3.0, l.topUnits());
     }
+
+    private static java.util.List<double[]> legCorners() throws Exception {
+        try (Reader r = Files.newBufferedReader(Path.of("src/main/resources/assets/spacexworks/models/rocket/landing_leg.json"))) {
+            return RocketLayout.modelCorners(com.google.gson.JsonParser.parseReader(r).getAsJsonObject());
+        }
+    }
+
+    @Test
+    void everyLegCopySwingsOutwardFromItsOwnSide() throws Exception {
+        RocketLayout.Animated leg = shipped().landingLeg();
+        double[] foot = {0.5, 2.0, -0.078}; // middle of the foot element, model-local units
+        for (int copy = 0; copy < leg.rotationsY().size(); copy++) {
+            double[] stowed = leg.transform(foot, copy, 0.0);
+            double[] out = leg.transform(foot, copy, 1.0);
+            double rs = Math.hypot(stowed[0] - 0.5, stowed[2] - 0.5);
+            double ro = Math.hypot(out[0] - 0.5, out[2] - 0.5);
+            assertTrue(ro > rs + 1.5, "copy " + copy + " moves outward");
+            // outward along its own side, not along a neighbour's or under the engines
+            double[] side = leg.transform(new double[] {0.5, 0.0, 0.0}, copy, 0.0);
+            double dot = (out[0] - 0.5) * (side[0] - 0.5) + (out[2] - 0.5) * (side[2] - 0.5);
+            assertTrue(dot > 0, "copy " + copy + " deploys on its own side");
+            assertTrue(out[1] < 0.0, "foot ends below the base");
+        }
+        // copies 0 / 90 / 180 / 270 cover north, west, south, east once each
+        java.util.Set<String> dirs = new java.util.HashSet<>();
+        for (int copy = 0; copy < 4; copy++) {
+            double[] o = leg.transform(foot, copy, 1.0);
+            dirs.add(Math.abs(o[0] - 0.5) > Math.abs(o[2] - 0.5) ? (o[0] > 0.5 ? "E" : "W") : (o[2] > 0.5 ? "S" : "N"));
+        }
+        assertEquals(java.util.Set.of("N", "E", "S", "W"), dirs);
+    }
+
+    @Test
+    void landedLiftPutsFeetOnTheGround() throws Exception {
+        RocketLayout l = shipped();
+        java.util.List<double[]> corners = legCorners();
+        double lift = l.landedLiftBlocks(corners);
+        // after lifting, the lowest deployed corner sits exactly at ground level
+        assertEquals(0.0, l.landingLeg().lowestY(corners, 1.0) * l.scale() + lift, 1e-9);
+        assertEquals(3.706, lift, 0.01); // foot corner y 32 px, z -2.5 px about pivot y -0.4 at -120 deg, x3
+        assertTrue(l.landedLiftBlocks(java.util.List.of()) > 0.0); // px_range fallback still lifts
+    }
+
+    @Test
+    void landedBoosterIsEngineSectionStageOneAndInterstage() throws Exception {
+        java.util.List<String> models = shipped().landedParts().stream().map(RocketLayout.Part::model).toList();
+        assertEquals(java.util.List.of("spacexworks:rocket/engine_section", "spacexworks:rocket/stage1_segment",
+                "spacexworks:rocket/interstage"), models);
+        RocketLayout explicit = RocketLayout.parse("""
+                {"parts":[{"model":"a:b","y":0},{"model":"a:mv","y":2,"hidden_under_fairing":true},{"model":"a:c","y":3,"landed":true}]}""");
+        assertEquals(java.util.List.of("a:b", "a:c"), explicit.landedParts().stream().map(RocketLayout.Part::model).toList());
+    }
 }

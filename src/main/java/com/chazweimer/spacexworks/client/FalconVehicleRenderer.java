@@ -19,8 +19,13 @@ public final class FalconVehicleRenderer implements BlockEntityRenderer<FalconVe
         if (vehicle.getLevel() != null) {
             light = net.minecraft.client.renderer.LevelRenderer.getLightColor(vehicle.getLevel(), vehicle.getBlockPos().above());
         }
+        pose.pushPose();
+        if (landed && vehicle.renderLegs()) {
+            pose.translate(0.0, FalconRocketRenderer.landedLiftBlocks(), 0.0); // feet on the ground
+        }
         FalconRocketRenderer.render(pose, buffer, light, new FalconRocketRenderer.State(
-                vehicle.renderGridFins(), landed ? 1.0F : 0.0F, vehicle.renderLegs(), landed ? 1.0F : 0.0F));
+                vehicle.renderGridFins(), landed ? 1.0F : 0.0F, vehicle.renderLegs(), landed ? 1.0F : 0.0F, landed));
+        pose.popPose();
     }
 
     @Override

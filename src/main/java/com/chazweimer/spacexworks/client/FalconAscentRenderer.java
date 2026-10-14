@@ -29,7 +29,7 @@ public final class FalconAscentRenderer extends EntityRenderer<FalconAscentEntit
         pose.translate(-0.5D, 0.0D, -0.5D);
         FalconRocketRenderer.render(pose, buffer, light, new FalconRocketRenderer.State(
                 entity.gridFins(), entity.finAngle() / FalconAscentEntity.FIN_OPEN,
-                entity.hasLegs(), entity.legProgress(partialTick)));
+                entity.hasLegs(), entity.legProgress(partialTick), false));
         pose.popPose();
         super.render(entity, yaw, partialTick, pose, buffer, light);
     }
