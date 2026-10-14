@@ -35,7 +35,7 @@ import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.wrapper.RangedWrapper;
 import org.jetbrains.annotations.Nullable;
 
-public final class TestStandBlockEntity extends BlockEntity implements Container, MenuProvider {
+public class TestStandBlockEntity extends BlockEntity implements Container, MenuProvider {
     public static final int DURATION = 100;
     public static final int PROPELLANT_MB = 100;
     public static final int EXPLOSION_PERCENT = 12;
@@ -51,8 +51,18 @@ public final class TestStandBlockEntity extends BlockEntity implements Container
     /** Game time until which a linked controller is running a test here; the stand's own cycle waits meanwhile. */
     private long controllerHoldUntil;
 
+    /** Synced to clients: a test fire is running here (controller test or the stand's own cycle), and its throttle. */
+    private boolean firing;
+    private int firingThrottle = TestProgram.MAX_THROTTLE;
+    private int pendingThrottle = TestProgram.MAX_THROTTLE;
+
     public TestStandBlockEntity(BlockPos pos, BlockState state) {
-        super(ModMerlin.TEST_STAND_BE.get(), pos, state);
+        this(ModMerlin.TEST_STAND_BE.get(), pos, state);
+    }
+
+    /** Shared by every stand layout (vertical, horizontal): same tanks, slots, menu and test rules. */
+    protected TestStandBlockEntity(net.minecraft.world.level.block.entity.BlockEntityType<?> type, BlockPos pos, BlockState state) {
+        super(type, pos, state);
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, TestStandBlockEntity stand) {
@@ -89,8 +99,36 @@ public final class TestStandBlockEntity extends BlockEntity implements Container
 
     /** Called every tick by a linked controller while its test runs. */
     public void holdForController() {
+        holdForController(TestProgram.MAX_THROTTLE);
+    }
+
+    /** As {@link #holdForController()}, with the controller's current throttle (percent) for the fire visuals. */
+    public void holdForController(int throttlePercent) {
         if (level != null) {
             controllerHoldUntil = level.getGameTime() + 2;
+            pendingThrottle = throttlePercent;
+        }
+    }
+
+    /** Client-side render state: true only while a test fire is running here. */
+    public boolean firing() {
+        return firing;
+    }
+
+    /** Throttle of the running fire, percent (40-100). */
+    public int firingThrottle() {
+        return firingThrottle;
+    }
+
+    private void updateFiring(boolean now, int throttle) {
+        if (now == firing && (!now || throttle == firingThrottle)) {
+            return;
+        }
+        firing = now;
+        firingThrottle = throttle;
+        setChanged();
+        if (level != null && !level.isClientSide()) {
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
         }
     }
 
@@ -266,9 +304,12 @@ public final class TestStandBlockEntity extends BlockEntity implements Container
             return;
         }
         if (level.getGameTime() < controllerHoldUntil) {
+            updateFiring(true, pendingThrottle);
             return;
         }
-        if (!ready()) {
+        boolean ready = ready();
+        updateFiring(ready && progress < DURATION, TestProgram.MAX_THROTTLE); // waiting on a full output slot is not firing
+        if (!ready) {
             if (progress != 0) {
                 progress = 0;
                 setChanged();
@@ -392,7 +433,7 @@ public final class TestStandBlockEntity extends BlockEntity implements Container
 
     @Override
     public Component getDisplayName() {
-        return Component.translatable("block.spacexworks.test_stand");
+        return Component.translatable(getBlockState().getBlock().getDescriptionId());
     }
 
     @Nullable
@@ -407,6 +448,8 @@ public final class TestStandBlockEntity extends BlockEntity implements Container
         ContainerHelper.saveAllItems(tag, items, registries);
         fluids.save(tag, registries);
         tag.putInt("progress", progress);
+        tag.putBoolean("Firing", firing);
+        tag.putInt("FiringThrottle", firingThrottle);
     }
 
     @Override
@@ -415,5 +458,35 @@ public final class TestStandBlockEntity extends BlockEntity implements Container
         ContainerHelper.loadAllItems(tag, items, registries);
         fluids.load(tag, registries);
         progress = tag.getInt("progress");
+        firing = tag.getBoolean("Firing");
+        firingThrottle = tag.contains("FiringThrottle") ? tag.getInt("FiringThrottle") : TestProgram.MAX_THROTTLE;
+    }
+
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        CompoundTag tag = new CompoundTag();
+        tag.putBoolean("Firing", firing);
+        tag.putInt("FiringThrottle", firingThrottle);
+        return tag;
+    }
+
+    @Nullable
+    @Override
+    public net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getUpdatePacket() {
+        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    @Override
+    public void onDataPacket(net.minecraft.network.Connection net, net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket pkt,
+            HolderLookup.Provider registries) {
+        CompoundTag tag = pkt.getTag();
+        firing = tag.getBoolean("Firing");
+        firingThrottle = tag.contains("FiringThrottle") ? tag.getInt("FiringThrottle") : TestProgram.MAX_THROTTLE;
+    }
+
+    @Override
+    public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries) {
+        firing = tag.getBoolean("Firing");
+        firingThrottle = tag.contains("FiringThrottle") ? tag.getInt("FiringThrottle") : TestProgram.MAX_THROTTLE;
     }
 }

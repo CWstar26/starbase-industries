@@ -41,7 +41,7 @@ public final class TestStandControllerItem extends BlockItem {
     @Override
     public InteractionResult useOn(UseOnContext context) {
         if (context.getPlayer() != null && context.getPlayer().isSecondaryUseActive()
-                && context.getLevel().getBlockState(context.getClickedPos()).is(ModMerlin.TEST_STAND_BLOCK.get())) {
+                && context.getLevel().getBlockState(context.getClickedPos()).getBlock() instanceof TestStandBlock) {
             if (!context.getLevel().isClientSide()) {
                 BlockPos pos = context.getClickedPos().immutable();
                 setLinkedStand(context.getItemInHand(), pos);

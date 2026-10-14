@@ -1,0 +1,80 @@
+package com.chazweimer.spacexworks.stand;
+
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/** A5: the horizontal stand shares the vertical stand's locked test rules; only its layout and plume differ. */
+class HorizontalTestStandTest {
+    private static String source(String name) throws java.io.IOException {
+        return java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/chazweimer/spacexworks/stand/" + name + ".java"));
+    }
+
+    /** Minecraft classes are not on the unit-test classpath, so the structure is checked from the source. */
+    @Test
+    void horizontalStandIsTheVerticalStandLogicWithNoOverrides() throws Exception {
+        String be = source("HorizontalTestStandBlockEntity");
+        assertTrue(be.contains("class HorizontalTestStandBlockEntity extends TestStandBlockEntity"));
+        // Its body is only the constructor: tanks, slots, start check, draw, roll and explosion all come from the shared class.
+        String body = be.substring(be.indexOf('{', be.indexOf("class ")) + 1, be.lastIndexOf('}')).trim();
+        assertTrue(body.matches("(?s)public HorizontalTestStandBlockEntity\\(BlockPos pos, BlockState state\\) \\{\\s*"
+                + "super\\(ModMerlin\\.HORIZONTAL_TEST_STAND_BE\\.get\\(\\), pos, state\\);\\s*\\}"), body);
+        assertFalse(be.contains("@Override"));
+        String block = source("HorizontalTestStandBlock");
+        assertTrue(block.contains("class HorizontalTestStandBlock extends TestStandBlock"));
+        assertTrue(block.contains("new HorizontalTestStandBlockEntity("));
+        assertTrue(block.contains(".noOcclusion()"));
+        assertFalse(block.contains("getShape") || block.contains("getCollisionShape"), "hitbox must stay the block's own cube");
+    }
+
+    @Test
+    void sharedLockedNumbers() {
+        assertEquals(10_000, StandFluids.LOX_CAPACITY);
+        assertEquals(6_500, StandFluids.RP1_CAPACITY);
+        assertEquals(267, TestProgram.PROPELLANT_MB_PER_SECOND);
+        assertEquals(62, TestProgram.LOX_PERCENT);
+        assertEquals(12, TestStandBlockEntity.EXPLOSION_PERCENT);
+        assertEquals(30, TestProgram.ROLL_MIN_SECONDS);
+    }
+
+    @Test
+    void fullRunAmountIsNeededToStart() {
+        int acceptance = TestProgram.propellantFor(30, 100, 100); // 8,010 mB
+        int lox = TestProgram.loxPart(acceptance);
+        int rp1 = TestProgram.rp1Part(acceptance);
+        assertEquals(acceptance, lox + rp1);
+        assertNotNull(PropellantDraw.plan(acceptance, lox, rp1));
+        assertNull(PropellantDraw.plan(acceptance, lox - 1, rp1));
+        assertNull(PropellantDraw.plan(acceptance, lox, rp1 - 1));
+        assertNull(PropellantDraw.plan(acceptance, Long.MAX_VALUE, 0)); // no substitution between fluids
+        // The longest full-throttle run (60 s, 16,020 mB) fits the stand's own 10,000 / 6,500 mB tanks.
+        int longest = TestProgram.propellantFor(60, 100, 100);
+        assertEquals(16_020, longest);
+        assertNotNull(PropellantDraw.plan(longest, StandFluids.LOX_CAPACITY, StandFluids.RP1_CAPACITY));
+    }
+
+    @Test
+    void rollOnlyOnThirtySecondsOrMore() {
+        assertFalse(TestProgram.appliesRoll(TestProgram.Preset.IGNITION.seconds));
+        assertFalse(TestProgram.appliesRoll(TestProgram.Preset.SWEEP.seconds));
+        assertTrue(TestProgram.appliesRoll(TestProgram.Preset.ACCEPTANCE.seconds));
+    }
+
+    @Test
+    void plumeScalesWithThrottleAndPointsOutTheNozzleSide() {
+        assertEquals(0.6, PlumeShape.scale(40), 1e-12);
+        assertEquals(1.0, PlumeShape.scale(100), 1e-12);
+        assertEquals(0.8, PlumeShape.scale(70), 1e-12);
+        assertEquals(0.6, PlumeShape.scale(5), 1e-12); // clamped to the controller's range
+        for (int t = 0; t < 400; t++) {
+            double len = PlumeShape.length(100, t * 0.37);
+            assertTrue(len >= 2.5 * 0.95 - 1e-9 && len <= 2.5 * 1.05 + 1e-9, "length " + len);
+        }
+        assertTrue(PlumeShape.halfWidthAtEnd(100) > PlumeShape.halfWidthAtNozzle(100));
+        // Direction.toYRot: south 0, west 90, north 180, east 270; the model and plume are authored nozzle-north.
+        assertEquals(0.0F, PlumeShape.yRotation(180.0F));
+        assertEquals(180.0F, PlumeShape.yRotation(0.0F));
+        assertEquals(90.0F, PlumeShape.yRotation(90.0F));   // rotY(+90) turns -Z into -X: west
+        assertEquals(-90.0F, PlumeShape.yRotation(270.0F)); // rotY(-90) turns -Z into +X: east
+    }
+}

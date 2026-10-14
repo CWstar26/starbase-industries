@@ -38,6 +38,8 @@ public final class ModMerlin {
 
     public static final DeferredHolder<Block, MerlinEngineBlock> ENGINE_BLOCK = BLOCKS.register("merlin_engine", () -> new MerlinEngineBlock());
     public static final DeferredHolder<Block, TestStandBlock> TEST_STAND_BLOCK = BLOCKS.register("test_stand", () -> new TestStandBlock());
+    public static final DeferredHolder<Block, com.chazweimer.spacexworks.stand.HorizontalTestStandBlock> HORIZONTAL_TEST_STAND_BLOCK =
+            BLOCKS.register("horizontal_test_stand", () -> new com.chazweimer.spacexworks.stand.HorizontalTestStandBlock());
     public static final DeferredHolder<Block, com.chazweimer.spacexworks.stand.TestStandControllerBlock> TEST_STAND_CONTROLLER_BLOCK =
             BLOCKS.register("test_stand_controller", () -> new com.chazweimer.spacexworks.stand.TestStandControllerBlock());
 
@@ -59,6 +61,8 @@ public final class ModMerlin {
             () -> new MerlinEngineBlockItem(ENGINE_BLOCK.get(), new Item.Properties().stacksTo(1)));
     public static final DeferredHolder<Item, BlockItem> TEST_STAND = ITEMS.register("test_stand",
             () -> new BlockItem(TEST_STAND_BLOCK.get(), new Item.Properties()));
+    public static final DeferredHolder<Item, BlockItem> HORIZONTAL_TEST_STAND = ITEMS.register("horizontal_test_stand",
+            () -> new BlockItem(HORIZONTAL_TEST_STAND_BLOCK.get(), new Item.Properties()));
     public static final DeferredHolder<Item, com.chazweimer.spacexworks.stand.TestStandControllerItem> TEST_STAND_CONTROLLER = ITEMS.register("test_stand_controller",
             () -> new com.chazweimer.spacexworks.stand.TestStandControllerItem(TEST_STAND_CONTROLLER_BLOCK.get(), new Item.Properties()));
 
@@ -66,6 +70,8 @@ public final class ModMerlin {
             BLOCK_ENTITIES.register("merlin_engine", () -> Builder.of(MerlinEngineBlockEntity::new, ENGINE_BLOCK.get()).build(null));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TestStandBlockEntity>> TEST_STAND_BE =
             BLOCK_ENTITIES.register("test_stand", () -> Builder.of(TestStandBlockEntity::new, TEST_STAND_BLOCK.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.chazweimer.spacexworks.stand.HorizontalTestStandBlockEntity>> HORIZONTAL_TEST_STAND_BE =
+            BLOCK_ENTITIES.register("horizontal_test_stand", () -> Builder.of(com.chazweimer.spacexworks.stand.HorizontalTestStandBlockEntity::new, HORIZONTAL_TEST_STAND_BLOCK.get()).build(null));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.chazweimer.spacexworks.stand.TestStandControllerBlockEntity>> TEST_STAND_CONTROLLER_BE =
             BLOCK_ENTITIES.register("test_stand_controller", () -> Builder.of(com.chazweimer.spacexworks.stand.TestStandControllerBlockEntity::new, TEST_STAND_CONTROLLER_BLOCK.get()).build(null));
     public static final DeferredHolder<net.minecraft.world.inventory.MenuType<?>, net.minecraft.world.inventory.MenuType<TestStandMenu>> TEST_STAND_MENU =
@@ -88,6 +94,9 @@ public final class ModMerlin {
     public static void registerCapabilities(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, TEST_STAND_BE.get(), TestStandBlockEntity::itemHandler);
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, TEST_STAND_BE.get(), TestStandBlockEntity::fluidHandler);
+        // A5: the horizontal stand exposes the same handlers on every side (any mod's pipes and cables).
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, HORIZONTAL_TEST_STAND_BE.get(), TestStandBlockEntity::itemHandler);
+        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, HORIZONTAL_TEST_STAND_BE.get(), TestStandBlockEntity::fluidHandler);
     }
 
     public static void addCreative(CreativeModeTab.Output output) {
@@ -107,6 +116,7 @@ public final class ModMerlin {
         output.accept(engine(MerlinType.SEA_LEVEL));
         output.accept(engine(MerlinType.MVAC));
         output.accept(TEST_STAND.get());
+        output.accept(HORIZONTAL_TEST_STAND.get());
         output.accept(TEST_STAND_CONTROLLER.get());
     }
 

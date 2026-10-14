@@ -19,7 +19,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
-public final class TestStandBlock extends BaseEntityBlock {
+public class TestStandBlock extends BaseEntityBlock {
     public static final MapCodec<TestStandBlock> CODEC = simpleCodec(TestStandBlock::new);
 
     public TestStandBlock(Properties properties) {
@@ -55,7 +55,12 @@ public final class TestStandBlock extends BaseEntityBlock {
         if (level.isClientSide()) {
             return null;
         }
-        return createTickerHelper(type, com.chazweimer.spacexworks.registry.ModMerlin.TEST_STAND_BE.get(), TestStandBlockEntity::serverTick);
+        return createTickerHelper(type, blockEntityType(), TestStandBlockEntity::serverTick);
+    }
+
+    /** The block entity type this stand layout uses; all share TestStandBlockEntity's logic. */
+    protected BlockEntityType<? extends TestStandBlockEntity> blockEntityType() {
+        return com.chazweimer.spacexworks.registry.ModMerlin.TEST_STAND_BE.get();
     }
 
     @Override

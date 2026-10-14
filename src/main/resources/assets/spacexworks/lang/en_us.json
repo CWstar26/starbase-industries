@@ -125,5 +125,7 @@
   "message.spacexworks.controller_too_far": "Too far from the linked test stand. Place the controller within %s blocks.",
   "tooltip.spacexworks.controller_not_linked": "Not linked. Sneak + right-click a Merlin Test Stand to link.",
   "tooltip.spacexworks.controller_linked": "Linked to test stand at %s, %s, %s",
-  "block.spacexworks.launch_pad": "Launch Pad"
+  "block.spacexworks.launch_pad": "Launch Pad",
+  "block.spacexworks.horizontal_test_stand": "Horizontal Merlin Test Stand",
+  "item.spacexworks.horizontal_test_stand": "Horizontal Merlin Test Stand"
 }

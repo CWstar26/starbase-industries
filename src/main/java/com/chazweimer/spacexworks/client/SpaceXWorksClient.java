@@ -90,6 +90,7 @@ public final class SpaceXWorksClient {
         event.registerEntityRenderer(ModFalcon.ASCENT.get(), FalconAscentRenderer::new);
         event.registerBlockEntityRenderer(ModFalcon.VEHICLE_BE.get(), FalconVehicleRenderer::new);
         event.registerBlockEntityRenderer(ModFalcon.STRONGBACK_BE.get(), StrongbackRenderer::new);
+        event.registerBlockEntityRenderer(ModMerlin.HORIZONTAL_TEST_STAND_BE.get(), HorizontalTestStandRenderer::new);
     }
 
     @SubscribeEvent

@@ -215,7 +215,7 @@ public class TestStandControllerBlockEntity extends BlockEntity implements MenuP
             setChanged();
             return;
         }
-        stand.holdForController();
+        stand.holdForController(TestProgram.throttleAt(seconds, throttleStart, throttleEnd, elapsed));
         elapsed = Math.min(seconds * 20, elapsed + speed);
         int target = TestProgram.propellantDrawnBy(seconds, throttleStart, throttleEnd, elapsed);
         if (target > drawn) {

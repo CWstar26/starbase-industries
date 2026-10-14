@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"spacexworks:block/horizontal_test_stand"},"facing=east":{"model":"spacexworks:block/horizontal_test_stand","y":90},"facing=south":{"model":"spacexworks:block/horizontal_test_stand","y":180},"facing=west":{"model":"spacexworks:block/horizontal_test_stand","y":270}}}
