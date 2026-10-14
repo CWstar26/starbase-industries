@@ -40,7 +40,7 @@
   }
  ],
  "grid_fin": {
-  "model": "spacexworks:block/grid_fin",
+  "model": "spacexworks:rocket/grid_fin",
   "y_offset": 12,
   "pivot": [
    0.5,
@@ -56,15 +56,16 @@
    180,
    270
   ],
-  "note": "same model as before, translated up 9 blocks so it sits just below the interstage",
-  "world_pivot_y_blocks": 38.625
+  "note": "full-size rocket grid fin (same hinge geometry as block/grid_fin), sits just below the interstage",
+  "world_pivot_y_blocks": 38.625,
+  "count": 4
  },
  "landing_leg": {
   "model": "spacexworks:rocket/landing_leg",
-  "y_offset": 0,
+  "y_offset": 0.5,
   "pivot": [
    0.5,
-   0.1,
+   -0.4,
    0
   ],
   "axis": "x",
@@ -76,10 +77,25 @@
    180,
    270
   ],
-  "note": "40 px = 2.5 units = 7.5 blocks long; hinge at the base, folded up flat on stage 1, deploys to -120",
-  "world_pivot_y_blocks": 0.3
+  "note": "elements span -8..32 px (40 px = 2.5 units = 7.5 blocks); y_offset 0.5 puts the hinge base at world y 0; pivot is relative to y_offset",
+  "world_pivot_y_blocks": 0.3,
+  "count": 4,
+  "length_blocks": 7.5,
+  "px_range": [
+   -8,
+   32
+  ]
  },
  "_render": "Parts are authored 1 block wide. Render with pose.scale(width,width,width) about the rocket centre and stack parts using the scaled Y offsets; for a stubbier option scale Y less. Vanilla model elements can't exceed -16..32 px, so scaling in the renderer is required.",
  "scale": 3,
- "_units": "y values are in model units (1 unit = 1 authored block); multiply by scale=3 for world blocks. Render each part with pose.scale(3,3,3) about the rocket's centre axis."
+ "_units": "y values are in model units (1 unit = 1 authored block); multiply by scale=3 for world blocks. Render each part with pose.scale(3,3,3) about the rocket's centre axis.",
+ "final_height_blocks": 57.0,
+ "soot_overlay": {
+  "texture": "spacexworks:textures/rocket/stage1_soot.png",
+  "applies_to": [
+   "spacexworks:rocket/stage1_segment",
+   "spacexworks:rocket/engine_section"
+  ],
+  "note": "optional translucent overlay for recovered boosters"
+ }
 }
