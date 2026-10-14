@@ -21,3 +21,27 @@ Art only; no Java, blockstate or registration exists yet.
 2. Rotate by the block's FACING, then draw two crossed quads (vertical and horizontal planes) along -Z starting at the nozzle exit: block-local z = -0.5 (-8 px), centre x = 0.5, y = 0.625 (10 px).
    Length ~2.5 blocks (ends at the deflector face at z=-13/16 and fans out; it's fine to render through/over the deflector), width ~0.9 block at the nozzle growing to ~1.5.
 3. Scale alpha/length with throttle (0.6–1.0) and add a slight per-tick jitter (±5 % length). Optional: spawn `CAMPFIRE_COSY_SMOKE` at the deflector.
+
+## Engine split (vis-3)
+The block model `block/horizontal_test_stand` now holds only the stand (base plate, saddles, thrust frame + load cell, deflector + braces).
+The Merlin (chamber, throat, nozzle_mid, nozzle_exit, turbopump, injector_dome) is in `block/horizontal_test_stand_engine`, with **identical coordinates**
+(same block-space origin, authored facing north = nozzle toward -Z). Textures: `hts_engine` (dark nozzle metal, copper chamber band) and `hts_turbopump`.
+
+1. Register it as an additional model:
+```java
+public static final ModelResourceLocation ENGINE = ModelResourceLocation.standalone(SpaceXWorks.id("block/horizontal_test_stand_engine"));
+// ModelEvent.RegisterAdditional
+event.register(HorizontalTestStandRenderer.ENGINE);
+```
+2. In `HorizontalTestStandRenderer.render`, when the engine slot is non-empty:
+```java
+pose.pushPose();
+pose.translate(0.5, 0, 0.5);
+pose.mulPose(Axis.YP.rotationDegrees(-facing.toYRot() + 180)); // north=0, east=-90 (blockstate y:90), south=180, west=90
+pose.translate(-0.5, 0, -0.5);
+BakedModel m = Minecraft.getInstance().getModelManager().getModel(ENGINE);
+Minecraft.getInstance().getBlockRenderer().getModelRenderer().renderModel(pose.last(), buffers.getBuffer(RenderType.cutout()), null, m, 1f, 1f, 1f, light, overlay, ModelData.EMPTY, RenderType.cutout());
+pose.popPose();
+```
+   The rotation must match the blockstate (`facing=east` → `y:90` etc.); blockstate y rotations are clockwise seen from above, i.e. `Axis.YP.rotationDegrees(-y)`.
+3. The plume still starts at the nozzle exit (z = -8 px) and should be clipped/ended at the deflector face (z = -13 px … -16 px); in vis-3 (34b) it renders through the deflector.
