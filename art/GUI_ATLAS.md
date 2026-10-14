@@ -51,3 +51,28 @@ Close button `sideconfig_close` at panel-relative (92, 6). Tab icon `sideconfig_
 - Only the flat panel grey/bevel/slot greys were recoloured; slots, readouts and sprite regions keep their exact pixel positions. Blue header strip at y 3–4, orange footer line at y = h−6.
 - Not textured (drawn with `graphics.fill`): `LaunchConsoleScreen` (176×222), `FalconVehicleScreen` (176×222); `TestStandScreen` uses vanilla `furnace.png`. To restyle these, switch them to a texture – suggested panel colour 0xFFC4C8CE, slot 0xFF4E525A.
 - Giga Bay fluid bar is 12×70 in code; `fluid_bar_*` here are 18×72 (16×70 inner). Use `power_bar_*` (12×72 / 10×70 inner) proportions if the 12 px width must stay.
+
+## New screen backgrounds (B3b)
+
+### `textures/gui/launch_console_screen.png` – LaunchConsoleScreen, 176×222 (256×256 canvas)
+Recessed light readout panel at (5,4)–(170,165) behind the text lines (TEXT_TOP 5, LINE_HEIGHT 9, TEXT_BOTTOM 166, x = 8); faint guides every 9 px. Button bay outline at (6,166)–(169,214) around the vanilla buttons at y 168 and 192. Text colour 0x404040 stays readable.
+Java (`renderBg`): replace the `graphics.fill(...)` with
+```java
+private static final ResourceLocation TEXTURE = SpaceXWorks.id("textures/gui/launch_console_screen.png");
+graphics.blit(TEXTURE, leftPos, topPos, 0, 0, imageWidth, imageHeight, 256, 256);
+```
+
+### `textures/gui/falcon_vehicle.png` – FalconVehicleScreen, 176×222
+Slot wells (18×18 at slot−1): engines 3×3 at (8+18c, 18+18r) on a cluster plate (6,16)–(62,72); MVac (80,36); fairing (116,18); fins (116,36); legs (116,54); booster engine (134,36); player inventory at y 139/157/175 and hotbar 197. Readout recess (6,96)–(170,118) for the LOX (y 98, blue tab) and RP-1 (y 108, orange tab) lines. Labels title (8,6), MVAC (78,24), Mated (8,78) and inventory (8,127) sit on plain panel; Mate button (98,74,70×20) on plain panel.
+Java (`renderBg`): replace both the panel fill and the per-slot fill loop with
+```java
+private static final ResourceLocation TEXTURE = SpaceXWorks.id("textures/gui/falcon_vehicle.png");
+graphics.blit(TEXTURE, leftPos, topPos, 0, 0, imageWidth, imageHeight, 256, 256);
+```
+
+### `textures/gui/test_stand.png` – TestStandScreen, 176×166 (default size, vanilla furnace layout)
+Wells: engine (56,17), igniter (56,53), output (116,35) as a 26×26 large well like the furnace result; empty progress arrow at (79,34); readout recess (78,52)–(170,72) behind the LOX (80,54) and RP-1 (80,63) text; inventory 84/102/120, hotbar 142. **Full arrow sprite kept at u=176, v=14, 24×16** (same as furnace), so the existing progress blit works unchanged.
+Java: only change the texture constant:
+```java
+private static final ResourceLocation TEXTURE = SpaceXWorks.id("textures/gui/test_stand.png");
+```
