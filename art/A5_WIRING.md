@@ -45,3 +45,18 @@ pose.popPose();
 ```
    The rotation must match the blockstate (`facing=east` → `y:90` etc.); blockstate y rotations are clockwise seen from above, i.e. `Axis.YP.rotationDegrees(-y)`.
 3. The plume still starts at the nozzle exit (z = -8 px) and should be clipped/ended at the deflector face (z = -13 px … -16 px); in vis-3 (34b) it renders through the deflector.
+
+## Engine rework + deflector splash (vis-4)
+`block/horizontal_test_stand_engine` now has a stepped bell: 4 nozzle steps widening toward the exit (exit still at **z = -8 px**, 14×14 px, centred x 8 / y 10),
+then a copper throat ring, convergent section, dark chamber, injector dome, turbopump and turbine exhaust. `hts_engine.png` layout: v 0–3 copper (throat only),
+v 3–14 dark metal with regen tubes, v 14–16 sooty interior (exit face). Footprint and plume start point are unchanged.
+
+### Splash: `textures/block/test_fire_splash.png` (+ .mcmeta)
+64×512 vertical strip, 8 frames of 64×64, frametime 2, interpolate. Bright core at bottom-centre, flame fanning sideways and upward, alpha-faded edges.
+
+Render in `HorizontalTestStandRenderer`, **only while firing**:
+- Same render setup as the plume: translucent emissive (`RenderType.entityTranslucentEmissive` or the block-atlas sprite with a translucent type), `LightTexture.FULL_BRIGHT`, no culling.
+- Inside the same FACING rotation about the block centre, draw a quad in the plane of the deflector face, **z = -13/16** (block-local), i.e. facing the engine.
+- Centred on the plume axis horizontally (x = 0.5); bottom edge at the base plate top (y = 2/16) so the core sits low and the sheet fans up — the plume axis (y = 10/16) falls in the lower-middle of the sprite.
+- Size about **1.5 × 1.5 blocks** (x 0.5 ± 0.75, y 2/16 … 2/16 + 1.5) × throttle (0.6–1.0); optionally a second quad crossed at 90° (vertical plane along Z, half depth) for volume.
+- Offset 0.01 toward the engine to avoid z-fighting with the deflector.
