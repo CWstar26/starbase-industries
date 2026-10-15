@@ -28,6 +28,7 @@ public final class HorizontalTestStandRenderer implements BlockEntityRenderer<Ho
     public static final net.minecraft.client.resources.model.ModelResourceLocation ENGINE =
             net.minecraft.client.resources.model.ModelResourceLocation.standalone(
                     ResourceLocation.fromNamespaceAndPath(SpaceXWorks.MOD_ID, "block/horizontal_test_stand_engine"));
+    public static final ResourceLocation SPLASH = ResourceLocation.fromNamespaceAndPath(SpaceXWorks.MOD_ID, "block/test_fire_splash");
     public static final ResourceLocation PLUME = ResourceLocation.fromNamespaceAndPath(SpaceXWorks.MOD_ID, "block/test_fire_plume");
 
     public HorizontalTestStandRenderer(BlockEntityRendererProvider.Context context) {}
@@ -53,6 +54,7 @@ public final class HorizontalTestStandRenderer implements BlockEntityRenderer<Ho
         }
         if (be.firing()) {
             plume(be, partialTick, pose, buffer);
+            splash(be, pose, buffer);
         }
         pose.popPose();
     }
@@ -79,6 +81,29 @@ public final class HorizontalTestStandRenderer implements BlockEntityRenderer<Ho
         pose.popPose();
     }
 
+    /** Deflector splash: one quad facing the engine, bottom-centred, scaled by throttle (both windings: no culling). */
+    private static void splash(HorizontalTestStandBlockEntity be, PoseStack pose, MultiBufferSource buffer) {
+        int throttle = be.firingThrottle();
+        float size = (float) PlumeShape.splashSize(throttle);
+        int alpha = (int) Math.round(255 * PlumeShape.scale(throttle));
+        TextureAtlasSprite sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(SPLASH);
+        VertexConsumer vc = buffer.getBuffer(RenderType.entityTranslucentEmissive(InventoryMenu.BLOCK_ATLAS));
+        PoseStack.Pose p = pose.last();
+        float x0 = (float) (PlumeShape.SPLASH_CENTRE_X - size / 2), x1 = (float) (PlumeShape.SPLASH_CENTRE_X + size / 2);
+        float y0 = (float) PlumeShape.SPLASH_BOTTOM_Y, y1 = y0 + size;
+        float z = (float) PlumeShape.SPLASH_Z;
+        float u0 = sprite.getU0(), u1 = sprite.getU1(), vTop = sprite.getV0(), vBottom = sprite.getV1();
+        // Front (normal +Z, toward the engine) and back windings.
+        v(vc, p, x0, y0, z, u0, vBottom, alpha, 0, 0, 1);
+        v(vc, p, x1, y0, z, u1, vBottom, alpha, 0, 0, 1);
+        v(vc, p, x1, y1, z, u1, vTop, alpha, 0, 0, 1);
+        v(vc, p, x0, y1, z, u0, vTop, alpha, 0, 0, 1);
+        v(vc, p, x0, y1, z, u0, vTop, alpha, 0, 0, -1);
+        v(vc, p, x1, y1, z, u1, vTop, alpha, 0, 0, -1);
+        v(vc, p, x1, y0, z, u1, vBottom, alpha, 0, 0, -1);
+        v(vc, p, x0, y0, z, u0, vBottom, alpha, 0, 0, -1);
+    }
+
     /** Corners: nozzle-left, nozzle-right, end-right, end-left. Both windings, so it shows from either side. */
     private static void quad(VertexConsumer vc, PoseStack.Pose p, TextureAtlasSprite s, float vFrac, int a,
             float ax, float ay, float az, float bx, float by, float bz, float cx, float cy, float cz, float dx, float dy, float dz,
@@ -102,7 +127,7 @@ public final class HorizontalTestStandRenderer implements BlockEntityRenderer<Ho
     @Override
     public AABB getRenderBoundingBox(HorizontalTestStandBlockEntity be) {
         BlockPos p = be.getBlockPos();
-        double r = 1.0; // the model overhangs up to 1 block; the plume ends inside that at the deflector
+        double r = 1.0; // the model overhangs up to 1 block; plume and splash (0.75 half width) stay inside that
         return new AABB(p.getX() - r, p.getY(), p.getZ() - r, p.getX() + 1 + r, p.getY() + 2, p.getZ() + 1 + r);
     }
 }

@@ -88,4 +88,15 @@ class HorizontalTestStandTest {
         assertEquals(90.0F, PlumeShape.yRotation(90.0F));   // rotY(+90) turns -Z into -X: west
         assertEquals(-90.0F, PlumeShape.yRotation(270.0F)); // rotY(-90) turns -Z into +X: east
     }
+
+    @Test
+    void splashSitsOnTheDeflectorFaceAndScalesWithThrottle() {
+        assertEquals(-13.0 / 16.0 + 0.01, PlumeShape.SPLASH_Z, 1e-12);
+        assertTrue(PlumeShape.SPLASH_Z > PlumeShape.DEFLECTOR_Z, "offset toward the engine");
+        assertEquals(0.5, PlumeShape.SPLASH_CENTRE_X, 1e-12);
+        assertEquals(2.0 / 16.0, PlumeShape.SPLASH_BOTTOM_Y, 1e-12);
+        assertEquals(0.9, PlumeShape.splashSize(40), 1e-12);
+        assertEquals(1.5, PlumeShape.splashSize(100), 1e-12);
+        assertTrue(PlumeShape.SPLASH_BOTTOM_Y + PlumeShape.splashSize(100) <= 2.0, "inside the render box");
+    }
 }

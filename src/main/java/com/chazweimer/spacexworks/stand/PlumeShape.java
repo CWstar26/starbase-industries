@@ -76,4 +76,15 @@ public final class PlumeShape {
         double f = clipFraction(throttlePercent, time);
         return halfWidthAtNozzle(throttlePercent) + (halfWidthAtEnd(throttlePercent) - halfWidthAtNozzle(throttlePercent)) * f;
     }
+
+    /** Deflector splash (art/A5_WIRING.md, vis-4): one quad on the deflector face, 0.01 toward the engine. */
+    public static final double SPLASH_Z = DEFLECTOR_Z + 0.01;
+    public static final double SPLASH_CENTRE_X = 0.5;
+    public static final double SPLASH_BOTTOM_Y = 2.0 / 16.0;
+    public static final double SPLASH_SIZE = 1.5;
+
+    /** Splash edge length in blocks at this throttle: 1.5 x the plume's 0.6-1.0 scale. */
+    public static double splashSize(int throttlePercent) {
+        return SPLASH_SIZE * scale(throttlePercent);
+    }
 }
