@@ -90,6 +90,14 @@ class HorizontalTestStandTest {
     }
 
     @Test
+    void deflectorZMatchesTheStandModelsDeflectorFace() throws Exception {
+        String model = java.nio.file.Files.readString(java.nio.file.Path.of(
+                "src/main/resources/assets/spacexworks/models/block/horizontal_test_stand.json")).replaceAll("\\s", "");
+        assertTrue(model.contains("\"to\":[24,22,-13]"), "deflector's engine-side face at z -13 px");
+        assertEquals(-13.0 / 16.0, PlumeShape.DEFLECTOR_Z, 1e-12);
+    }
+
+    @Test
     void splashSitsOnTheDeflectorFaceAndScalesWithThrottle() {
         assertEquals(-13.0 / 16.0 + 0.01, PlumeShape.SPLASH_Z, 1e-12);
         assertTrue(PlumeShape.SPLASH_Z > PlumeShape.DEFLECTOR_Z, "offset toward the engine");

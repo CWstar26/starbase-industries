@@ -73,6 +73,7 @@ public final class DevTestCommands {
                         .then(Commands.literal("fail")
                                 .executes(ctx -> staticFire(ctx.getSource(), BlockPosArgument.getLoadedBlockPos(ctx, "console"), true)))))
                 .then(Commands.literal("merlins").executes(ctx -> merlins(ctx.getSource())))
+                .then(Commands.literal("buildall").executes(ctx -> BuildAllCommand.run(ctx.getSource())))
                 .then(Commands.literal("stockbay")
                         .then(Commands.argument("pos", BlockPosArgument.blockPos())
                                 .executes(ctx -> stock(ctx.getSource(), BlockPosArgument.getLoadedBlockPos(ctx, "pos"), false))

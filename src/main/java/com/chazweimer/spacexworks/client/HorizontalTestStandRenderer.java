@@ -70,7 +70,7 @@ public final class HorizontalTestStandRenderer implements BlockEntityRenderer<Ho
         int alpha = (int) Math.round(255 * PlumeShape.scale(throttle));
         // Animated block-atlas sprite: the 8 frames advance on their own (mcmeta frametime 2, interpolated).
         TextureAtlasSprite sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(PLUME);
-        VertexConsumer vc = buffer.getBuffer(RenderType.entityTranslucentEmissive(InventoryMenu.BLOCK_ATLAS));
+        VertexConsumer vc = buffer.getBuffer(FireRenderTypes.FIRE);
         pose.pushPose();
         pose.translate(PlumeShape.NOZZLE_X, PlumeShape.NOZZLE_Y, PlumeShape.NOZZLE_Z);
         PoseStack.Pose p = pose.last();
@@ -87,7 +87,7 @@ public final class HorizontalTestStandRenderer implements BlockEntityRenderer<Ho
         float size = (float) PlumeShape.splashSize(throttle);
         int alpha = (int) Math.round(255 * PlumeShape.scale(throttle));
         TextureAtlasSprite sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(SPLASH);
-        VertexConsumer vc = buffer.getBuffer(RenderType.entityTranslucentEmissive(InventoryMenu.BLOCK_ATLAS));
+        VertexConsumer vc = buffer.getBuffer(FireRenderTypes.FIRE);
         PoseStack.Pose p = pose.last();
         float x0 = (float) (PlumeShape.SPLASH_CENTRE_X - size / 2), x1 = (float) (PlumeShape.SPLASH_CENTRE_X + size / 2);
         float y0 = (float) PlumeShape.SPLASH_BOTTOM_Y, y1 = y0 + size;

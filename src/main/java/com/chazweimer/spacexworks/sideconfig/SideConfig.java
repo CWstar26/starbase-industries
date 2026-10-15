@@ -11,6 +11,8 @@ public final class SideConfig {
     public static final int DOWN = 0, UP = 1, NORTH = 2, SOUTH = 3, WEST = 4, EAST = 5;
     /** Menu button ids: BUTTON_BASE + target * FACES + face cycles that face of that target (port index, or 0). */
     public static final int BUTTON_BASE = 1000;
+    /** Q3: a capability query with no side always gets the locked default (input), whatever the faces are set to. */
+    public static final int NO_SIDE = -1;
 
     private final FaceMode[] modes = new FaceMode[FACES];
 

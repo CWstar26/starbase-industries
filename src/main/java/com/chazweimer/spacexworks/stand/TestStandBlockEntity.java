@@ -85,9 +85,7 @@ public class TestStandBlockEntity extends BlockEntity implements Container, Menu
     /** The two internal tanks as one standard FluidHandler (any mod's pipes), gated by the face's mode (B1). */
     @Nullable
     public IFluidHandler fluidHandler(@Nullable Direction side) {
-        if (side == null) {
-            return fluids;
-        }
+        // Q3: a query with no side gets the default (input) mode, same as the Giga Bay ports.
         return com.chazweimer.spacexworks.sideconfig.Gated.fluids(fluids, com.chazweimer.spacexworks.sideconfig.Gated.mode(sideConfig, side));
     }
 
@@ -110,9 +108,7 @@ public class TestStandBlockEntity extends BlockEntity implements Container, Menu
     /** B1: an input face inserts into the engine/igniter slots; an output face extracts from the output slot; off: none. */
     @Nullable
     public IItemHandler itemHandler(@Nullable Direction side) {
-        if (side == null) {
-            return inputItems;
-        }
+        // Q3: a query with no side gets the default (input) mode, same as the Giga Bay ports.
         var mode = com.chazweimer.spacexworks.sideconfig.Gated.mode(sideConfig, side);
         return com.chazweimer.spacexworks.sideconfig.Gated.items(
                 mode == com.chazweimer.spacexworks.sideconfig.FaceMode.OUTPUT ? outputItems : inputItems, mode);

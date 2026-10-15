@@ -53,6 +53,35 @@ class SideGateTest {
         assertEquals("n", SideGate.extract(FaceMode.OFF, "n", () -> "x"));
     }
 
+    /** Q3: no side = the default (input) mode on every machine, whatever its faces are set to. */
+    @Test
+    void noSideQueryUsesTheInputDefault() {
+        SideConfig config = new SideConfig();
+        for (int face = 0; face < SideConfig.FACES; face++) {
+            config.set(face, face % 2 == 0 ? FaceMode.OFF : FaceMode.OUTPUT);
+        }
+        FaceMode mode = config.get(SideConfig.NO_SIDE);
+        assertEquals(FaceMode.INPUT, mode);
+        assertSame(HANDLER, SideGate.expose(mode, () -> HANDLER), "still exposed");
+        assertEquals(500, SideGate.insertAmount(mode, () -> 500), "inserts");
+        assertEquals(0, SideGate.extractAmount(mode, () -> 300), "never extracts");
+    }
+
+    @Test
+    void standsVehicleAndPortsAllGateTheNoSideQuery() throws Exception {
+        assertTrue(src("sideconfig/Gated.java").contains("side == null ? SideConfig.NO_SIDE"));
+        String stand = src("stand/TestStandBlockEntity.java");
+        String vehicle = src("falcon/FalconVehicleBlockEntity.java");
+        String port = src("gigabay/GigaBayPortBlockEntity.java");
+        for (String s : new String[] {stand, vehicle, port}) {
+            assertFalse(s.contains("if (side == null)"), "no ungated no-side branch");
+            assertFalse(s.contains("side == null ? all"), "no ungated no-side branch");
+        }
+        assertTrue(stand.contains("Gated.fluids(fluids, com.chazweimer.spacexworks.sideconfig.Gated.mode(sideConfig, side))"));
+        assertTrue(vehicle.contains("return com.chazweimer.spacexworks.sideconfig.Gated.items(all, com.chazweimer.spacexworks.sideconfig.Gated.mode(sideConfig, side))"));
+        assertTrue(port.contains("Gated.mode(sideConfig, side)"));
+    }
+
     private static String src(String path) throws Exception {
         return Files.readString(Path.of("src/main/java/com/chazweimer/spacexworks/" + path));
     }

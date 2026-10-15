@@ -228,8 +228,8 @@ public final class FalconVehicleBlockEntity extends BlockEntity implements Conta
     @Nullable
     public net.neoforged.neoforge.items.IItemHandler itemHandler(@Nullable net.minecraft.core.Direction side) {
         net.neoforged.neoforge.items.IItemHandler all = new net.neoforged.neoforge.items.wrapper.InvWrapper(this);
-        return side == null ? all
-                : com.chazweimer.spacexworks.sideconfig.Gated.items(all, com.chazweimer.spacexworks.sideconfig.Gated.mode(sideConfig, side));
+        // Q3: a query with no side gets the default (input) mode, same as the Giga Bay ports.
+        return com.chazweimer.spacexworks.sideconfig.Gated.items(all, com.chazweimer.spacexworks.sideconfig.Gated.mode(sideConfig, side));
     }
 
     @Override

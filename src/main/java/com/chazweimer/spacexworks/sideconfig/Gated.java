@@ -14,7 +14,7 @@ public final class Gated {
     private Gated() {}
 
     public static FaceMode mode(SideConfig config, @Nullable Direction side) {
-        return side == null ? FaceMode.DEFAULT : config.get(side.get3DDataValue());
+        return config.get(side == null ? SideConfig.NO_SIDE : side.get3DDataValue());
     }
 
     @Nullable

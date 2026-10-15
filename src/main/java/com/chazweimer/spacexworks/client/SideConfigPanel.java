@@ -22,6 +22,10 @@ import java.util.function.Supplier;
 public final class SideConfigPanel {
     public static final ResourceLocation WIDGETS = SpaceXWorks.id("textures/gui/widgets.png");
     private static final int PANEL_W = 104, PANEL_H = 96, TAB = 22, FACE = 16, CLOSE = 9;
+    /** Title/name text row; the port-name area and its arrows follow the atlas's port-selector notes. */
+    private static final int TEXT_Y = 8, NAME_X = 13, NAME_W = 66, TITLE_W = 92 - 6 - 2;
+    private static final int ARROW_W = 7, ARROW_H = 11, ARROW_Y = TEXT_Y - 2;
+    private static final int LEFT_ARROW_X = NAME_X - 3 - ARROW_W, RIGHT_ARROW_X = NAME_X + NAME_W + 3;
     private static final int[][] GRID = {{1, 0}, {0, 1}, {1, 1}, {2, 1}, {3, 1}, {1, 2}}; // RelativeFace order: top, left, front, right, back, bottom
 
     /** One configurable block: a title, its front face (-1 none) and its face modes (client copy). */
@@ -101,13 +105,27 @@ public final class SideConfigPanel {
         }
         selected = Math.floorMod(selected, list.size());
         Target t = list.get(selected);
-        String title = list.size() > 1 ? t.title() + " " + (selected + 1) + "/" + list.size() : t.title();
         if (list.size() > 1) {
-            g.drawString(font, "<", px + 5, py + 8, 0x404040, false);
-            g.drawString(font, ">", px + 82, py + 8, 0x404040, false);
-            g.drawString(font, font.plainSubstrByWidth(title, 66), px + 13, py + 8, 0x404040, false);
+            // Port selector (art/GUI_ATLAS.md): arrows 3 px either side of the name area, y = textY - 2; the right
+            // arrow is anchored at the name area's max width so it doesn't jump while cycling.
+            // "Energy port 1/3" when it fits the name area, otherwise just the port name (never a cut-off count).
+            String counted = t.title() + " " + (selected + 1) + "/" + list.size();
+            String name = font.width(counted) <= NAME_W ? counted : t.title();
+            boolean overLeft = in(mx, my, px + LEFT_ARROW_X, py + ARROW_Y, ARROW_W, ARROW_H);
+            boolean overRight = in(mx, my, px + RIGHT_ARROW_X, py + ARROW_Y, ARROW_W, ARROW_H);
+            g.blit(WIDGETS, px + LEFT_ARROW_X, py + ARROW_Y, overLeft ? 208 : 200, 0, ARROW_W, ARROW_H, 256, 256);
+            g.blit(WIDGETS, px + RIGHT_ARROW_X, py + ARROW_Y, overRight ? 224 : 216, 0, ARROW_W, ARROW_H, 256, 256);
+            g.drawString(font, font.plainSubstrByWidth(name, NAME_W), px + NAME_X, py + TEXT_Y, 0x404040, false);
         } else {
-            g.drawString(font, font.plainSubstrByWidth(title, 84), px + 6, py + 8, 0x404040, false);
+            // Q5: the single-machine panel is titled just "Side configuration", shrunk only if it would reach the close button.
+            Component title = Component.translatable("gui.spacexworks.side_config");
+            int w = font.width(title);
+            float scale = w > TITLE_W ? (float) TITLE_W / w : 1f;
+            g.pose().pushPose();
+            g.pose().translate(px + 6, py + TEXT_Y + (1 - scale) * font.lineHeight / 2f, 0);
+            g.pose().scale(scale, scale, 1f);
+            g.drawString(font, title, 0, 0, 0x404040, false);
+            g.pose().popPose();
         }
         String hover = null;
         for (RelativeFace rf : RelativeFace.values()) {
@@ -150,11 +168,11 @@ public final class SideConfigPanel {
         if (list.isEmpty()) {
             return true;
         }
-        if (list.size() > 1 && in(mx, my, px + 3, py + 6, 9, 11)) {
+        if (list.size() > 1 && in(mx, my, px + LEFT_ARROW_X, py + ARROW_Y, ARROW_W, ARROW_H)) {
             selected = Math.floorMod(selected - 1, list.size());
             return true;
         }
-        if (list.size() > 1 && in(mx, my, px + 80, py + 6, 9, 11)) {
+        if (list.size() > 1 && in(mx, my, px + RIGHT_ARROW_X, py + ARROW_Y, ARROW_W, ARROW_H)) {
             selected = Math.floorMod(selected + 1, list.size());
             return true;
         }
