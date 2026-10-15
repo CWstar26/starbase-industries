@@ -71,6 +71,8 @@ public final class GigaBayControllerBlockEntity extends BlockEntity implements n
     private net.minecraft.core.Direction buildFacing = net.minecraft.core.Direction.NORTH;
     /** True when the queued blocks were taken from a survival inventory (they are refunded if the build cannot finish). */
     private boolean buildPaid;
+    /** Survival builds drop what they dig out of the ground; creative digs without drops. */
+    private boolean buildDrops;
     @Nullable
     private java.util.UUID buildOwner;
 
@@ -123,12 +125,14 @@ public final class GigaBayControllerBlockEntity extends BlockEntity implements n
     public int buildRemaining() { return buildQueue.size(); }
 
     /** Starts the auto-build; the blocks were already taken (paid) or it is creative (free). */
-    void beginBuild(List<GigaBayAutoBuild.Step> steps, List<BlockPos> clear, net.minecraft.core.Direction facing, boolean paid, java.util.UUID owner) {
+    void beginBuild(List<GigaBayAutoBuild.Step> steps, List<BlockPos> clear, net.minecraft.core.Direction facing, boolean paid,
+            boolean drops, java.util.UUID owner) {
         refundBuild(); // never stack a second paid queue on an unfinished one
         buildQueue.addAll(steps);
         clearQueue.addAll(clear);
         buildFacing = facing;
         buildPaid = paid;
+        buildDrops = drops;
         buildOwner = owner;
         setChanged();
     }
@@ -148,8 +152,11 @@ public final class GigaBayControllerBlockEntity extends BlockEntity implements n
         GigaBayAutoBuild.Step st = buildQueue.get(0);
         BlockPos p = GigaBayBuilder.world(worldPosition, buildFacing, st.x(), st.y(), st.z());
         if (!level.isLoaded(p)) return;
-        BlockState s = level.getBlockState(p);
-        if (GigaBayBuilder.free(s)) {
+        GigaBayAutoBuild.Action action = GigaBayBuilder.action(level, p, st); // re-checked: the world may have changed
+        if (action == GigaBayAutoBuild.Action.DIG_AND_PLACE && level instanceof ServerLevel server) {
+            GigaBayBuilder.dig(server, p, worldPosition.relative(buildFacing), buildDrops);
+            level.setBlock(p, GigaBayBuilder.state(st.part(), buildFacing), 3);
+        } else if (action == GigaBayAutoBuild.Action.PLACE) {
             level.setBlock(p, GigaBayBuilder.state(st.part(), buildFacing), 3);
         } else if (buildPaid) {
             // Something took the spot (or the right block is already there): give that block back, never place twice.
@@ -413,6 +420,7 @@ public final class GigaBayControllerBlockEntity extends BlockEntity implements n
             b.putLongArray("Clear", clearQueue.stream().mapToLong(BlockPos::asLong).toArray());
             b.putInt("Facing", buildFacing.get3DDataValue());
             b.putBoolean("Paid", buildPaid);
+            b.putBoolean("Drops", buildDrops);
             if (buildOwner != null) b.putUUID("Owner", buildOwner);
             tag.put("AutoBuild", b);
         }
@@ -440,6 +448,7 @@ public final class GigaBayControllerBlockEntity extends BlockEntity implements n
         buildQueue.clear();
         clearQueue.clear();
         buildPaid = false;
+        buildDrops = false;
         buildOwner = null;
         if (tag.contains("AutoBuild")) {
             CompoundTag b = tag.getCompound("AutoBuild");
@@ -451,6 +460,7 @@ public final class GigaBayControllerBlockEntity extends BlockEntity implements n
             for (long l : b.getLongArray("Clear")) clearQueue.add(BlockPos.of(l));
             buildFacing = net.minecraft.core.Direction.from3DDataValue(b.getInt("Facing"));
             buildPaid = b.getBoolean("Paid");
+            buildDrops = !b.contains("Drops") || b.getBoolean("Drops");
             if (b.hasUUID("Owner")) buildOwner = b.getUUID("Owner");
         }
     }

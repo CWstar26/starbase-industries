@@ -54,7 +54,32 @@ public final class GigaBayBuilder {
     }
 
     public static boolean free(BlockState s) {
-        return s.isAir() || s.canBeReplaced();
+        return s.isAir() || (s.canBeReplaced() && s.getFluidState().isEmpty());
+    }
+
+    /** Ordinary terrain the bottom layer may dig into (vanilla tags). */
+    public static boolean terrain(BlockState s) {
+        return s.is(net.minecraft.tags.BlockTags.DIRT) || s.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD)
+                || s.is(net.minecraft.tags.BlockTags.SAND) || s.is(net.minecraft.tags.BlockTags.MINEABLE_WITH_SHOVEL);
+    }
+
+    public static GigaBayAutoBuild.Action action(net.minecraft.world.level.Level level, BlockPos p, Step st) {
+        BlockState s = level.getBlockState(p);
+        return GigaBayAutoBuild.action(st.y(), new GigaBayAutoBuild.Found(s.isAir(), s.canBeReplaced(), correct(st.part(), s),
+                s.hasBlockEntity() || level.getBlockEntity(p) != null, !s.getFluidState().isEmpty(),
+                s.getDestroySpeed(level, p) < 0, s.is(net.neoforged.neoforge.common.Tags.Blocks.ORES), terrain(s)));
+    }
+
+    /**
+     * Digs one ground block as if mined: its drops pop out in front of the controller (outside the bay), none in creative.
+     */
+    public static void dig(ServerLevel level, BlockPos p, BlockPos dropAt, boolean drops) {
+        BlockState s = level.getBlockState(p);
+        if (drops) {
+            for (ItemStack st : Block.getDrops(s, level, p, null)) Block.popResource(level, dropAt, st);
+        }
+        level.levelEvent(2001, p, Block.getId(s)); // break particles and sound
+        level.setBlock(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
     }
 
     public static ItemStack item(Part part, int count) {
@@ -73,13 +98,14 @@ public final class GigaBayBuilder {
                 player.sendSystemMessage(Component.translatable("message.spacexworks.giga_bay.autobuild.outside", p.toShortString()));
                 return;
             }
-            BlockState s = level.getBlockState(p);
-            if (correct(st.part(), s)) continue; // already there: skipped and not charged
-            if (!free(s)) {
-                player.sendSystemMessage(blocked(s, p));
-                return;
+            switch (action(level, p, st)) {
+                case SKIP -> { continue; } // already there: skipped and not charged
+                case BLOCKED -> {
+                    player.sendSystemMessage(blocked(level.getBlockState(p), p));
+                    return;
+                }
+                default -> toPlace.add(st); // placed, or (bottom layer only) dug out of the ground and placed
             }
-            toPlace.add(st);
         }
         List<BlockPos> clear = new ArrayList<>();
         for (GigaBayAutoBuild.Cell c : GigaBayAutoBuild.inside()) {
@@ -90,7 +116,7 @@ public final class GigaBayBuilder {
             }
             BlockState s = level.getBlockState(p);
             if (s.isAir()) continue;
-            if (!s.canBeReplaced()) {
+            if (!free(s)) { // inside is never dug; fluids are refused
                 player.sendSystemMessage(blocked(s, p));
                 return;
             }
@@ -107,7 +133,7 @@ public final class GigaBayBuilder {
             return;
         }
         take(player, plan.take());
-        bay.beginBuild(toPlace, clear, facing, !plan.take().isEmpty(), player.getUUID());
+        bay.beginBuild(toPlace, clear, facing, !plan.take().isEmpty(), !player.getAbilities().instabuild, player.getUUID());
         player.sendSystemMessage(Component.translatable("message.spacexworks.giga_bay.autobuild.started", toPlace.size()));
     }
 

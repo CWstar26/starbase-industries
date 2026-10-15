@@ -115,4 +115,28 @@ public final class GigaBayAutoBuild {
         }
         return sb.toString();
     }
+
+    /** What the auto-build does at one shell position. */
+    public enum Action { SKIP, PLACE, DIG_AND_PLACE, BLOCKED }
+
+    /** Facts about the block at a position (filled in from the world by GigaBayBuilder). */
+    public record Found(boolean air, boolean replaceable, boolean correct, boolean blockEntity, boolean fluid,
+                        boolean unbreakable, boolean ore, boolean terrain) {}
+
+    /** The bottom layer (bay y 0, one block below the controller) is the only one that may go into the ground. */
+    public static final int DIG_LAYER = 0;
+
+    /**
+     * vis-5 ground rule. Already correct: skipped (not charged). Fluids (incl. waterlogged): refused anywhere.
+     * Air or replaceable: placed. Ordinary terrain (dirt/stone/sand/gravel/shovel terrain) in the bottom layer only:
+     * dug out (drops as if mined; none in creative) and placed. Block entities, ores, unbreakable blocks, and anything
+     * solid above the bottom layer: refused.
+     */
+    public static Action action(int y, Found f) {
+        if (f.correct()) return Action.SKIP;
+        if (f.fluid()) return Action.BLOCKED;
+        if (f.air() || (f.replaceable() && !f.blockEntity())) return Action.PLACE;
+        if (y == DIG_LAYER && f.terrain() && !f.blockEntity() && !f.unbreakable() && !f.ore()) return Action.DIG_AND_PLACE;
+        return Action.BLOCKED;
+    }
 }

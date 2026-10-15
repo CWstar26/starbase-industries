@@ -127,7 +127,53 @@ class GigaBayAutoBuildTest {
         assertTrue(be.contains("if (!level.isLoaded(p)) return;"), "waits for unloaded target chunks");
         assertTrue(be.contains("buildQueue.remove(0)"));
         assertTrue(read("src/main/java/com/chazweimer/spacexworks/gigabay/GigaBayControllerBlock.java").contains("bay.refundBuild()"), "broken controller refunds unplaced blocks");
-        assertTrue(be.contains("if (GigaBayBuilder.free(s))") && be.contains("} else if (buildPaid) {"), "an occupied spot refunds instead of placing twice");
+        assertTrue(be.contains("GigaBayBuilder.action(level, p, st); // re-checked") && be.contains("} else if (buildPaid) {"), "an occupied spot refunds instead of placing twice");
+    }
+
+    // vis-5 ground rule: Found(air, replaceable, correct, blockEntity, fluid, unbreakable, ore, terrain)
+    private static final GigaBayAutoBuild.Found GRASS = new GigaBayAutoBuild.Found(false, false, false, false, false, false, false, true);
+    private static GigaBayAutoBuild.Action at(int y, GigaBayAutoBuild.Found f) { return GigaBayAutoBuild.action(y, f); }
+
+    @Test
+    void groundIsDugOnlyInTheBottomLayer() {
+        assertEquals(0, GigaBayAutoBuild.DIG_LAYER, "one below the controller (controller at bay y 1)");
+        assertEquals(GigaBayAutoBuild.PORT_Y - 1, GigaBayAutoBuild.DIG_LAYER);
+        assertEquals(GigaBayAutoBuild.Action.DIG_AND_PLACE, at(0, GRASS));
+        for (int y = 1; y < GigaBayAutoBuild.HEIGHT; y++) {
+            assertEquals(GigaBayAutoBuild.Action.BLOCKED, at(y, GRASS), "terrain above the bottom layer is in the way (y " + y + ")");
+        }
+        // The old way: a frame already under the controller is correct, so nothing is dug or charged there.
+        assertEquals(GigaBayAutoBuild.Action.SKIP, at(0, new GigaBayAutoBuild.Found(false, false, true, false, false, false, false, false)));
+        // Air and replaceable plants are placed over, in any layer.
+        assertEquals(GigaBayAutoBuild.Action.PLACE, at(0, new GigaBayAutoBuild.Found(true, true, false, false, false, false, false, false)));
+        assertEquals(GigaBayAutoBuild.Action.PLACE, at(5, new GigaBayAutoBuild.Found(false, true, false, false, false, false, false, false)));
+    }
+
+    @Test
+    void bottomLayerRefusesBlockEntitiesOresUnbreakablesFluidsAndNonTerrain() {
+        // blockEntity, fluid, unbreakable, ore: each refused even when the block also carries a terrain tag
+        assertEquals(GigaBayAutoBuild.Action.BLOCKED, at(0, new GigaBayAutoBuild.Found(false, false, false, true, false, false, false, true)));
+        assertEquals(GigaBayAutoBuild.Action.BLOCKED, at(0, new GigaBayAutoBuild.Found(false, false, false, false, true, false, false, true)));
+        assertEquals(GigaBayAutoBuild.Action.BLOCKED, at(0, new GigaBayAutoBuild.Found(false, false, false, false, false, true, false, true)), "bedrock");
+        assertEquals(GigaBayAutoBuild.Action.BLOCKED, at(0, new GigaBayAutoBuild.Found(false, false, false, false, false, false, true, true)), "ores");
+        assertEquals(GigaBayAutoBuild.Action.BLOCKED, at(0, new GigaBayAutoBuild.Found(false, false, false, false, false, false, false, false)), "not ordinary terrain");
+        // Water is replaceable but a fluid: refused, never silently deleted.
+        assertEquals(GigaBayAutoBuild.Action.BLOCKED, at(0, new GigaBayAutoBuild.Found(false, true, false, false, true, false, false, false)));
+        assertEquals(GigaBayAutoBuild.Action.BLOCKED, at(7, new GigaBayAutoBuild.Found(false, true, false, false, true, false, false, false)));
+    }
+
+    @Test
+    void diggingUsesVanillaTerrainTagsAndDropsOnlyInSurvival() {
+        String b = read("src/main/java/com/chazweimer/spacexworks/gigabay/GigaBayBuilder.java");
+        for (String tag : new String[] {"BlockTags.DIRT", "BlockTags.BASE_STONE_OVERWORLD", "BlockTags.SAND", "BlockTags.MINEABLE_WITH_SHOVEL", "Tags.Blocks.ORES"}) {
+            assertTrue(b.contains(tag), tag);
+        }
+        assertTrue(b.contains("getDestroySpeed(level, p) < 0"), "unbreakable");
+        assertTrue(b.contains("if (drops) {") && b.contains("Block.getDrops(s, level, p, null)"), "dropped as if mined");
+        assertTrue(b.contains("!player.getAbilities().instabuild, player.getUUID()"), "creative digs without drops");
+        String be = read("src/main/java/com/chazweimer/spacexworks/gigabay/GigaBayControllerBlockEntity.java");
+        assertTrue(be.contains("GigaBayBuilder.dig(server, p, worldPosition.relative(buildFacing), buildDrops)"));
+        assertTrue(be.contains("b.putBoolean(\"Drops\", buildDrops)"), "survives unloads");
     }
 
     private static String read(String p) {
