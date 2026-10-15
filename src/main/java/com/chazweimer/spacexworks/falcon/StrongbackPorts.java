@@ -4,22 +4,30 @@ package com.chazweimer.spacexworks.falcon;
  * Cleanup milestone: the strongback's fueling ports (pure rules, no Minecraft classes).
  *
  * <p>Chaz (Oct 15): the LOX, RP-1 and power inputs sit on the BACK of the strongback (the face away from the pad and
- * rocket). Chosen layout (not locked): the back face of the strongback base is the LOX input, the block above it is the
- * RP-1 input and the next one up is the power input. Inputs are insert-only; nothing can be pulled out of them.
+ * rocket). Layout (Chaz, Oct 15 PM): LOX on strongback block 1 (the base), RP-1 on block 4, power on block 7, with two plain
+ * strongback blocks between each so neighbouring pipes/cables never connect into each other. Inputs are insert-only;
+ * nothing can be pulled out of them. The umbilical arms at blocks 10/40/52 are unaffected.
  */
 public final class StrongbackPorts {
     private StrongbackPorts() {}
 
     public enum Port { LOX, RP1, POWER }
 
-    /** Blocks above the strongback base for each port (LOX 0, RP-1 1, power 2). */
+    /** Gap between ports: every third strongback block (two plain blocks between each port). */
+    public static final int SPACING = 3;
+
+    /** Blocks above the strongback base for each port (LOX 0 = block 1, RP-1 3 = block 4, power 6 = block 7). */
     public static int dy(Port port) {
-        return port.ordinal();
+        return port.ordinal() * SPACING;
     }
 
     /** Port on the back face of the strongback block {@code dy} above the base, or null. */
     public static Port portAt(int dy) {
-        return dy >= 0 && dy < Port.values().length ? Port.values()[dy] : null;
+        if (dy < 0 || dy % SPACING != 0) {
+            return null;
+        }
+        int i = dy / SPACING;
+        return i < Port.values().length ? Port.values()[i] : null;
     }
 
     /** LOX port takes only LOX-family flight propellant, the RP-1 port only RP-1-family; coolant/catalyst never. */

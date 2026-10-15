@@ -59,7 +59,7 @@ public final class StrongbackBlockEntity extends BlockEntity implements net.mine
         }
     }
 
-    /** The port on this block's face {@code side} (back face of base/+1/+2), or null. A no-side query gets this block's port. */
+    /** The port on this block's face {@code side} (back face of blocks 1/4/7), or null. A no-side query gets this block's port. */
     @Nullable
     public StrongbackPorts.Port portOn(@Nullable Direction side) {
         if (level == null) return null;

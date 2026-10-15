@@ -27,7 +27,7 @@ public final class StrongbackRenderer implements BlockEntityRenderer<StrongbackB
 
     public StrongbackRenderer(BlockEntityRendererProvider.Context context) {}
 
-    /** Cleanup: back-face input port plates (LOX at the base, RP-1 one up, power two up). */
+    /** Cleanup: back-face input port plates (LOX on block 1 = base, RP-1 on block 4, power on block 7). */
     public static final ModelResourceLocation PORT_LOX = ModelResourceLocation.standalone(SpaceXWorks.id("block/strongback_port_lox"));
     public static final ModelResourceLocation PORT_RP1 = ModelResourceLocation.standalone(SpaceXWorks.id("block/strongback_port_rp1"));
     public static final ModelResourceLocation PORT_POWER = ModelResourceLocation.standalone(SpaceXWorks.id("block/strongback_port_power"));

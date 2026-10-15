@@ -11,13 +11,17 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 
 /**
- * Cleanup: strongback screen. PLACEHOLDER background (no strongback art exists yet): flat panel and wells in the
- * atlas-suggested colours (0xFFC4C8CE / 0xFF4E525A) with the widgets.png bars. Layout numbers here are placeholders.
+ * Cleanup: strongback screen. Background textures/gui/strongback.png (Graphics Lead, 6d56b6c) with the widgets.png bars
+ * on top: LOX/RP-1 18x72 bars at x 8/32 and the 12x72 power bar at x 58 sit 1 px inside the art's wells (x 7/31/57,
+ * y 14..87); captions land on the art's colour chips (y 89..97); status text in the art's panel from x 76.
  */
 public final class StrongbackScreen extends AbstractContainerScreen<StrongbackMenu> {
     private static final ResourceLocation WIDGETS = SpaceXWorks.id("textures/gui/widgets.png");
-    private static final int PANEL = 0xFFC4C8CE, WELL = 0xFF4E525A, TEXT = 0x404040;
-    static final int LOX_X = 8, RP1_X = 30, POWER_X = 52, BAR_Y = 15, FLUID_W = 18, POWER_W = 12, BAR_H = 72, TEXT_X = 72;
+    private static final ResourceLocation BACKGROUND = SpaceXWorks.id("textures/gui/strongback.png");
+    private static final int TEXT = 0x404040;
+    /** LOX bar tint (Graphics Lead): matches the LOX colour chip under the bar. */
+    static final int LOX_TINT = 0xAAD7F5;
+    static final int LOX_X = 8, RP1_X = 32, POWER_X = 58, BAR_Y = 15, FLUID_W = 18, POWER_W = 12, BAR_H = 72, TEXT_X = 76;
 
     public StrongbackScreen(StrongbackMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -53,26 +57,14 @@ public final class StrongbackScreen extends AbstractContainerScreen<StrongbackMe
 
     @Override
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
-        graphics.fill(leftPos, topPos, leftPos + imageWidth, topPos + imageHeight, PANEL);
-        graphics.fill(leftPos, topPos + 3, leftPos + imageWidth, topPos + 5, 0xFF1565C0); // header strip like the restyled panels
-        well(graphics, StrongbackMenu.ROCKET_X, StrongbackMenu.ROCKET_Y);
-        for (var slot : menu.slots) {
-            if (slot.index > 0 || slot.container instanceof Inventory) well(graphics, slot.x, slot.y);
-        }
-        fluidBar(graphics, LOX_X, menu.lox(), menu.loxRequired(), PropellantId.DENSIFIED_LOX_EARLY.tint());
+        graphics.blit(BACKGROUND, leftPos, topPos, 0, 0, 176, 194, 256, 256);
+        fluidBar(graphics, LOX_X, menu.lox(), menu.loxRequired(), LOX_TINT);
         fluidBar(graphics, RP1_X, menu.rp1(), menu.rp1Required(), PropellantId.DENSIFIED_RP1_MID.tint());
         graphics.blit(WIDGETS, leftPos + POWER_X, topPos + BAR_Y, 60, 0, POWER_W, BAR_H, 256, 256); // power_bar_empty
         int ph = (int) Math.min(70L, (long) menu.energy() * 70 / StrongbackBlockEntity.POWER_CAPACITY);
         if (ph > 0) {
             graphics.blit(WIDGETS, leftPos + POWER_X + 1, topPos + BAR_Y + 1 + 70 - ph, 73, 1 + 70 - ph, 10, ph, 256, 256); // power_bar_fill
         }
-    }
-
-    private void well(GuiGraphics g, int x, int y) {
-        // 18x18 well: dark top/left edge, light bottom/right edge, slot grey inside (vanilla bevel, atlas colours).
-        g.fill(leftPos + x - 1, topPos + y - 1, leftPos + x + 17, topPos + y + 17, 0xFF222428);
-        g.fill(leftPos + x, topPos + y, leftPos + x + 17, topPos + y + 17, 0xFFECF0F4);
-        g.fill(leftPos + x, topPos + y, leftPos + x + 16, topPos + y + 16, WELL);
     }
 
     private void fluidBar(GuiGraphics g, int x, int amount, int required, int tint) {

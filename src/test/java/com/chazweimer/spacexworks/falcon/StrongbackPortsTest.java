@@ -9,9 +9,14 @@ class StrongbackPortsTest {
     @Test
     void portsStackUpTheBackFromTheBase() {
         assertEquals(StrongbackPorts.Port.LOX, StrongbackPorts.portAt(0));
-        assertEquals(StrongbackPorts.Port.RP1, StrongbackPorts.portAt(1));
-        assertEquals(StrongbackPorts.Port.POWER, StrongbackPorts.portAt(2));
-        assertNull(StrongbackPorts.portAt(3));
+        assertEquals(StrongbackPorts.Port.RP1, StrongbackPorts.portAt(3));
+        assertEquals(StrongbackPorts.Port.POWER, StrongbackPorts.portAt(6));
+        for (int dy : new int[] {1, 2, 4, 5, 7, 9, 39, 51}) {
+            assertNull(StrongbackPorts.portAt(dy), "plain block " + (dy + 1));
+        }
+        assertEquals(0, StrongbackPorts.dy(StrongbackPorts.Port.LOX), "LOX on block 1");
+        assertEquals(3, StrongbackPorts.dy(StrongbackPorts.Port.RP1), "RP-1 on block 4");
+        assertEquals(6, StrongbackPorts.dy(StrongbackPorts.Port.POWER), "power on block 7");
         assertNull(StrongbackPorts.portAt(-1));
         for (StrongbackPorts.Port p : StrongbackPorts.Port.values()) {
             assertEquals(p, StrongbackPorts.portAt(StrongbackPorts.dy(p)));
@@ -53,5 +58,19 @@ class StrongbackPortsTest {
         assertEquals(StrongbackPorts.PadState.NO_STRUCTURE, StrongbackPorts.padState(false, false, true));
         assertEquals(StrongbackPorts.PadState.CENTRE_BLOCKED, StrongbackPorts.padState(false, true, false));
         assertEquals(StrongbackPorts.PadState.READY, StrongbackPorts.padState(false, true, true));
+    }
+
+    @Test
+    void portsAreSpreadAndClearOfTheArms() {
+        StrongbackPorts.Port[] ports = StrongbackPorts.Port.values();
+        for (int i = 1; i < ports.length; i++) {
+            assertEquals(3, StrongbackPorts.dy(ports[i]) - StrongbackPorts.dy(ports[i - 1]), "two plain blocks between ports");
+        }
+        for (StrongbackPorts.Port p : ports) {
+            for (int arm : LaunchStructure.UMBILICAL_BLOCKS) {
+                assertNotEquals(arm, StrongbackPorts.dy(p) + 1, "port block clear of arm block " + arm);
+                assertNotEquals(arm, StrongbackPorts.dy(p), "port offset clear of arm block " + arm);
+            }
+        }
     }
 }

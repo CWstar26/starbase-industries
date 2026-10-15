@@ -68,4 +68,16 @@ class CleanupScreensTest {
         assertTrue(be.contains("return net.neoforged.neoforge.fluids.FluidStack.EMPTY; // insert-only"));
         assertTrue(src("falcon/FalconVehicleBlockEntity.java").contains("private static final int TRANSFER_MB = 500;"));
     }
+
+    @Test
+    void strongbackScreenUsesTheArtBackground() throws Exception {
+        String screen = src("client/StrongbackScreen.java");
+        assertTrue(screen.contains("graphics.blit(BACKGROUND, leftPos, topPos, 0, 0, 176, 194, 256, 256);"));
+        assertTrue(screen.contains("SpaceXWorks.id(\"textures/gui/strongback.png\")"));
+        assertTrue(screen.contains("LOX_X = 8, RP1_X = 32, POWER_X = 58,"), "bars inside the art's wells");
+        assertTrue(screen.contains("TEXT_X = 76;"));
+        assertTrue(screen.contains("LOX_TINT = 0xAAD7F5;"));
+        assertFalse(screen.contains("graphics.fill("), "no placeholder panel fills");
+        assertTrue(screen.contains("this.imageHeight = 194;"));
+    }
 }

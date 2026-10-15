@@ -141,7 +141,7 @@
   "message.spacexworks.place_via_strongback": "Place the Falcon through the strongback: right-click the strongback and put it in the rocket slot.",
   "tooltip.spacexworks.falcon_place": "Place on the pad through the strongback screen's rocket slot.",
   "tooltip.spacexworks.strongback.screen": "Right-click: strongback screen. Put a Falcon in the rocket slot to place and mate it on the pad.",
-  "tooltip.spacexworks.strongback.ports": "Back face (away from the pad): LOX input at the base, RP-1 input one block up, power input two up.",
+  "tooltip.spacexworks.strongback.ports": "Back face (away from the pad): LOX input on block 1 (the base), RP-1 input on block 4, power input on block 7.",
   "gui.spacexworks.strongback": "Strongback",
   "gui.spacexworks.strongback.rocket": "Rocket",
   "gui.spacexworks.strongback.pad.ready": "Pad: ready",
