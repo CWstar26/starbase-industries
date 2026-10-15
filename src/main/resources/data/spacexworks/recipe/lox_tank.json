@@ -1,0 +1,16 @@
+{
+  "neoforge:conditions": [
+    { "type": "neoforge:mod_loaded", "modid": "mekanism" }
+  ],
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    { "item": "mekanism:basic_fluid_tank" },
+    { "tag": "c:ingots/steel" },
+    { "tag": "c:ingots/steel" },
+    { "tag": "c:ingots/steel" },
+    { "tag": "c:ingots/steel" },
+    { "item": "minecraft:ice" }
+  ],
+  "result": { "id": "spacexworks:lox_tank", "count": 1 }
+}

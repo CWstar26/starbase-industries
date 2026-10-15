@@ -9,7 +9,7 @@
     { "tag": "c:ingots/steel" },
     { "item": "create:precision_mechanism" },
     { "item": "minecraft:comparator" },
-    { "item": "minecraft:redstone_block" }
+    { "item": "create:andesite_casing" }
   ],
   "result": { "id": "spacexworks:horizontal_test_stand", "count": 1 }
 }
