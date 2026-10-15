@@ -12,6 +12,10 @@ import org.jetbrains.annotations.Nullable;
 public final class GigaBayPortBlock extends BaseEntityBlock {
     public enum Kind { ENERGY, ITEM, FLUID }
 
+    /** B1: the front faces the player who placed it (ports sit on wall faces only, so horizontal). */
+    public static final net.minecraft.world.level.block.state.properties.DirectionProperty FACING =
+            net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING;
+
     private final Kind kind;
     private final MapCodec<GigaBayPortBlock> codec;
 
@@ -19,6 +23,27 @@ public final class GigaBayPortBlock extends BaseEntityBlock {
         super(properties);
         this.kind = kind;
         this.codec = simpleCodec(p -> new GigaBayPortBlock(p, kind));
+        registerDefaultState(stateDefinition.any().setValue(FACING, net.minecraft.core.Direction.NORTH));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<net.minecraft.world.level.block.Block, BlockState> builder) {
+        builder.add(FACING);
+    }
+
+    @Override
+    public BlockState getStateForPlacement(net.minecraft.world.item.context.BlockPlaceContext ctx) {
+        return defaultBlockState().setValue(FACING, ctx.getHorizontalDirection().getOpposite());
+    }
+
+    @Override
+    protected BlockState rotate(BlockState state, net.minecraft.world.level.block.Rotation rotation) {
+        return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
+    }
+
+    @Override
+    protected BlockState mirror(BlockState state, net.minecraft.world.level.block.Mirror mirror) {
+        return state.rotate(mirror.getRotation(state.getValue(FACING)));
     }
 
     @Override

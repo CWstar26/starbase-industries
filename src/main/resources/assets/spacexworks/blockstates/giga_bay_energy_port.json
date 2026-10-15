@@ -1,1 +1,1 @@
-{"variants":{"":{"model":"spacexworks:block/giga_bay_energy_port"}}}
+{"variants": {"facing=north": {"model": "spacexworks:block/giga_bay_energy_port"}, "facing=east": {"model": "spacexworks:block/giga_bay_energy_port", "y": 90}, "facing=south": {"model": "spacexworks:block/giga_bay_energy_port", "y": 180}, "facing=west": {"model": "spacexworks:block/giga_bay_energy_port", "y": 270}}}
