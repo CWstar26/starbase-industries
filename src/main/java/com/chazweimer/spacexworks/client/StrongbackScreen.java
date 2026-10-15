@@ -80,12 +80,12 @@ public final class StrongbackScreen extends AbstractContainerScreen<StrongbackMe
 
     @Override
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
-        graphics.drawString(font, title, 8, 6, TEXT, false);
+        graphics.drawString(font, title, 8, 4, TEXT, false);
         graphics.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, TEXT, false);
         caption(graphics, "LOX", LOX_X, FLUID_W);
         caption(graphics, "RP-1", RP1_X, FLUID_W);
         caption(graphics, "RF", POWER_X, POWER_W);
-        int x = StrongbackMenu.ROCKET_X + 20;
+        int x = StrongbackMenu.ROCKET_X + 24;
         graphics.drawString(font, Component.translatable("gui.spacexworks.strongback.rocket"), x, StrongbackMenu.ROCKET_Y + 4, TEXT, false);
         String pad = "gui.spacexworks.strongback.pad." + menu.padState().name().toLowerCase(java.util.Locale.ROOT);
         line(graphics, 0, Component.translatable(pad));
