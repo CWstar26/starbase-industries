@@ -9,6 +9,10 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
 public final class FalconVehicleScreen extends AbstractContainerScreen<FalconVehicleMenu> {
+    /** B3b art (art/GUI_ATLAS.md): slot wells, readout recess and button panel at the menu's coordinates. */
+    private static final net.minecraft.resources.ResourceLocation TEXTURE =
+            com.chazweimer.spacexworks.SpaceXWorks.id("textures/gui/falcon_vehicle.png");
+
     private final SideConfigPanel sideConfig;
 
     public FalconVehicleScreen(FalconVehicleMenu menu, Inventory inventory, Component title) {
@@ -40,10 +44,7 @@ public final class FalconVehicleScreen extends AbstractContainerScreen<FalconVeh
 
     @Override
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
-        graphics.fill(leftPos, topPos, leftPos + imageWidth, topPos + imageHeight, 0xFFC6C6C6);
-        for (var slot : menu.slots) {
-            graphics.fill(leftPos + slot.x - 1, topPos + slot.y - 1, leftPos + slot.x + 17, topPos + slot.y + 17, 0xFF8B8B8B);
-        }
+        graphics.blit(TEXTURE, leftPos, topPos, 0, 0, imageWidth, imageHeight, 256, 256);
     }
 
     @Override

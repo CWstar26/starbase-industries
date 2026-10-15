@@ -73,6 +73,9 @@ public final class ModFalcon {
     public static final DeferredHolder<MenuType<?>, MenuType<com.chazweimer.spacexworks.falcon.LaunchConsoleSlotsMenu>> CONSOLE_SLOTS_MENU =
             MENUS.register("launch_console_slots", () -> IMenuTypeExtension.create(com.chazweimer.spacexworks.falcon.LaunchConsoleSlotsMenu::fromNetwork));
 
+    public static final DeferredHolder<MenuType<?>, MenuType<com.chazweimer.spacexworks.falcon.StrongbackMenu>> STRONGBACK_MENU =
+            MENUS.register("strongback", () -> IMenuTypeExtension.create(com.chazweimer.spacexworks.falcon.StrongbackMenu::fromNetwork));
+
     public static final DeferredHolder<EntityType<?>, EntityType<FalconAscentEntity>> ASCENT = ENTITIES.register("falcon_ascent", () ->
             EntityType.Builder.<FalconAscentEntity>of(FalconAscentEntity::new, MobCategory.MISC)
                     .sized(0.9F, 0.9F)
@@ -96,10 +99,19 @@ public final class ModFalcon {
     private static void registerCapabilities(net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, VEHICLE_BE.get(),
                 com.chazweimer.spacexworks.falcon.FalconVehicleBlockEntity::itemHandler);
+        // Cleanup (Chaz, Oct 15): LOX / RP-1 / power inputs on the strongback's back face, standard NeoForge capabilities.
+        event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, STRONGBACK_BE.get(),
+                StrongbackBlockEntity::fluidPort);
+        event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, STRONGBACK_BE.get(),
+                StrongbackBlockEntity::energyPort);
     }
 
     public static void addCreative(CreativeModeTab.Output output) {
         output.accept(VEHICLE_ITEM.get());
+        // Cleanup: the expendable Falcon (Q45 b) gets its own creative entry.
+        net.minecraft.world.item.ItemStack expendable = new net.minecraft.world.item.ItemStack(VEHICLE_ITEM.get());
+        expendable.set(ModComponents.EXPENDABLE.get(), net.minecraft.util.Unit.INSTANCE);
+        output.accept(expendable);
         output.accept(FAIRING.get());
         output.accept(FINS.get());
         output.accept(LEGS.get());

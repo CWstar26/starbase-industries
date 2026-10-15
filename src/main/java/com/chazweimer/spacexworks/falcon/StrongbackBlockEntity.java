@@ -10,7 +10,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
-public final class StrongbackBlockEntity extends BlockEntity {
+public final class StrongbackBlockEntity extends BlockEntity implements net.minecraft.world.MenuProvider {
     @Nullable
     private BlockPos vehiclePos;
 
@@ -20,6 +20,163 @@ public final class StrongbackBlockEntity extends BlockEntity {
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, StrongbackBlockEntity strongback) {
         strongback.fuel();
+        if (level.getGameTime() % 20L == 0L && state.getValue(StrongbackBlock.PART) == StrongbackBlock.Part.BASE) {
+            // The back face follows the pad: re-announce the ports when the pad direction changes.
+            Direction now = StrongbackBlock.padDirection(level, pos);
+            if (now != strongback.lastPad) {
+                strongback.lastPad = now;
+                invalidatePorts(level, pos);
+            }
+        }
+    }
+
+    @Nullable
+    private Direction lastPad;
+
+    /**
+     * Power input buffer (cleanup). No power cost is locked, so power is accepted and stored but fueling does not need
+     * it. Capacity reuses the Giga Bay's locked 5,000,000 RF buffer (open question for Chaz).
+     */
+    public static final int POWER_CAPACITY = com.chazweimer.spacexworks.gigabay.GigaBayMath.BUFFER_CAPACITY;
+
+    private final net.neoforged.neoforge.energy.EnergyStorage power =
+            new net.neoforged.neoforge.energy.EnergyStorage(POWER_CAPACITY, POWER_CAPACITY, 0) {
+                @Override
+                public int receiveEnergy(int amount, boolean simulate) {
+                    int got = super.receiveEnergy(amount, simulate);
+                    if (got > 0 && !simulate) setChanged();
+                    return got;
+                }
+            };
+
+    public int energy() {
+        return power.getEnergyStored();
+    }
+
+    public static void invalidatePorts(Level level, BlockPos base) {
+        for (StrongbackPorts.Port port : StrongbackPorts.Port.values()) {
+            level.invalidateCapabilities(base.above(StrongbackPorts.dy(port)));
+        }
+    }
+
+    /** The port on this block's face {@code side} (back face of base/+1/+2), or null. A no-side query gets this block's port. */
+    @Nullable
+    public StrongbackPorts.Port portOn(@Nullable Direction side) {
+        if (level == null) return null;
+        BlockPos base = StrongbackBlock.base(level, worldPosition);
+        StrongbackPorts.Port port = StrongbackPorts.portAt(worldPosition.getY() - base.getY());
+        if (port == null) return null;
+        Direction pad = StrongbackBlock.padDirection(level, base);
+        if (pad == null) return null;
+        return side == null || side == pad.getOpposite() ? port : null;
+    }
+
+    @Nullable
+    private StrongbackBlockEntity baseEntity() {
+        if (level == null) return null;
+        return level.getBlockEntity(StrongbackBlock.base(level, worldPosition)) instanceof StrongbackBlockEntity b ? b : null;
+    }
+
+    /** Fluid capability: insert-only, LOX port takes LOX-family flight propellant only, RP-1 port RP-1-family only. */
+    @Nullable
+    public net.neoforged.neoforge.fluids.capability.IFluidHandler fluidPort(@Nullable Direction side) {
+        StrongbackPorts.Port port = portOn(side);
+        if (port != StrongbackPorts.Port.LOX && port != StrongbackPorts.Port.RP1) return null;
+        return new PortFluid(port);
+    }
+
+    /** Energy capability on the power port: receive-only into the base's buffer. */
+    @Nullable
+    public net.neoforged.neoforge.energy.IEnergyStorage energyPort(@Nullable Direction side) {
+        if (portOn(side) != StrongbackPorts.Port.POWER) return null;
+        StrongbackBlockEntity base = baseEntity();
+        return base == null ? null : base.power;
+    }
+
+    /** Fueling through a port follows the same rule as the tank pull: mated rocket and umbilicals connected. */
+    @Nullable
+    FalconVehicleBlockEntity fuelTarget() {
+        StrongbackBlockEntity base = baseEntity();
+        if (base == null) return null;
+        FalconVehicleBlockEntity vehicle = base.vehicle();
+        LaunchConsoleBlockEntity console = base.console();
+        return vehicle != null && console != null && console.umbilicalsConnected() ? vehicle : null;
+    }
+
+    private final class PortFluid implements net.neoforged.neoforge.fluids.capability.IFluidHandler {
+        private final StrongbackPorts.Port port;
+
+        PortFluid(StrongbackPorts.Port port) {
+            this.port = port;
+        }
+
+        @Override
+        public int getTanks() {
+            return 1;
+        }
+
+        @Override
+        public net.neoforged.neoforge.fluids.FluidStack getFluidInTank(int tank) {
+            return net.neoforged.neoforge.fluids.FluidStack.EMPTY; // pass-through: the propellant lives in the rocket
+        }
+
+        @Override
+        public int getTankCapacity(int tank) {
+            FalconVehicleBlockEntity v = fuelTarget();
+            return v == null ? 0 : v.portRoom(port == StrongbackPorts.Port.LOX);
+        }
+
+        @Override
+        public boolean isFluidValid(int tank, net.neoforged.neoforge.fluids.FluidStack stack) {
+            com.chazweimer.spacexworks.propellant.PropellantId id =
+                    stack.isEmpty() ? null : com.chazweimer.spacexworks.propellant.PropellantId.fromFluid(stack.getFluid());
+            return id != null && StrongbackPorts.accepts(port, id.isFlightPropellant(), FalconVehicleBlockEntity.isLoxFamily(id));
+        }
+
+        @Override
+        public int fill(net.neoforged.neoforge.fluids.FluidStack resource, FluidAction action) {
+            if (!isFluidValid(0, resource)) return 0;
+            FalconVehicleBlockEntity v = fuelTarget();
+            if (v == null) return 0;
+            return v.fillFromPort(com.chazweimer.spacexworks.propellant.PropellantId.fromFluid(resource.getFluid()),
+                    resource.getAmount(), action.execute());
+        }
+
+        @Override
+        public net.neoforged.neoforge.fluids.FluidStack drain(net.neoforged.neoforge.fluids.FluidStack resource, FluidAction action) {
+            return net.neoforged.neoforge.fluids.FluidStack.EMPTY; // insert-only
+        }
+
+        @Override
+        public net.neoforged.neoforge.fluids.FluidStack drain(int maxDrain, FluidAction action) {
+            return net.neoforged.neoforge.fluids.FluidStack.EMPTY;
+        }
+    }
+
+    /** Something on the far side of this port's back face offers the matching capability (a pipe or cable is attached). */
+    public boolean portConnected(StrongbackPorts.Port port) {
+        if (level == null) return false;
+        BlockPos base = StrongbackBlock.base(level, worldPosition);
+        Direction pad = StrongbackBlock.padDirection(level, base);
+        if (pad == null) return false;
+        Direction back = pad.getOpposite();
+        BlockPos at = base.above(StrongbackPorts.dy(port));
+        if (!(level.getBlockState(at).getBlock() instanceof StrongbackBlock)) return false;
+        BlockPos outside = at.relative(back);
+        return port == StrongbackPorts.Port.POWER
+                ? level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, outside, pad) != null
+                : level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, outside, pad) != null;
+    }
+
+    @Override
+    public net.minecraft.network.chat.Component getDisplayName() {
+        return net.minecraft.network.chat.Component.translatable("gui.spacexworks.strongback");
+    }
+
+    @Override
+    public net.minecraft.world.inventory.AbstractContainerMenu createMenu(int id, net.minecraft.world.entity.player.Inventory inventory,
+                                                                         net.minecraft.world.entity.player.Player player) {
+        return new StrongbackMenu(id, inventory, this);
     }
 
     public boolean link(BlockPos vehicle) {
@@ -64,7 +221,7 @@ public final class StrongbackBlockEntity extends BlockEntity {
     }
 
     @Nullable
-    private LaunchConsoleBlockEntity console() {
+    LaunchConsoleBlockEntity console() {
         if (level == null) {
             return null;
         }
@@ -82,11 +239,17 @@ public final class StrongbackBlockEntity extends BlockEntity {
         if (vehiclePos != null) {
             tag.putLong("Vehicle", vehiclePos.asLong());
         }
+        if (power.getEnergyStored() > 0) {
+            tag.put("Energy", power.serializeNBT(registries));
+        }
     }
 
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         vehiclePos = tag.contains("Vehicle") ? BlockPos.of(tag.getLong("Vehicle")) : null;
+        if (tag.contains("Energy")) {
+            power.deserializeNBT(registries, tag.get("Energy"));
+        }
     }
 }

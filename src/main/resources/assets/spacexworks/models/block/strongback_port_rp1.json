@@ -1,0 +1,130 @@
+{
+ "_note": "Cleanup: strongback back-face input port plate, drawn by StrongbackRenderer with north facing away from the pad. Render only (no collision). Existing art reused: Giga Bay port faces, umbilical LOX/RP-1 colour stripes.",
+ "textures": {
+  "port": "spacexworks:block/giga_bay_fluid_port",
+  "particle": "spacexworks:block/giga_bay_fluid_port",
+  "rim": "spacexworks:block/umbilical_rp1"
+ },
+ "elements": [
+  {
+   "name": "colour rim",
+   "from": [
+    0.5,
+    0.5,
+    -1
+   ],
+   "to": [
+    15.5,
+    15.5,
+    0
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#rim"
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#rim"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#rim"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#rim"
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#rim"
+    }
+   }
+  },
+  {
+   "name": "port",
+   "from": [
+    2.5,
+    2.5,
+    -1.5
+   ],
+   "to": [
+    13.5,
+    13.5,
+    -1
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#port"
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      1,
+      16
+     ],
+     "texture": "#rim"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      1,
+      16
+     ],
+     "texture": "#rim"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      16,
+      1
+     ],
+     "texture": "#rim"
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      16,
+      1
+     ],
+     "texture": "#rim"
+    }
+   }
+  }
+ ]
+}

@@ -11,6 +11,10 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
 public final class LaunchConsoleScreen extends AbstractContainerScreen<LaunchConsoleMenu> {
+    /** B3b art (art/GUI_ATLAS.md): 176x222 on a 256x256 canvas. */
+    private static final net.minecraft.resources.ResourceLocation TEXTURE =
+            com.chazweimer.spacexworks.SpaceXWorks.id("textures/gui/launch_console_screen.png");
+
     public LaunchConsoleScreen(LaunchConsoleMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
         this.imageWidth = 176;
@@ -56,7 +60,7 @@ public final class LaunchConsoleScreen extends AbstractContainerScreen<LaunchCon
 
     @Override
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
-        graphics.fill(leftPos, topPos, leftPos + imageWidth, topPos + imageHeight, 0xFFC6C6C6);
+        graphics.blit(TEXTURE, leftPos, topPos, 0, 0, imageWidth, imageHeight, 256, 256);
     }
 
     @Override

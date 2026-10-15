@@ -9,7 +9,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 
 public final class TestStandScreen extends AbstractContainerScreen<TestStandMenu> {
-    private static final ResourceLocation TEXTURE = ResourceLocation.withDefaultNamespace("textures/gui/container/furnace.png");
+    private static final ResourceLocation TEXTURE = com.chazweimer.spacexworks.SpaceXWorks.id("textures/gui/test_stand.png"); // B3b art; full arrow kept at u176 v14
 
     private final SideConfigPanel sideConfig;
 

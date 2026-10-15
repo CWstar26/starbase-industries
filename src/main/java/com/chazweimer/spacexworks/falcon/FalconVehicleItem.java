@@ -18,6 +18,18 @@ public final class FalconVehicleItem extends BlockItem {
         super(block, properties);
     }
 
+    /**
+     * Chaz (Oct 15): the rocket is placed ONLY through the strongback screen's rocket slot. Hand placement (on the
+     * strongback side face or anywhere else) is refused with a hint.
+     */
+    @Override
+    public net.minecraft.world.InteractionResult place(net.minecraft.world.item.context.BlockPlaceContext context) {
+        if (context.getPlayer() != null && !context.getLevel().isClientSide()) {
+            context.getPlayer().displayClientMessage(Component.translatable(FalconMessages.PLACE_VIA_STRONGBACK), true);
+        }
+        return net.minecraft.world.InteractionResult.FAIL;
+    }
+
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         CustomData data = stack.get(DataComponents.CUSTOM_DATA);
@@ -36,6 +48,7 @@ public final class FalconVehicleItem extends BlockItem {
         if (stack.has(com.chazweimer.spacexworks.registry.ModComponents.EXPENDABLE.get())) {
             tooltip.add(Component.translatable("tooltip.spacexworks.expendable").withStyle(ChatFormatting.RED));
         }
+        tooltip.add(Component.translatable("tooltip.spacexworks.falcon_place").withStyle(ChatFormatting.DARK_GRAY));
         ItemContainerContents engines = stack.get(DataComponents.CONTAINER);
         if (engines != null) {
             net.minecraft.core.NonNullList<ItemStack> slots =

@@ -100,7 +100,7 @@ public final class ModMerlin {
     }
 
     public static void addCreative(CreativeModeTab.Output output) {
-        output.accept(INCOMPLETE.get());
+        // Cleanup: incomplete_merlin is a sequenced-assembly intermediate; hidden from the creative tab (still registered).
         output.accept(TURBOPUMP.get());
         output.accept(FACEPLATE.get());
         output.accept(CHAMBER.get());

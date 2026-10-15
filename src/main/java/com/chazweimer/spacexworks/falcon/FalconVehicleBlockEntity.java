@@ -369,9 +369,51 @@ public final class FalconVehicleBlockEntity extends BlockEntity implements Conta
         setChanged();
     }
 
+    /** Game tick the per-tick transfer budget below belongs to; LOX and RP-1 each move at most TRANSFER_MB per tick. */
+    private long budgetTick = Long.MIN_VALUE;
+    private int loxMovedThisTick;
+    private int rp1MovedThisTick;
+
+    private void rollBudget() {
+        long now = level == null ? 0L : level.getGameTime();
+        if (now != budgetTick) {
+            budgetTick = now;
+            loxMovedThisTick = 0;
+            rp1MovedThisTick = 0;
+        }
+    }
+
+    /** mB of LOX (or RP-1) the rocket can still take this tick: the full-load gap, capped by the shared TRANSFER_MB budget. */
+    public int portRoom(boolean lox) {
+        rollBudget();
+        int need = lox ? PropellantLoad.loxMb() - loxAmount : PropellantLoad.rp1Mb() - rp1Amount;
+        int budget = TRANSFER_MB - (lox ? loxMovedThisTick : rp1MovedThisTick);
+        return StrongbackPorts.fillAmount(Integer.MAX_VALUE, Math.max(0, need), Math.max(0, budget));
+    }
+
+    /** Cleanup: strongback port fill. Same tier rule and transfer budget as the tank pull. Returns mB accepted. */
+    public int fillFromPort(PropellantId id, int offered, boolean execute) {
+        if (id == null || !id.isFlightPropellant()) {
+            return 0;
+        }
+        boolean lox = isLox(id);
+        int amount = Math.min(Math.max(0, offered), portRoom(lox));
+        if (execute && amount > 0) {
+            accept(id, amount);
+            if (lox) loxMovedThisTick += amount; else rp1MovedThisTick += amount;
+            setChanged();
+        }
+        return amount;
+    }
+
+    public static boolean isLoxFamily(PropellantId id) {
+        return id != null && isLox(id);
+    }
+
     public void pullPropellant(Level level, BlockPos strongback) {
-        int loxBudget = Math.min(TRANSFER_MB, Math.max(0, PropellantLoad.loxMb() - loxAmount));
-        int rp1Budget = Math.min(TRANSFER_MB, Math.max(0, PropellantLoad.rp1Mb() - rp1Amount));
+        int loxBudget = portRoom(true);
+        int rp1Budget = portRoom(false);
+        int loxStart = loxBudget, rp1Start = rp1Budget;
         if (loxBudget == 0 && rp1Budget == 0) {
             return;
         }
@@ -397,7 +439,46 @@ public final class FalconVehicleBlockEntity extends BlockEntity implements Conta
                 rp1Budget -= drain(handler, false, rp1Budget);
             }
         }
+        loxMovedThisTick += loxStart - loxBudget;
+        rp1MovedThisTick += rp1Start - rp1Budget;
         setChanged();
+    }
+
+    /**
+     * Cleanup: the rocket as the falcon_vehicle item, carrying what placement restores (serial, flights, expendable
+     * marker, and the engines/hardware in the container component), so the strongback slot round-trips it.
+     */
+    public ItemStack toItem() {
+        ItemStack stack = new ItemStack(ModFalcon.VEHICLE_ITEM.get());
+        if (!serial.isEmpty() || boosterFlights > 0) {
+            CompoundTag tag = new CompoundTag();
+            BoosterHistory.write(tag, serial, boosterFlights);
+            stack.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.of(tag));
+        }
+        if (expendable) {
+            stack.set(com.chazweimer.spacexworks.registry.ModComponents.EXPENDABLE.get(), net.minecraft.util.Unit.INSTANCE);
+        }
+        boolean any = false;
+        for (ItemStack item : items) {
+            any |= !item.isEmpty();
+        }
+        if (any) {
+            stack.set(net.minecraft.core.component.DataComponents.CONTAINER,
+                    net.minecraft.world.item.component.ItemContainerContents.fromItems(items));
+        }
+        return stack;
+    }
+
+    /** Cleanup: take the rocket off the pad as an item (only while it carries no propellant). Empty if refused. */
+    public ItemStack takeAsItem() {
+        if (level == null || level.isClientSide() || !StrongbackPorts.removable(loxAmount, rp1Amount)) {
+            return ItemStack.EMPTY;
+        }
+        ItemStack stack = toItem();
+        clearMate();
+        items.clear();
+        level.removeBlock(worldPosition, false);
+        return stack;
     }
 
     public void giveEngine(int slot, ItemStack stack) {

@@ -74,6 +74,8 @@ public final class DevTestCommands {
                                 .executes(ctx -> staticFire(ctx.getSource(), BlockPosArgument.getLoadedBlockPos(ctx, "console"), true)))))
                 .then(Commands.literal("merlins").executes(ctx -> merlins(ctx.getSource())))
                 .then(Commands.literal("buildall").executes(ctx -> BuildAllCommand.run(ctx.getSource())))
+                .then(Commands.literal("launch").then(Commands.argument("console", BlockPosArgument.blockPos())
+                        .executes(ctx -> launch(ctx.getSource(), BlockPosArgument.getLoadedBlockPos(ctx, "console")))))
                 .then(Commands.literal("stockbay")
                         .then(Commands.argument("pos", BlockPosArgument.blockPos())
                                 .executes(ctx -> stock(ctx.getSource(), BlockPosArgument.getLoadedBlockPos(ctx, "pos"), false))
@@ -112,6 +114,27 @@ public final class DevTestCommands {
         }
         source.sendSuccess(() -> Component.literal("TEST SHORTCUT: static fire started"
                 + (forceFail ? " (engine 1 forced to fail)" : "")), true);
+        return 1;
+    }
+
+    /**
+     * TEST SHORTCUT (op level 2): fills the console's mated Falcon to the full load, loads a TEA-TEB if the slot is empty,
+     * connects the umbilicals and requests the countdown through the normal path (the locked checklist still applies).
+     */
+    private static int launch(CommandSourceStack source, BlockPos pos) {
+        if (!(source.getLevel().getBlockEntity(pos) instanceof com.chazweimer.spacexworks.falcon.LaunchConsoleBlockEntity console)) {
+            source.sendFailure(Component.literal(com.chazweimer.spacexworks.falcon.LaunchShortcut.refusal(
+                    java.util.List.of("no launch console at " + pos.toShortString()))));
+            return 0;
+        }
+        java.util.List<String> missing = console.testLaunch();
+        if (!missing.isEmpty()) {
+            source.sendFailure(Component.literal(com.chazweimer.spacexworks.falcon.LaunchShortcut.refusal(missing)));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.literal("TEST SHORTCUT: launch countdown started (full load "
+                + String.format(java.util.Locale.ROOT, "%,d", com.chazweimer.spacexworks.propellant.PropellantLoad.TOTAL_MB)
+                + " mB, TEA-TEB, umbilicals connected)"), true);
         return 1;
     }
 

@@ -200,6 +200,48 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
         }
     }
 
+    /** Ticks left on the countdown (0 when none is running). */
+    public int countdownTicks() {
+        return countdown;
+    }
+
+    /** The Falcon mated to the strongback next to this console, or null. */
+    @Nullable
+    public FalconVehicleBlockEntity matedVehicle() {
+        return vehicle();
+    }
+
+    /**
+     * TEST SHORTCUT `/spacexworks_test launch`: top the mated Falcon up to the full load, load a TEA-TEB if the slot is
+     * empty, connect the umbilicals, then ask for the countdown through {@link #requestCountdown()} so the locked
+     * checklist still decides. Returns what is still missing (empty when the countdown started).
+     */
+    public java.util.List<String> testLaunch() {
+        FalconVehicleBlockEntity v = vehicle();
+        if (v == null) {
+            return java.util.List.of("no Falcon mated to the strongback next to this console");
+        }
+        if (countdown == 0) {
+            // Same tier rule as normal fueling: keep the tier already aboard, else the base (EARLY) grade.
+            PropellantTier lox = v.loxTier() == null ? PropellantTier.EARLY : v.loxTier();
+            PropellantTier rp1 = v.rp1Tier() == null ? PropellantTier.EARLY : v.rp1Tier();
+            v.restorePropellant(Math.max(v.loxAmount(), com.chazweimer.spacexworks.propellant.PropellantLoad.loxMb()),
+                    Math.max(v.rp1Amount(), com.chazweimer.spacexworks.propellant.PropellantLoad.rp1Mb()), lox, rp1);
+            if (!cartridgeLoaded()) {
+                slots.setItem(SLOT_TEA_TEB, new ItemStack(com.chazweimer.spacexworks.registry.ModMerlin.TEA_TEB.get()));
+            }
+            if (!umbilicalsConnected()) {
+                toggleUmbilicals();
+            }
+            requestCountdown();
+        }
+        if (countdown > 0 && countdown == COUNTDOWN_TICKS) {
+            return java.util.List.of();
+        }
+        return LaunchShortcut.missing(v.enginesMounted(), cartridgeLoaded(), v.recoveryStepGo(), umbilicalsConnected(),
+                v.isFullLoad(), weatherGo(v.getBlockPos()), record, flightOpen, staticFireTicks >= 0, countdown > 0);
+    }
+
     public void abortCountdown() {
         if (countdown > 0) {
             countdown = 0;
@@ -361,8 +403,9 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
     }
 
     /**
-     * Static fire (Q40/Q41). Needs the mated vehicle with all 9 sea-level engines (none failed), a TEA-TEB and the
-     * full 12,015 mB on board. Ignition uses the cartridge, burns the propellant and runs the per-engine failure
+     * Static fire (Q40/Q41). The console button (Q47) needs the mated vehicle fully loaded ({@code isFullLoad()}: the
+     * full {@link com.chazweimer.spacexworks.propellant.PropellantLoad#TOTAL_MB} = 476,000 mB), all 9 sea-level engines
+     * (none failed) and a TEA-TEB; this method itself only checks that the 12,015 mB the burn uses is on board. Ignition uses the cartridge, burns the propellant and runs the per-engine failure
      * check once; a failure marks the engine item failed, shows it on the console and scrubs. Otherwise the
      * engines run for 5 s. No flight count, no wear, no flight-log entry.
      * @return null when started, otherwise a short reason it could not start.

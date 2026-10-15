@@ -20,6 +20,7 @@ public final class FalconMessages {
     public static final String STATIC_FIRE_COMPLETE = "message.spacexworks.static_fire_complete";
     public static final String STATIC_FIRE_SCRUB = "message.spacexworks.static_fire_scrub";
     public static final String NO_CARTRIDGE = "message.spacexworks.no_cartridge";
+    public static final String PLACE_VIA_STRONGBACK = "message.spacexworks.place_via_strongback";
 
     private FalconMessages() {}
 

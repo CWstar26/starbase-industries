@@ -1,7 +1,6 @@
 package com.chazweimer.spacexworks.client;
 
 import com.chazweimer.spacexworks.SpaceXWorks;
-import com.chazweimer.spacexworks.falcon.LaunchPadBlock;
 import com.chazweimer.spacexworks.falcon.LaunchStructure;
 import com.chazweimer.spacexworks.falcon.StrongbackBlock;
 import com.chazweimer.spacexworks.falcon.StrongbackBlockEntity;
@@ -28,16 +27,15 @@ public final class StrongbackRenderer implements BlockEntityRenderer<StrongbackB
 
     public StrongbackRenderer(BlockEntityRendererProvider.Context context) {}
 
+    /** Cleanup: back-face input port plates (LOX at the base, RP-1 one up, power two up). */
+    public static final ModelResourceLocation PORT_LOX = ModelResourceLocation.standalone(SpaceXWorks.id("block/strongback_port_lox"));
+    public static final ModelResourceLocation PORT_RP1 = ModelResourceLocation.standalone(SpaceXWorks.id("block/strongback_port_rp1"));
+    public static final ModelResourceLocation PORT_POWER = ModelResourceLocation.standalone(SpaceXWorks.id("block/strongback_port_power"));
+
     /** Toward the rocket: the side whose pad centre (3 out, one down) is a grate tile; null when not on a pad. */
     @Nullable
     static Direction facing(Level level, BlockPos base) {
-        for (Direction d : Direction.Plane.HORIZONTAL) {
-            var s = level.getBlockState(base.relative(d, LaunchStructure.STRONGBACK_OFFSET).below());
-            if (s.getBlock() instanceof LaunchPadBlock && s.getValue(LaunchPadBlock.VARIANT) == LaunchPadBlock.Variant.GRATE) {
-                return d;
-            }
-        }
-        return null;
+        return StrongbackBlock.padDirection(level, base);
     }
 
     @Override
@@ -61,6 +59,22 @@ public final class StrongbackRenderer implements BlockEntityRenderer<StrongbackB
             pose.translate(-0.5, 0.0, -0.5);
             int l = LevelRenderer.getLightColor(level, at.relative(face));
             mc.getBlockRenderer().getModelRenderer().renderModel(pose.last(), consumer, null, model, 1.0F, 1.0F, 1.0F, l, OverlayTexture.NO_OVERLAY);
+            pose.popPose();
+        }
+        Direction back = face.getOpposite();
+        ModelResourceLocation[] ports = {PORT_LOX, PORT_RP1, PORT_POWER};
+        for (com.chazweimer.spacexworks.falcon.StrongbackPorts.Port port : com.chazweimer.spacexworks.falcon.StrongbackPorts.Port.values()) {
+            int dy = com.chazweimer.spacexworks.falcon.StrongbackPorts.dy(port);
+            BlockPos at = base.above(dy);
+            if (!(level.getBlockState(at).getBlock() instanceof StrongbackBlock)) continue;
+            pose.pushPose();
+            pose.translate(0.0, dy, 0.0);
+            pose.translate(0.5, 0.0, 0.5);
+            pose.mulPose(Axis.YP.rotationDegrees(180.0F - back.toYRot())); // model north -> away from the pad
+            pose.translate(-0.5, 0.0, -0.5);
+            int l = LevelRenderer.getLightColor(level, at.relative(back));
+            mc.getBlockRenderer().getModelRenderer().renderModel(pose.last(), consumer, null,
+                    mc.getModelManager().getModel(ports[port.ordinal()]), 1.0F, 1.0F, 1.0F, l, OverlayTexture.NO_OVERLAY);
             pose.popPose();
         }
     }
