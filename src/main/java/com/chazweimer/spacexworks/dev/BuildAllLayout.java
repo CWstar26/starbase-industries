@@ -1,6 +1,7 @@
 package com.chazweimer.spacexworks.dev;
 
 import com.chazweimer.spacexworks.falcon.LaunchStructure;
+import com.chazweimer.spacexworks.gigabay.GigaBayAutoBuild;
 import com.chazweimer.spacexworks.gigabay.GigaBayMath;
 
 import java.util.ArrayList;
@@ -46,8 +47,9 @@ public final class BuildAllLayout {
     public static final int VERTICAL_R = PAD_CENTRE_R + PAD_R + GAP + 1 + STAND_PLOT / 2;
     public static final int HORIZONTAL_R = VERTICAL_R + STAND_PLOT + GAP;
     public static final int STAND_F = FRONT + 1;
-    /** Controller and ports: on the Giga Bay's front wall (the face toward the player), one block up. Bay-local x. */
-    public static final int CONTROLLER_X = 4, ENERGY_PORT_X = 2, ITEM_PORT_X = 3, FLUID_PORT_X = 5, PORT_Y = 1;
+    /** Controller and ports: the Giga Bay auto-build's layout (front wall, one block up). Bay-local x. */
+    public static final int CONTROLLER_X = GigaBayAutoBuild.CONTROLLER_X, ENERGY_PORT_X = GigaBayAutoBuild.ENERGY_PORT_X,
+            ITEM_PORT_X = GigaBayAutoBuild.ITEM_PORT_X, FLUID_PORT_X = GigaBayAutoBuild.FLUID_PORT_X, PORT_Y = GigaBayAutoBuild.PORT_Y;
 
     public static List<Box> boxes() {
         return List.of(
@@ -60,18 +62,17 @@ public final class BuildAllLayout {
 
     public static List<Placement> placements() {
         List<Placement> out = new ArrayList<>();
-        for (int y = 0; y < BAY_H; y++) {
-            for (int x = 0; x < BAY_W; x++) {
-                for (int z = 0; z < BAY_W; z++) {
-                    Kind k = switch (GigaBayMath.classify(x, y, z)) {
-                        case EDGE -> Kind.BAY_FRAME;
-                        case FLOOR_ROOF -> Kind.BAY_CASING;
-                        case WALL -> wallKind(x, y, z);
-                        case INSIDE -> null;
-                    };
-                    if (k != null) out.add(new Placement(k, BAY_R0 + x, y, FRONT + z));
-                }
-            }
+        // Same bay layout as the survival auto-build (vis-5), anchored on the controller in the front wall.
+        out.add(new Placement(Kind.BAY_CONTROLLER, BAY_R0 + CONTROLLER_X, PORT_Y, FRONT));
+        for (GigaBayAutoBuild.Step st : GigaBayAutoBuild.steps()) {
+            Kind k = switch (st.part()) {
+                case FRAME -> Kind.BAY_FRAME;
+                case CASING -> Kind.BAY_CASING;
+                case ENERGY_PORT -> Kind.BAY_ENERGY_PORT;
+                case ITEM_PORT -> Kind.BAY_ITEM_PORT;
+                case FLUID_PORT -> Kind.BAY_FLUID_PORT;
+            };
+            out.add(new Placement(k, BAY_R0 + st.x(), st.y(), FRONT + st.z()));
         }
         for (int dr = -PAD_R; dr <= PAD_R; dr++) {
             for (int df = -PAD_R; df <= PAD_R; df++) {
@@ -87,13 +88,4 @@ public final class BuildAllLayout {
         return out;
     }
 
-    private static Kind wallKind(int x, int y, int z) {
-        if (z == 0 && y == PORT_Y) {
-            if (x == CONTROLLER_X) return Kind.BAY_CONTROLLER;
-            if (x == ENERGY_PORT_X) return Kind.BAY_ENERGY_PORT;
-            if (x == ITEM_PORT_X) return Kind.BAY_ITEM_PORT;
-            if (x == FLUID_PORT_X) return Kind.BAY_FLUID_PORT;
-        }
-        return Kind.BAY_CASING;
-    }
 }

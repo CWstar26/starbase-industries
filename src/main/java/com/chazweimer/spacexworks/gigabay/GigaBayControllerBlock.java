@@ -42,6 +42,15 @@ public final class GigaBayControllerBlock extends BaseEntityBlock {
         return defaultBlockState().setValue(FACING, ctx.getHorizontalDirection().getOpposite());
     }
 
+    /** vis-5: placing the controller while carrying the rest of the bay builds it (free in creative). */
+    @Override
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable net.minecraft.world.entity.LivingEntity placer, ItemStack stack) {
+        super.setPlacedBy(level, pos, state, placer, stack);
+        if (level instanceof net.minecraft.server.level.ServerLevel server && placer instanceof Player player) {
+            GigaBayBuilder.onPlaced(server, pos, state, player);
+        }
+    }
+
     @Override
     protected BlockState rotate(BlockState state, net.minecraft.world.level.block.Rotation rotation) {
         return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
@@ -94,6 +103,7 @@ public final class GigaBayControllerBlock extends BaseEntityBlock {
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
         if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof GigaBayControllerBlockEntity bay) {
+            bay.refundBuild(); // vis-5: blocks not yet placed by an interrupted auto-build drop, never lost
             bay.dropContents();
         }
         super.onRemove(state, level, pos, newState, moved);

@@ -131,5 +131,11 @@
   "message.spacexworks.short_test_untested": "Short test complete. Engine still untested (no efficiency roll).",
   "message.spacexworks.short_test_tested": "Short test complete. Engine health: %s%% efficiency.",
   "gui.spacexworks.side_config": "Side configuration",
-  "gui.spacexworks.side_config_none": "No ports"
+  "gui.spacexworks.side_config_none": "No ports",
+  "message.spacexworks.giga_bay.autobuild.missing": "Giga Bay auto-build: nothing placed. Missing: %s",
+  "message.spacexworks.giga_bay.autobuild.blocked": "Giga Bay auto-build: nothing placed. %s at %s is in the way of the bay. The controller stays placed; clear the space or build the bay by hand.",
+  "message.spacexworks.giga_bay.autobuild.outside": "Giga Bay auto-build: nothing placed. The bay would reach outside the loaded world at %s.",
+  "message.spacexworks.giga_bay.autobuild.started": "Building the Giga Bay: %s blocks, one per tick.",
+  "message.spacexworks.giga_bay.autobuild.done": "Giga Bay built and formed.",
+  "message.spacexworks.giga_bay.autobuild.done_unformed": "Giga Bay auto-build finished, but the bay did not form; something changed the space while it was building."
 }

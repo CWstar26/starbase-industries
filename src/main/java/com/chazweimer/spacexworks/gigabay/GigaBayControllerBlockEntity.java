@@ -65,6 +65,15 @@ public final class GigaBayControllerBlockEntity extends BlockEntity implements n
     @Nullable
     private ResourceLocation activeRecipe;
 
+    /** vis-5 auto-build queue: blocks still to place (one per tick) and replaceable inside blocks still to clear. */
+    private final List<GigaBayAutoBuild.Step> buildQueue = new ArrayList<>();
+    private final List<BlockPos> clearQueue = new ArrayList<>();
+    private net.minecraft.core.Direction buildFacing = net.minecraft.core.Direction.NORTH;
+    /** True when the queued blocks were taken from a survival inventory (they are refunded if the build cannot finish). */
+    private boolean buildPaid;
+    @Nullable
+    private java.util.UUID buildOwner;
+
     public GigaBayControllerBlockEntity(BlockPos pos, BlockState state) {
         super(ModGigaBay.CONTROLLER_BE.get(), pos, state);
     }
@@ -106,7 +115,77 @@ public final class GigaBayControllerBlockEntity extends BlockEntity implements n
         if (level.getGameTime() % VALIDATE_INTERVAL == Math.floorMod(pos.asLong(), VALIDATE_INTERVAL)) {
             bay.revalidate();
         }
+        bay.buildTick();
         if (bay.formed) bay.work();
+    }
+
+    public boolean isBuilding() { return !buildQueue.isEmpty() || !clearQueue.isEmpty(); }
+    public int buildRemaining() { return buildQueue.size(); }
+
+    /** Starts the auto-build; the blocks were already taken (paid) or it is creative (free). */
+    void beginBuild(List<GigaBayAutoBuild.Step> steps, List<BlockPos> clear, net.minecraft.core.Direction facing, boolean paid, java.util.UUID owner) {
+        refundBuild(); // never stack a second paid queue on an unfinished one
+        buildQueue.addAll(steps);
+        clearQueue.addAll(clear);
+        buildFacing = facing;
+        buildPaid = paid;
+        buildOwner = owner;
+        setChanged();
+    }
+
+    /** One action per tick: clear a replaceable inside block, else place the next queued block. */
+    private void buildTick() {
+        if (level == null || level.isClientSide() || !isBuilding()) return;
+        if (!clearQueue.isEmpty()) {
+            BlockPos p = clearQueue.get(0);
+            if (!level.isLoaded(p)) return; // wait for the chunk, keep the queue
+            BlockState s = level.getBlockState(p);
+            if (!s.isAir() && s.canBeReplaced()) level.setBlock(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            clearQueue.remove(0);
+            setChanged();
+            return;
+        }
+        GigaBayAutoBuild.Step st = buildQueue.get(0);
+        BlockPos p = GigaBayBuilder.world(worldPosition, buildFacing, st.x(), st.y(), st.z());
+        if (!level.isLoaded(p)) return;
+        BlockState s = level.getBlockState(p);
+        if (GigaBayBuilder.free(s)) {
+            level.setBlock(p, GigaBayBuilder.state(st.part(), buildFacing), 3);
+        } else if (buildPaid) {
+            // Something took the spot (or the right block is already there): give that block back, never place twice.
+            net.minecraft.world.level.block.Block.popResource(level, worldPosition.relative(buildFacing), GigaBayBuilder.item(st.part(), 1));
+        }
+        buildQueue.remove(0);
+        setChanged();
+        if (buildQueue.isEmpty()) {
+            buildPaid = false;
+            revalidate();
+            if (buildOwner != null && level.getServer() != null) {
+                var player = level.getServer().getPlayerList().getPlayer(buildOwner);
+                if (player != null) player.sendSystemMessage(Component.translatable(formed
+                        ? "message.spacexworks.giga_bay.autobuild.done" : "message.spacexworks.giga_bay.autobuild.done_unformed"));
+            }
+            buildOwner = null;
+        }
+    }
+
+    /** Controller broken mid-build: the blocks not yet placed drop as items (paid builds only); the queue is cleared. */
+    public void refundBuild() {
+        if (level != null && !level.isClientSide() && buildPaid && !buildQueue.isEmpty()) {
+            java.util.Map<GigaBayAutoBuild.Part, Integer> left = GigaBayAutoBuild.required(buildQueue);
+            left.forEach((part, n) -> {
+                int rest = n;
+                while (rest > 0) {
+                    int c = Math.min(rest, 64);
+                    Containers.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), GigaBayBuilder.item(part, c));
+                    rest -= c;
+                }
+            });
+        }
+        buildQueue.clear();
+        clearQueue.clear();
+        buildPaid = false;
+        buildOwner = null;
     }
 
     public void revalidate() {
@@ -323,6 +402,20 @@ public final class GigaBayControllerBlockEntity extends BlockEntity implements n
         ListTag list = new ListTag();
         ports.forEach(p -> list.add(LongTag.valueOf(p.asLong())));
         tag.put("Ports", list);
+        if (isBuilding()) {
+            int[] q = new int[buildQueue.size() * 4];
+            for (int i = 0; i < buildQueue.size(); i++) {
+                GigaBayAutoBuild.Step st = buildQueue.get(i);
+                q[i * 4] = st.part().ordinal(); q[i * 4 + 1] = st.x(); q[i * 4 + 2] = st.y(); q[i * 4 + 3] = st.z();
+            }
+            CompoundTag b = new CompoundTag();
+            b.putIntArray("Queue", q);
+            b.putLongArray("Clear", clearQueue.stream().mapToLong(BlockPos::asLong).toArray());
+            b.putInt("Facing", buildFacing.get3DDataValue());
+            b.putBoolean("Paid", buildPaid);
+            if (buildOwner != null) b.putUUID("Owner", buildOwner);
+            tag.put("AutoBuild", b);
+        }
     }
 
     @Override
@@ -344,6 +437,22 @@ public final class GigaBayControllerBlockEntity extends BlockEntity implements n
         ports.clear();
         ListTag list = tag.getList("Ports", Tag.TAG_LONG);
         for (Tag t : list) ports.add(BlockPos.of(((LongTag) t).getAsLong()));
+        buildQueue.clear();
+        clearQueue.clear();
+        buildPaid = false;
+        buildOwner = null;
+        if (tag.contains("AutoBuild")) {
+            CompoundTag b = tag.getCompound("AutoBuild");
+            int[] q = b.getIntArray("Queue");
+            GigaBayAutoBuild.Part[] parts = GigaBayAutoBuild.Part.values();
+            for (int i = 0; i + 3 < q.length; i += 4) {
+                if (q[i] >= 0 && q[i] < parts.length) buildQueue.add(new GigaBayAutoBuild.Step(parts[q[i]], q[i + 1], q[i + 2], q[i + 3]));
+            }
+            for (long l : b.getLongArray("Clear")) clearQueue.add(BlockPos.of(l));
+            buildFacing = net.minecraft.core.Direction.from3DDataValue(b.getInt("Facing"));
+            buildPaid = b.getBoolean("Paid");
+            if (b.hasUUID("Owner")) buildOwner = b.getUUID("Owner");
+        }
     }
 
     private final class Energy implements IEnergyStorage {
