@@ -76,3 +76,17 @@ Java: only change the texture constant:
 ```java
 private static final ResourceLocation TEXTURE = SpaceXWorks.id("textures/gui/test_stand.png");
 ```
+
+## Port selector (widgets.png)
+
+| sprite | u | v | w | h |
+|---|---|---|---|---|
+| `port_arrow_left` | 200 | 0 | 7 | 11 |
+| `port_arrow_left_hover` | 208 | 0 | 7 | 11 |
+| `port_arrow_right` | 216 | 0 | 7 | 11 |
+| `port_arrow_right_hover` | 224 | 0 | 7 | 11 |
+
+Same bevel style as the `button_*` sprites (light top/left, dark bottom/right; hover = blue outline + blue chevron).
+Controller screen: draw the left arrow 3 px left of the port-name text and the right arrow 3 px right of it, vertically centred on the text
+(`y = textY - 2` for the 8 px font line). Use the hover sprite when the mouse is inside the 7×11 rect; clicking cycles the selected port.
+If the name width varies, anchor the right arrow at a fixed x (e.g. name area max width) so the arrows don't jump while cycling.

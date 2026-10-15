@@ -1,1 +1,1 @@
-{"parent":"minecraft:block/cube_all","textures":{"all":"spacexworks:block/giga_bay_controller"}}
+{"parent": "minecraft:block/orientable_with_bottom", "textures": {"front": "spacexworks:block/giga_bay_controller", "side": "spacexworks:block/giga_bay_casing_side", "top": "spacexworks:block/giga_bay_casing_top", "bottom": "spacexworks:block/giga_bay_casing_top", "particle": "spacexworks:block/giga_bay_casing"}}
