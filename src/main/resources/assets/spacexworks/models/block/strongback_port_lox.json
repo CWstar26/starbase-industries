@@ -1,13 +1,13 @@
 {
- "_note": "Cleanup: strongback back-face input port plate, drawn by StrongbackRenderer with north facing away from the pad. Render only (no collision). Existing art reused: Giga Bay port faces, umbilical LOX/RP-1 colour stripes.",
+ "_note": "Strongback back-face input port plate, drawn by StrongbackRenderer with north facing away from the pad. Render only. Plate art: textures/block/strongback_port_lox.png.",
  "textures": {
-  "port": "spacexworks:block/giga_bay_fluid_port",
-  "particle": "spacexworks:block/giga_bay_fluid_port",
-  "rim": "spacexworks:block/umbilical_lox"
+  "plate": "spacexworks:block/strongback_port_lox",
+  "edge": "spacexworks:block/strongback_port_edge",
+  "particle": "spacexworks:block/strongback_port_lox"
  },
  "elements": [
   {
-   "name": "colour rim",
+   "name": "plate",
    "from": [
     0.5,
     0.5,
@@ -26,56 +26,56 @@
       16,
       16
      ],
-     "texture": "#rim"
+     "texture": "#plate"
     },
     "east": {
      "uv": [
       0,
       0,
-      16,
+      1,
       16
      ],
-     "texture": "#rim"
+     "texture": "#edge"
     },
     "west": {
      "uv": [
       0,
       0,
-      16,
+      1,
       16
      ],
-     "texture": "#rim"
+     "texture": "#edge"
     },
     "up": {
      "uv": [
       0,
       0,
       16,
-      16
+      1
      ],
-     "texture": "#rim"
+     "texture": "#edge"
     },
     "down": {
      "uv": [
       0,
       0,
       16,
-      16
+      1
      ],
-     "texture": "#rim"
+     "texture": "#edge"
     }
    }
   },
   {
-   "name": "port",
+   "name": "fitting",
    "from": [
-    2.5,
-    2.5,
-    -1.5
+    6,
+    1.5,
+    -2
    ],
    "to": [
-    13.5,
-    13.5,
+    10,
+    3,
     -1
    ],
    "faces": {
@@ -86,43 +86,43 @@
       16,
       16
      ],
-     "texture": "#port"
+     "texture": "#edge"
     },
     "east": {
      "uv": [
       0,
       0,
-      1,
+      16,
       16
      ],
-     "texture": "#rim"
+     "texture": "#edge"
     },
     "west": {
      "uv": [
       0,
       0,
-      1,
+      16,
       16
      ],
-     "texture": "#rim"
+     "texture": "#edge"
     },
     "up": {
      "uv": [
       0,
       0,
       16,
-      1
+      16
      ],
-     "texture": "#rim"
+     "texture": "#edge"
     },
     "down": {
      "uv": [
       0,
       0,
       16,
-      1
+      16
      ],
-     "texture": "#rim"
+     "texture": "#edge"
     }
    }
   }
