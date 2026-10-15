@@ -92,10 +92,10 @@ public final class ModFalcon {
         modBus.addListener(ModFalcon::registerCapabilities);
     }
 
-    /** Any mod's pipe sees the vehicle's slots through the Container rules (canPlaceItem enforced). */
+    /** Any mod's pipe sees the vehicle's slots through the Container rules (canPlaceItem enforced), gated per face (B1). */
     private static void registerCapabilities(net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, VEHICLE_BE.get(),
-                (be, side) -> new net.neoforged.neoforge.items.wrapper.InvWrapper(be));
+                com.chazweimer.spacexworks.falcon.FalconVehicleBlockEntity::itemHandler);
     }
 
     public static void addCreative(CreativeModeTab.Output output) {

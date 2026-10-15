@@ -88,10 +88,20 @@ public final class FalconVehicleMenu extends AbstractContainerMenu {
         return data[7] != 0;
     }
 
+    @org.jetbrains.annotations.Nullable
+    public FalconVehicleBlockEntity vehicle() {
+        return vehicle;
+    }
+
     @Override
     public boolean clickMenuButton(Player player, int id) {
         if (id == BUTTON_MATE && vehicle != null) {
             vehicle.mateToNeighbor();
+            return true;
+        }
+        if (vehicle != null && com.chazweimer.spacexworks.sideconfig.SideConfig.buttonTarget(id) == 0) {
+            com.chazweimer.spacexworks.sideconfig.SideConfigHost.cycle(vehicle, vehicle.sideConfig(),
+                    com.chazweimer.spacexworks.sideconfig.SideConfig.buttonFace(id));
             return true;
         }
         return false;

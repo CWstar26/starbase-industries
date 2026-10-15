@@ -28,7 +28,7 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import org.jetbrains.annotations.Nullable;
 
-public final class FalconVehicleBlockEntity extends BlockEntity implements Container, MenuProvider {
+public final class FalconVehicleBlockEntity extends BlockEntity implements Container, MenuProvider, com.chazweimer.spacexworks.sideconfig.SideConfigHost {
     public static final int SLOT_COUNT = 14;
     public static final int SLOT_MVAC = 9;
     public static final int SLOT_FAIRING = 10;
@@ -216,9 +216,26 @@ public final class FalconVehicleBlockEntity extends BlockEntity implements Conta
         }
     }
 
+    /** B1: per-face input/output/off for the slots pipes see, default input on every face. */
+    private final com.chazweimer.spacexworks.sideconfig.SideConfig sideConfig = new com.chazweimer.spacexworks.sideconfig.SideConfig();
+
+    @Override
+    public com.chazweimer.spacexworks.sideconfig.SideConfig sideConfig() {
+        return sideConfig;
+    }
+
+    /** Any mod's pipe sees the slots through the Container rules (canPlaceItem enforced), gated by the face's mode. */
+    @Nullable
+    public net.neoforged.neoforge.items.IItemHandler itemHandler(@Nullable net.minecraft.core.Direction side) {
+        net.neoforged.neoforge.items.IItemHandler all = new net.neoforged.neoforge.items.wrapper.InvWrapper(this);
+        return side == null ? all
+                : com.chazweimer.spacexworks.sideconfig.Gated.items(all, com.chazweimer.spacexworks.sideconfig.Gated.mode(sideConfig, side));
+    }
+
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         CompoundTag tag = new CompoundTag();
+        com.chazweimer.spacexworks.sideconfig.SideConfigHost.save(sideConfig, tag);
         tag.putInt("RenderFins", renderGridFins());
         tag.putBoolean("RenderLegs", renderLegs());
         tag.putBoolean("LegsDeployed", legsDeployed);
@@ -243,6 +260,7 @@ public final class FalconVehicleBlockEntity extends BlockEntity implements Conta
 
     /** Client copy: only the render flags travel (inventory stays server-side). */
     private void readRenderTag(CompoundTag tag) {
+        com.chazweimer.spacexworks.sideconfig.SideConfigHost.load(sideConfig, tag);
         legsDeployed = tag.getBoolean("LegsDeployed");
         int fins = tag.getInt("RenderFins");
         items.set(SLOT_FINS, fins > 0 ? new ItemStack(ModFalcon.FINS.get(), fins) : ItemStack.EMPTY);
@@ -606,6 +624,7 @@ public final class FalconVehicleBlockEntity extends BlockEntity implements Conta
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
+        com.chazweimer.spacexworks.sideconfig.SideConfigHost.save(sideConfig, tag);
         ContainerHelper.saveAllItems(tag, items, registries);
         tag.putInt("Lox", loxAmount);
         tag.putInt("Rp1", rp1Amount);
@@ -634,6 +653,7 @@ public final class FalconVehicleBlockEntity extends BlockEntity implements Conta
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
+        com.chazweimer.spacexworks.sideconfig.SideConfigHost.load(sideConfig, tag);
         ContainerHelper.loadAllItems(tag, items, registries);
         loxAmount = tag.getInt("Lox");
         rp1Amount = tag.getInt("Rp1");

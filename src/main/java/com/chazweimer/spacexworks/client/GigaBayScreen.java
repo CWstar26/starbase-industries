@@ -13,8 +13,11 @@ public final class GigaBayScreen extends AbstractContainerScreen<GigaBayMenu> {
     private static final int ARROW_X = 101, ARROW_Y = 37, ARROW_W = 23, ARROW_H = 16;
     private static final int BAR_X = 158, BAR_Y = 18, BAR_W = 12, BAR_H = 70;
 
+    private final SideConfigPanel sideConfig;
+
     public GigaBayScreen(GigaBayMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
+        this.sideConfig = new SideConfigPanel(this::portTargets, this::sendButton);
         this.imageWidth = 176;
         this.imageHeight = 184;
         this.inventoryLabelY = imageHeight - 94;
@@ -23,11 +26,45 @@ public final class GigaBayScreen extends AbstractContainerScreen<GigaBayMenu> {
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
-        renderTooltip(graphics, mouseX, mouseY);
+        sideConfig.layout(leftPos, topPos, imageWidth);
+        sideConfig.render(graphics, mouseX, mouseY);
+        if (!sideConfig.isOver(mouseX, mouseY)) {
+            renderTooltip(graphics, mouseX, mouseY);
+        }
         // Chaz lock: hovering the RF bar shows "X / 5,000,000 RF" with thousands separators.
-        if (mouseX >= leftPos + BAR_X && mouseX < leftPos + BAR_X + BAR_W && mouseY >= topPos + BAR_Y && mouseY < topPos + BAR_Y + BAR_H) {
+        if (!sideConfig.isOpen() && mouseX >= leftPos + BAR_X && mouseX < leftPos + BAR_X + BAR_W && mouseY >= topPos + BAR_Y && mouseY < topPos + BAR_Y + BAR_H) {
             graphics.renderTooltip(font, Component.literal(energyText(menu.energy(), menu.capacity())), mouseX, mouseY);
         }
+    }
+
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (sideConfig.mouseClicked(mouseX, mouseY)) {
+            return true;
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    private void sendButton(int id) {
+        if (minecraft != null && minecraft.gameMode != null) {
+            minecraft.gameMode.handleInventoryButtonClick(menu.containerId, id);
+        }
+    }
+
+    /** B1: the bay's ports are its fluid, item and energy connections; each port is configured on its own. */
+    private java.util.List<SideConfigPanel.Target> portTargets() {
+        java.util.List<SideConfigPanel.Target> out = new java.util.ArrayList<>();
+        if (minecraft == null || minecraft.level == null) return out;
+        for (net.minecraft.core.BlockPos p : menu.ports()) {
+            var be = minecraft.level.getBlockEntity(p);
+            if (be == null) continue;
+            String kind = be.getBlockState().getBlock() instanceof com.chazweimer.spacexworks.gigabay.GigaBayPortBlock port
+                    ? switch (port.kind()) { case ENERGY -> "Energy port"; case ITEM -> "Item port"; case FLUID -> "Fluid port"; }
+                    : "Port";
+            out.add(SideConfigPanel.of(kind, be));
+        }
+        return out;
     }
 
     static String energyText(int energy, int capacity) {

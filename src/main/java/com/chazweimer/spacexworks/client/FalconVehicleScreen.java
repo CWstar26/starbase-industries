@@ -9,8 +9,12 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
 public final class FalconVehicleScreen extends AbstractContainerScreen<FalconVehicleMenu> {
+    private final SideConfigPanel sideConfig;
+
     public FalconVehicleScreen(FalconVehicleMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
+        this.sideConfig = new SideConfigPanel(() -> menu.vehicle() == null ? java.util.List.of()
+                : java.util.List.of(SideConfigPanel.of(title.getString(), menu.vehicle())), this::click);
         this.imageWidth = 176;
         this.imageHeight = 222;
         this.inventoryLabelY = 127;
@@ -27,7 +31,11 @@ public final class FalconVehicleScreen extends AbstractContainerScreen<FalconVeh
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
-        renderTooltip(graphics, mouseX, mouseY);
+        sideConfig.layout(leftPos, topPos, imageWidth);
+        sideConfig.render(graphics, mouseX, mouseY);
+        if (!sideConfig.isOver(mouseX, mouseY)) {
+            renderTooltip(graphics, mouseX, mouseY);
+        }
     }
 
     @Override
@@ -47,6 +55,14 @@ public final class FalconVehicleScreen extends AbstractContainerScreen<FalconVeh
         String mated = menu.mated() ? "yes" : "no";
         graphics.drawString(font, Component.translatable("gui.spacexworks.mated", mated), 8, 78, 0x404040, false);
         graphics.drawString(font, playerInventoryTitle, 8, inventoryLabelY, 0x404040, false);
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (sideConfig.mouseClicked(mouseX, mouseY)) {
+            return true;
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
     }
 
     private void click(int id) {

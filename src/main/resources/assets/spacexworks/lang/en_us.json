@@ -129,5 +129,7 @@
   "block.spacexworks.horizontal_test_stand": "Horizontal Merlin Test Stand",
   "item.spacexworks.horizontal_test_stand": "Horizontal Merlin Test Stand",
   "message.spacexworks.short_test_untested": "Short test complete. Engine still untested (no efficiency roll).",
-  "message.spacexworks.short_test_tested": "Short test complete. Engine health: %s%% efficiency."
+  "message.spacexworks.short_test_tested": "Short test complete. Engine health: %s%% efficiency.",
+  "gui.spacexworks.side_config": "Side configuration",
+  "gui.spacexworks.side_config_none": "No ports"
 }

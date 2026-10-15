@@ -109,6 +109,17 @@ public final class TestStandMenu extends AbstractContainerMenu {
         return lastEfficiency;
     }
 
+    /** B1 side-config window: cycles one face of this stand. */
+    @Override
+    public boolean clickMenuButton(Player player, int id) {
+        if (stand != null && com.chazweimer.spacexworks.sideconfig.SideConfig.buttonTarget(id) == 0) {
+            com.chazweimer.spacexworks.sideconfig.SideConfigHost.cycle(stand, stand.sideConfig(),
+                    com.chazweimer.spacexworks.sideconfig.SideConfig.buttonFace(id));
+            return true;
+        }
+        return false;
+    }
+
     @Override
     public boolean stillValid(Player player) {
         return stand != null && stand.stillValid(player);

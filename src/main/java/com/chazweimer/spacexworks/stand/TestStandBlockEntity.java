@@ -35,13 +35,15 @@ import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.wrapper.RangedWrapper;
 import org.jetbrains.annotations.Nullable;
 
-public class TestStandBlockEntity extends BlockEntity implements Container, MenuProvider {
+public class TestStandBlockEntity extends BlockEntity implements Container, MenuProvider, com.chazweimer.spacexworks.sideconfig.SideConfigHost {
     public static final int DURATION = StandaloneCycle.DURATION_TICKS;
     public static final int EXPLOSION_PERCENT = 12;
     public static final int SLOT_ENGINE = 0;
     public static final int SLOT_IGNITER = 1;
     public static final int SLOT_OUTPUT = 2;
 
+    /** B1: per-face input/output/off, default input on every face. */
+    private final com.chazweimer.spacexworks.sideconfig.SideConfig sideConfig = new com.chazweimer.spacexworks.sideconfig.SideConfig();
     private final NonNullList<ItemStack> items = NonNullList.withSize(3, ItemStack.EMPTY);
     private final StandFluids fluids = new StandFluids(this::setChanged);
     private final IItemHandler inputItems = new RangedWrapper(new StandItemHandler(this), 0, 2);
@@ -75,9 +77,18 @@ public class TestStandBlockEntity extends BlockEntity implements Container, Menu
         stand.tickServer();
     }
 
-    /** The two internal tanks as one standard FluidHandler, for every side (any mod's pipes). */
+    @Override
+    public com.chazweimer.spacexworks.sideconfig.SideConfig sideConfig() {
+        return sideConfig;
+    }
+
+    /** The two internal tanks as one standard FluidHandler (any mod's pipes), gated by the face's mode (B1). */
+    @Nullable
     public IFluidHandler fluidHandler(@Nullable Direction side) {
-        return fluids;
+        if (side == null) {
+            return fluids;
+        }
+        return com.chazweimer.spacexworks.sideconfig.Gated.fluids(fluids, com.chazweimer.spacexworks.sideconfig.Gated.mode(sideConfig, side));
     }
 
     public StandFluids fluids() {
@@ -96,11 +107,15 @@ public class TestStandBlockEntity extends BlockEntity implements Container, Menu
         return fluids.rp1().getFluidAmount();
     }
 
+    /** B1: an input face inserts into the engine/igniter slots; an output face extracts from the output slot; off: none. */
+    @Nullable
     public IItemHandler itemHandler(@Nullable Direction side) {
-        if (side == Direction.DOWN) {
-            return outputItems;
+        if (side == null) {
+            return inputItems;
         }
-        return inputItems;
+        var mode = com.chazweimer.spacexworks.sideconfig.Gated.mode(sideConfig, side);
+        return com.chazweimer.spacexworks.sideconfig.Gated.items(
+                mode == com.chazweimer.spacexworks.sideconfig.FaceMode.OUTPUT ? outputItems : inputItems, mode);
     }
 
     /** Called every tick by a linked controller while its test runs. */
@@ -200,6 +215,9 @@ public class TestStandBlockEntity extends BlockEntity implements Container, Menu
             return out;
         }
         for (Direction d : Direction.values()) {
+            if (!sideConfig.get(d.get3DDataValue()).exposes()) {
+                continue; // B1: an off face does not interact with its neighbour
+            }
             BlockPos p = worldPosition.relative(d);
             IFluidHandler h = level.getCapability(
                     net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, p, d.getOpposite());
@@ -508,6 +526,7 @@ public class TestStandBlockEntity extends BlockEntity implements Container, Menu
         ContainerHelper.saveAllItems(tag, items, registries);
         fluids.save(tag, registries);
         tag.putInt("progress", progress);
+        com.chazweimer.spacexworks.sideconfig.SideConfigHost.save(sideConfig, tag);
         tag.putInt("CycleDrawn", cycleDrawn);
         tag.putInt("LastStatus", lastStatus);
         tag.putInt("LastEfficiency", lastEfficiency);
@@ -522,6 +541,7 @@ public class TestStandBlockEntity extends BlockEntity implements Container, Menu
         ContainerHelper.loadAllItems(tag, items, registries);
         fluids.load(tag, registries);
         progress = tag.getInt("progress");
+        com.chazweimer.spacexworks.sideconfig.SideConfigHost.load(sideConfig, tag);
         cycleDrawn = tag.getInt("CycleDrawn");
         lastStatus = tag.getInt("LastStatus");
         lastEfficiency = tag.getInt("LastEfficiency");
@@ -536,6 +556,7 @@ public class TestStandBlockEntity extends BlockEntity implements Container, Menu
         tag.putBoolean("Firing", firing);
         tag.putInt("FiringThrottle", firingThrottle);
         tag.putBoolean("EngineShown", engineShown);
+        com.chazweimer.spacexworks.sideconfig.SideConfigHost.save(sideConfig, tag);
         return tag;
     }
 
@@ -549,6 +570,7 @@ public class TestStandBlockEntity extends BlockEntity implements Container, Menu
     public void onDataPacket(net.minecraft.network.Connection net, net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket pkt,
             HolderLookup.Provider registries) {
         CompoundTag tag = pkt.getTag();
+        com.chazweimer.spacexworks.sideconfig.SideConfigHost.load(sideConfig, tag);
         engineShown = tag.getBoolean("EngineShown");
         firing = tag.getBoolean("Firing");
         firingThrottle = tag.contains("FiringThrottle") ? tag.getInt("FiringThrottle") : TestProgram.MAX_THROTTLE;
@@ -556,6 +578,7 @@ public class TestStandBlockEntity extends BlockEntity implements Container, Menu
 
     @Override
     public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries) {
+        com.chazweimer.spacexworks.sideconfig.SideConfigHost.load(sideConfig, tag);
         engineShown = tag.getBoolean("EngineShown");
         firing = tag.getBoolean("Firing");
         firingThrottle = tag.contains("FiringThrottle") ? tag.getInt("FiringThrottle") : TestProgram.MAX_THROTTLE;

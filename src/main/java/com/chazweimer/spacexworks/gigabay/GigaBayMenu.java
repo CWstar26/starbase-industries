@@ -27,16 +27,19 @@ public final class GigaBayMenu extends AbstractContainerMenu {
 
     private final BlockPos pos;
     private final ContainerData data;
+    /** B1: the bay's ports, configured from the side-config window (index = button target). */
+    private final java.util.List<BlockPos> ports;
 
     /** Server side. */
     public GigaBayMenu(int id, Inventory inventory, GigaBayControllerBlockEntity bay) {
-        this(id, inventory, bay.getBlockPos(), bay.menuItems(), bay.menuData());
+        this(id, inventory, bay.getBlockPos(), bay.menuItems(), bay.menuData(), bay.ports());
     }
 
-    private GigaBayMenu(int id, Inventory inventory, BlockPos pos, IItemHandler items, ContainerData data) {
+    private GigaBayMenu(int id, Inventory inventory, BlockPos pos, IItemHandler items, ContainerData data, java.util.List<BlockPos> ports) {
         super(ModGigaBay.GIGA_BAY_MENU.get(), id);
         this.pos = pos;
         this.data = data;
+        this.ports = java.util.List.copyOf(ports);
         int slot = 0;
         for (int row = 0; row < 2; row++) {
             for (int col = 0; col < 5; col++) addSlot(single(items, slot++, 8 + 18 * col, 18 + 18 * row));
@@ -55,7 +58,32 @@ public final class GigaBayMenu extends AbstractContainerMenu {
     }
 
     public static GigaBayMenu fromNetwork(int id, Inventory inventory, RegistryFriendlyByteBuf buf) {
-        return new GigaBayMenu(id, inventory, buf.readBlockPos(), new ItemStackHandler(BAY_SLOTS), new SimpleContainerData(DATA_COUNT));
+        BlockPos pos = buf.readBlockPos();
+        int n = buf.readVarInt();
+        java.util.List<BlockPos> ports = new java.util.ArrayList<>();
+        for (int i = 0; i < n; i++) ports.add(buf.readBlockPos());
+        return new GigaBayMenu(id, inventory, pos, new ItemStackHandler(BAY_SLOTS), new SimpleContainerData(DATA_COUNT), ports);
+    }
+
+    public static void writeOpenData(RegistryFriendlyByteBuf buf, BlockPos pos, java.util.List<BlockPos> ports) {
+        buf.writeBlockPos(pos);
+        buf.writeVarInt(ports.size());
+        ports.forEach(buf::writeBlockPos);
+    }
+
+    public java.util.List<BlockPos> ports() { return ports; }
+
+    /** B1 side-config window: cycles one face of one of the bay's ports. */
+    @Override
+    public boolean clickMenuButton(Player player, int id) {
+        int target = com.chazweimer.spacexworks.sideconfig.SideConfig.buttonTarget(id);
+        if (target < 0 || target >= ports.size()) return false;
+        if (player.level().getBlockEntity(ports.get(target)) instanceof GigaBayPortBlockEntity port) {
+            com.chazweimer.spacexworks.sideconfig.SideConfigHost.cycle(port, port.sideConfig(),
+                    com.chazweimer.spacexworks.sideconfig.SideConfig.buttonFace(id));
+            return true;
+        }
+        return false;
     }
 
     private static Slot single(IItemHandler items, int index, int x, int y) {

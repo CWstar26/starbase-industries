@@ -11,14 +11,37 @@ import net.minecraft.world.entity.player.Inventory;
 public final class TestStandScreen extends AbstractContainerScreen<TestStandMenu> {
     private static final ResourceLocation TEXTURE = ResourceLocation.withDefaultNamespace("textures/gui/container/furnace.png");
 
+    private final SideConfigPanel sideConfig;
+
     public TestStandScreen(TestStandMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
+        this.sideConfig = new SideConfigPanel(() -> menu.stand() == null ? java.util.List.of()
+                : java.util.List.of(SideConfigPanel.of(title.getString(), menu.stand())), this::sendButton);
     }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (sideConfig.mouseClicked(mouseX, mouseY)) {
+            return true;
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    private void sendButton(int id) {
+        if (minecraft != null && minecraft.gameMode != null) {
+            minecraft.gameMode.handleInventoryButtonClick(menu.containerId, id);
+        }
+    }
+
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
-        renderTooltip(graphics, mouseX, mouseY);
+        sideConfig.layout(leftPos, topPos, imageWidth);
+        sideConfig.render(graphics, mouseX, mouseY);
+        if (!sideConfig.isOver(mouseX, mouseY)) {
+            renderTooltip(graphics, mouseX, mouseY);
+        }
     }
 
     @Override

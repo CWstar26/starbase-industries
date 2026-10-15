@@ -85,7 +85,7 @@ public final class GigaBayControllerBlock extends BaseEntityBlock {
                 }
             }
             // Formed bay opens the GUI (Chaz direction #1); an unformed bay still explains what is missing.
-            if (bay.isFormed()) server.openMenu(bay, buf -> buf.writeBlockPos(pos));
+            if (bay.isFormed()) server.openMenu(bay, buf -> GigaBayMenu.writeOpenData(buf, pos, bay.ports()));
             else server.sendSystemMessage(bay.statusMessage());
         }
         return InteractionResult.sidedSuccess(level.isClientSide());

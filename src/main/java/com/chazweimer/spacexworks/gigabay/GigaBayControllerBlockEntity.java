@@ -70,6 +70,8 @@ public final class GigaBayControllerBlockEntity extends BlockEntity implements n
     }
 
     public boolean isFormed() { return formed; }
+    /** Linked ports (energy, then item, then fluid), as found by the last structure check. */
+    public List<BlockPos> ports() { return java.util.Collections.unmodifiableList(ports); }
     public IEnergyStorage energyStorage() { return energy; }
     public IItemHandler portItems() { return portItems; }
     /** GUI view: full access to the inputs; the output slot is take-only in the menu. */
