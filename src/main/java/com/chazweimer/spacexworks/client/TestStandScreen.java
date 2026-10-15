@@ -37,5 +37,14 @@ public final class TestStandScreen extends AbstractContainerScreen<TestStandMenu
         super.renderLabels(graphics, mouseX, mouseY);
         graphics.drawString(this.font, "LOX " + this.menu.loxAmount() + " mB", 80, 54, 0x404040, false);
         graphics.drawString(this.font, "RP-1 " + this.menu.rp1Amount() + " mB", 80, 63, 0x404040, false);
+        // Standalone 5 s cycle = short test: health report only (same wording as the controller readout).
+        String report = switch (this.menu.lastStatus()) {
+            case com.chazweimer.spacexworks.stand.ControllerStatus.STATUS_SHORT -> "Health: untested";
+            case com.chazweimer.spacexworks.stand.ControllerStatus.STATUS_SHORT_TESTED -> "Health: eff " + this.menu.lastEfficiency() + "%";
+            default -> null;
+        };
+        if (report != null) {
+            graphics.drawString(this.font, report, 80, 20, 0x404040, false);
+        }
     }
 }

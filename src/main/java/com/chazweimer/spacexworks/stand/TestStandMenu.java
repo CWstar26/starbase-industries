@@ -15,6 +15,8 @@ public final class TestStandMenu extends AbstractContainerMenu {
     private int progress;
     private int loxAmount;
     private int rp1Amount;
+    private int lastStatus;
+    private int lastEfficiency;
 
     public TestStandMenu(int id, Inventory inventory, TestStandBlockEntity stand) {
         super(ModMerlin.TEST_STAND_MENU.get(), id);
@@ -48,7 +50,13 @@ public final class TestStandMenu extends AbstractContainerMenu {
         addDataSlots(new ContainerData() {
             @Override
             public int get(int index) {
-                return index == 0 ? stand.progress() : index == 1 ? stand.loxAmount() : stand.rp1Amount();
+                return switch (index) {
+                    case 0 -> stand.progress();
+                    case 1 -> stand.loxAmount();
+                    case 2 -> stand.rp1Amount();
+                    case 3 -> stand.lastStatus();
+                    default -> stand.lastEfficiency();
+                };
             }
 
             @Override
@@ -59,12 +67,16 @@ public final class TestStandMenu extends AbstractContainerMenu {
                     loxAmount = value;
                 } else if (index == 2) {
                     rp1Amount = value;
+                } else if (index == 3) {
+                    lastStatus = value;
+                } else if (index == 4) {
+                    lastEfficiency = value;
                 }
             }
 
             @Override
             public int getCount() {
-                return 3;
+                return 5;
             }
         });
     }
@@ -86,6 +98,15 @@ public final class TestStandMenu extends AbstractContainerMenu {
 
     public int rp1Amount() {
         return rp1Amount;
+    }
+
+    /** Last standalone short-test health report: ControllerStatus code (0 none) and efficiency for a tested engine. */
+    public int lastStatus() {
+        return lastStatus;
+    }
+
+    public int lastEfficiency() {
+        return lastEfficiency;
     }
 
     @Override

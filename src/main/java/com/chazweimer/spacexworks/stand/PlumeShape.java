@@ -11,7 +11,9 @@ public final class PlumeShape {
     public static final double NOZZLE_X = 0.5;
     public static final double NOZZLE_Y = 10.0 / 16.0;
     public static final double NOZZLE_Z = -0.5;
-    /** Full-throttle length and widths, blocks. */
+    /** Flame-deflector face, block-local z (-13 px); the plume stops there instead of passing through the wall. */
+    public static final double DEFLECTOR_Z = -13.0 / 16.0;
+    /** Full-throttle length and widths, blocks (before clipping at the deflector). */
     public static final double LENGTH = 2.5;
     public static final double WIDTH_AT_NOZZLE = 0.9;
     public static final double WIDTH_AT_END = 1.5;
@@ -51,5 +53,27 @@ public final class PlumeShape {
      *  (Direction.toYRot: south 0, west 90, north 180, east 270). */
     public static float yRotation(float facingYRot) {
         return 180.0F - facingYRot;
+    }
+
+    /** Room between the nozzle exit and the deflector face, blocks (5 px). */
+    public static double deflectorGap() {
+        return NOZZLE_Z - DEFLECTOR_Z;
+    }
+
+    /** Drawn length: the plume's length, ended at the deflector face. */
+    public static double clippedLength(int throttlePercent, double time) {
+        return Math.min(length(throttlePercent, time), deflectorGap());
+    }
+
+    /** Fraction of the full plume (and of its texture, nozzle end first) that is drawn before the deflector. */
+    public static double clipFraction(int throttlePercent, double time) {
+        double full = length(throttlePercent, time);
+        return full <= 0 ? 0 : clippedLength(throttlePercent, time) / full;
+    }
+
+    /** Half width where the clipped plume meets the deflector (the cone's width at that point). */
+    public static double halfWidthAtClip(int throttlePercent, double time) {
+        double f = clipFraction(throttlePercent, time);
+        return halfWidthAtNozzle(throttlePercent) + (halfWidthAtEnd(throttlePercent) - halfWidthAtNozzle(throttlePercent)) * f;
     }
 }

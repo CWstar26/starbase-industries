@@ -82,6 +82,7 @@ public final class SpaceXWorksClient {
         event.register(GridFinRenderer.MODEL);
         event.register(LandingLegRenderer.MODEL);
         event.register(StrongbackRenderer.UMBILICAL);
+        event.register(HorizontalTestStandRenderer.ENGINE);
         FalconRocketRenderer.reload(net.minecraft.client.Minecraft.getInstance().getResourceManager(), event::register);
     }
 

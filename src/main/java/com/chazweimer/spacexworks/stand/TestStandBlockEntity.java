@@ -36,8 +36,7 @@ import net.neoforged.neoforge.items.wrapper.RangedWrapper;
 import org.jetbrains.annotations.Nullable;
 
 public class TestStandBlockEntity extends BlockEntity implements Container, MenuProvider {
-    public static final int DURATION = 100;
-    public static final int PROPELLANT_MB = 100;
+    public static final int DURATION = StandaloneCycle.DURATION_TICKS;
     public static final int EXPLOSION_PERCENT = 12;
     public static final int SLOT_ENGINE = 0;
     public static final int SLOT_IGNITER = 1;
@@ -48,6 +47,13 @@ public class TestStandBlockEntity extends BlockEntity implements Container, Menu
     private final IItemHandler inputItems = new RangedWrapper(new StandItemHandler(this), 0, 2);
     private final IItemHandler outputItems = new RangedWrapper(new StandItemHandler(this), 2, 3);
     private int progress;
+    /** Propellant drawn so far by the running standalone cycle, mB. */
+    private int cycleDrawn;
+    /** Last standalone health report: ControllerStatus code (0 none) and the engine's efficiency for a tested engine. */
+    private int lastStatus;
+    private int lastEfficiency;
+    /** Synced to clients for the horizontal stand's engine model. */
+    private boolean engineShown;
     /** Game time until which a linked controller is running a test here; the stand's own cycle waits meanwhile. */
     private long controllerHoldUntil;
 
@@ -303,40 +309,94 @@ public class TestStandBlockEntity extends BlockEntity implements Container, Menu
         if (level == null) {
             return;
         }
+        updateEngineShown(!items.get(SLOT_ENGINE).isEmpty());
         if (level.getGameTime() < controllerHoldUntil) {
             updateFiring(true, pendingThrottle);
             return;
         }
-        boolean ready = ready();
-        updateFiring(ready && progress < DURATION, TestProgram.MAX_THROTTLE); // waiting on a full output slot is not firing
+        boolean ready = progress > 0 ? canContinue() : canStart();
+        updateFiring(ready && progress < DURATION, StandaloneCycle.THROTTLE); // waiting on a full output slot is not firing
         if (!ready) {
             if (progress != 0) {
-                progress = 0;
+                progress = 0; // engine or cartridge removed: the cycle stops; propellant already burnt stays burnt
+                cycleDrawn = 0;
                 setChanged();
             }
             return;
         }
         if (progress < DURATION) {
             progress++;
+            int target = StandaloneCycle.drawnBy(progress);
+            if (target > cycleDrawn) {
+                PropellantDraw step = PropellantDraw.step(cycleDrawn, target);
+                if (!drainPropellant(step.lox, step.rp1)) {
+                    progress = 0; // fallback: a tank ran dry mid-cycle (the start check should prevent this)
+                    cycleDrawn = 0;
+                    setChanged();
+                    return;
+                }
+                cycleDrawn = target;
+            }
             setChanged();
         }
         if (progress >= DURATION && items.get(SLOT_OUTPUT).isEmpty()) {
             finish();
             progress = 0;
+            cycleDrawn = 0;
             setChanged();
         }
     }
 
-    private boolean ready() {
-        return MerlinData.isUntested(items.get(SLOT_ENGINE))
-                && items.get(SLOT_IGNITER).is(ModMerlin.TEA_TEB.get())
-                && hasPropellant(PROPELLANT_MB);
+    /** Start: any engine, a TEA-TEB, and the full 1,335 mB (62/38) for the whole cycle available. */
+    private boolean canStart() {
+        return hasEngine() && items.get(SLOT_IGNITER).is(ModMerlin.TEA_TEB.get())
+                && hasPropellant(StandaloneCycle.propellant());
     }
 
+    /** A running cycle only needs its engine and cartridge to stay; propellant is drawn as it burns. */
+    private boolean canContinue() {
+        return hasEngine() && items.get(SLOT_IGNITER).is(ModMerlin.TEA_TEB.get());
+    }
+
+    /**
+     * Locked short test: uses the TEA-TEB, never rolls efficiency, never explodes. The engine is reported on and
+     * moved unchanged to the output slot (so the cycle does not repeat on the same engine).
+     */
     private void finish() {
         shrink(SLOT_IGNITER);
-        drainPropellant(PROPELLANT_MB);
-        resolveEngine();
+        ItemStack engine = items.get(SLOT_ENGINE);
+        boolean tested = MerlinData.isEngine(engine);
+        lastStatus = StandaloneCycle.resultStatus(tested);
+        lastEfficiency = tested ? MerlinData.efficiency(engine) : 0;
+        items.set(SLOT_OUTPUT, engine.copy());
+        items.set(SLOT_ENGINE, ItemStack.EMPTY);
+        announce(tested
+                ? Component.translatable("message.spacexworks.short_test_tested", lastEfficiency)
+                : Component.translatable("message.spacexworks.short_test_untested"));
+    }
+
+    /** Last standalone health report (ControllerStatus code, 0 when none yet). */
+    public int lastStatus() {
+        return lastStatus;
+    }
+
+    public int lastEfficiency() {
+        return lastEfficiency;
+    }
+
+    /** Client-side: an engine is in the engine slot (drawn by the horizontal stand's renderer). */
+    public boolean engineShown() {
+        return engineShown;
+    }
+
+    private void updateEngineShown(boolean now) {
+        if (now != engineShown) {
+            engineShown = now;
+            setChanged();
+            if (level != null && !level.isClientSide()) {
+                level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+            }
+        }
     }
 
     /** Shared static-fire outcome: consumes the engine, then either a tested engine in the output or an explosion. */
@@ -448,6 +508,10 @@ public class TestStandBlockEntity extends BlockEntity implements Container, Menu
         ContainerHelper.saveAllItems(tag, items, registries);
         fluids.save(tag, registries);
         tag.putInt("progress", progress);
+        tag.putInt("CycleDrawn", cycleDrawn);
+        tag.putInt("LastStatus", lastStatus);
+        tag.putInt("LastEfficiency", lastEfficiency);
+        tag.putBoolean("EngineShown", engineShown);
         tag.putBoolean("Firing", firing);
         tag.putInt("FiringThrottle", firingThrottle);
     }
@@ -458,6 +522,10 @@ public class TestStandBlockEntity extends BlockEntity implements Container, Menu
         ContainerHelper.loadAllItems(tag, items, registries);
         fluids.load(tag, registries);
         progress = tag.getInt("progress");
+        cycleDrawn = tag.getInt("CycleDrawn");
+        lastStatus = tag.getInt("LastStatus");
+        lastEfficiency = tag.getInt("LastEfficiency");
+        engineShown = tag.getBoolean("EngineShown");
         firing = tag.getBoolean("Firing");
         firingThrottle = tag.contains("FiringThrottle") ? tag.getInt("FiringThrottle") : TestProgram.MAX_THROTTLE;
     }
@@ -467,6 +535,7 @@ public class TestStandBlockEntity extends BlockEntity implements Container, Menu
         CompoundTag tag = new CompoundTag();
         tag.putBoolean("Firing", firing);
         tag.putInt("FiringThrottle", firingThrottle);
+        tag.putBoolean("EngineShown", engineShown);
         return tag;
     }
 
@@ -480,12 +549,14 @@ public class TestStandBlockEntity extends BlockEntity implements Container, Menu
     public void onDataPacket(net.minecraft.network.Connection net, net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket pkt,
             HolderLookup.Provider registries) {
         CompoundTag tag = pkt.getTag();
+        engineShown = tag.getBoolean("EngineShown");
         firing = tag.getBoolean("Firing");
         firingThrottle = tag.contains("FiringThrottle") ? tag.getInt("FiringThrottle") : TestProgram.MAX_THROTTLE;
     }
 
     @Override
     public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries) {
+        engineShown = tag.getBoolean("EngineShown");
         firing = tag.getBoolean("Firing");
         firingThrottle = tag.contains("FiringThrottle") ? tag.getInt("FiringThrottle") : TestProgram.MAX_THROTTLE;
     }

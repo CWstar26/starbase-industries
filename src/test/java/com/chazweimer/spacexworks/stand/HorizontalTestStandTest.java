@@ -71,6 +71,17 @@ class HorizontalTestStandTest {
             assertTrue(len >= 2.5 * 0.95 - 1e-9 && len <= 2.5 * 1.05 + 1e-9, "length " + len);
         }
         assertTrue(PlumeShape.halfWidthAtEnd(100) > PlumeShape.halfWidthAtNozzle(100));
+        // Clipped: from the nozzle exit (-8 px) to the deflector face (-13 px), never through the wall.
+        assertEquals(5.0 / 16.0, PlumeShape.deflectorGap(), 1e-12);
+        for (int throttle = 40; throttle <= 100; throttle += 10) {
+            for (int t = 0; t < 50; t++) {
+                double len = PlumeShape.clippedLength(throttle, t * 0.91);
+                assertTrue(len > 0 && len <= PlumeShape.deflectorGap() + 1e-12);
+                assertTrue(PlumeShape.NOZZLE_Z - len >= PlumeShape.DEFLECTOR_Z - 1e-12);
+                double w = PlumeShape.halfWidthAtClip(throttle, t * 0.91);
+                assertTrue(w >= PlumeShape.halfWidthAtNozzle(throttle) && w <= PlumeShape.halfWidthAtEnd(throttle));
+            }
+        }
         // Direction.toYRot: south 0, west 90, north 180, east 270; the model and plume are authored nozzle-north.
         assertEquals(0.0F, PlumeShape.yRotation(180.0F));
         assertEquals(180.0F, PlumeShape.yRotation(0.0F));
