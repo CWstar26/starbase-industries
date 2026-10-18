@@ -225,15 +225,11 @@ public final class StrongbackBlockEntity extends BlockEntity implements net.mine
         if (level == null) {
             return null;
         }
-        // Base block only: a 2x2 console links when either of its bottom cells touches the base's side.
-        BlockPos base = StrongbackBlock.base(level, worldPosition);
-        for (Direction direction : Direction.Plane.HORIZONTAL) {
-            LaunchConsoleBlockEntity console = LaunchConsoleBlock.bottomConsoleAt(level, base.relative(direction));
-            if (console != null) {
-                return console;
-            }
+        // Wrench link only (touch-linking removed): the console that stores this strongback's base.
+        if (!(level instanceof net.minecraft.server.level.ServerLevel server)) {
+            return null;
         }
-        return null;
+        return ConsoleIndex.linkedTo(server, StrongbackBlock.base(level, worldPosition));
     }
 
     @Override

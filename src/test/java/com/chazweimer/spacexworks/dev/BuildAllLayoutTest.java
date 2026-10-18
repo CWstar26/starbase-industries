@@ -125,7 +125,9 @@ class BuildAllLayoutTest {
         String cmd = Files.readString(Path.of("src/main/java/com/chazweimer/spacexworks/dev/BuildAllCommand.java"));
         assertTrue(cmd.contains("setValue(LaunchConsoleBlock.FACING, toPlayer)"), "faces the player");
         assertTrue(cmd.contains("LaunchConsoleBlock.placeParts(level, p, state);"));
-        assertTrue(cmd.contains("2x2 launch console on the strongback base's right side"), "success message");
+        assertTrue(cmd.contains("2x2 launch console on the strongback base's right side (pre-linked to the strongback)"), "success message");
+        assertTrue(cmd.contains("console.linkStrongback(at(origin, forward, right, BuildAllLayout.STRONGBACK_R, 1, BuildAllLayout.STRONGBACK_F));"),
+                "buildall places the console already linked to the strongback base");
     }
 
     @Test

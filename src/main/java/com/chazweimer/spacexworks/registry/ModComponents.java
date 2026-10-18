@@ -21,6 +21,15 @@ public final class ModComponents {
                     .persistent(Codec.unit(Unit.INSTANCE))
                     .networkSynchronized(StreamCodec.unit(Unit.INSTANCE)));
 
+    /**
+     * Wrench link: the strongback base selected with a wrench (any item in c:tools/wrench, so it works on other mods'
+     * wrenches too). Dimension + position; cleared after a successful console link.
+     */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<net.minecraft.core.GlobalPos>> STRONGBACK_SELECTION =
+            COMPONENTS.registerComponentType("strongback_selection", b -> b
+                    .persistent(net.minecraft.core.GlobalPos.CODEC)
+                    .networkSynchronized(net.minecraft.core.GlobalPos.STREAM_CODEC));
+
     private ModComponents() {}
 
     public static void register(IEventBus modBus) {

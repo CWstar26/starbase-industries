@@ -92,6 +92,10 @@ public final class BuildAllCommand {
             placed.add(p);
             if (pl.kind() == BuildAllLayout.Kind.CONSOLE) {
                 LaunchConsoleBlock.placeParts(level, p, state);
+                // Wrench-link equivalent: buildall places the console already linked to the strongback base.
+                if (level.getBlockEntity(p) instanceof com.chazweimer.spacexworks.falcon.LaunchConsoleBlockEntity console) {
+                    console.linkStrongback(at(origin, forward, right, BuildAllLayout.STRONGBACK_R, 1, BuildAllLayout.STRONGBACK_F));
+                }
                 for (ConsolePart part : ConsolePart.values()) {
                     if (part != ConsolePart.MAIN) placed.add(LaunchConsoleBlock.cellPos(p, toPlayer, part));
                 }
@@ -111,7 +115,7 @@ public final class BuildAllCommand {
         }
         String bayState = formed ? "formed" : "NOT formed";
         source.sendSuccess(() -> Component.literal("TEST SHORTCUT: Built the test setup facing you: Giga Bay (" + bayState
-                + "), 7x7 launch pad with 57-tall strongback (arms at 10, 40, 52), 2x2 launch console on the strongback base's right side, vertical and horizontal test stands"), true);
+                + "), 7x7 launch pad with 57-tall strongback (arms at 10, 40, 52), 2x2 launch console on the strongback base's right side (pre-linked to the strongback), vertical and horizontal test stands"), true);
         return placed.size();
     }
 

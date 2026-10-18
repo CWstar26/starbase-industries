@@ -156,18 +156,18 @@ class ConsoleMultiblockTest {
     }
 
     @Test
-    void strongbackLinksFromEitherBottomCellToTheBaseOnly() throws Exception {
+    void adjacencyNoLongerLinksButRedstoneStillUsesEitherBottomCell() throws Exception {
         String be = src("falcon/LaunchConsoleBlockEntity.java");
         assertTrue(be.contains("LaunchConsoleBlock.cellPos(worldPosition, state.getValue(LaunchConsoleBlock.FACING), ConsolePart.RIGHT)"));
-        assertTrue(be.contains("for (BlockPos cell : bottomCells())"));
-        assertTrue(be.contains("instanceof StrongbackBlockEntity strongback && StrongbackBlock.base(level, n).equals(n)"), "base block only");
+        assertFalse(be.contains("instanceof StrongbackBlockEntity strongback && StrongbackBlock.base(level, n).equals(n)"), "no touch link");
+        assertFalse(be.contains("Direction.Plane.HORIZONTAL"), "console never scans its neighbours for a strongback");
+        assertTrue(be.contains("BlockPos base = linkedBase();"), "strongback() is the wrench link");
         assertTrue(be.contains("boolean powered = redstonePowered();"), "redstone into either bottom cell");
         assertFalse(be.contains("level.hasNeighborSignal(worldPosition)"));
         String sb = src("falcon/StrongbackBlockEntity.java");
-        assertTrue(sb.contains("BlockPos base = StrongbackBlock.base(level, worldPosition);"));
-        assertTrue(sb.contains("LaunchConsoleBlock.bottomConsoleAt(level, base.relative(direction))"));
-        String block = src("falcon/LaunchConsoleBlock.java");
-        assertTrue(block.contains("state.getValue(PART).bottom() ? consoleAt(level, pos) : null"));
+        assertFalse(sb.contains("bottomConsoleAt"), "strongback no longer finds touching consoles");
+        assertTrue(sb.contains("return ConsoleIndex.linkedTo(server, StrongbackBlock.base(level, worldPosition));"));
+        assertFalse(src("falcon/LaunchConsoleBlock.java").contains("bottomConsoleAt"));
         String dev = src("dev/DevTestCommands.java");
         assertEquals(3, dev.split("LaunchConsoleBlock.consoleAt\\(source.getLevel\\(\\), pos\\)").length - 1, "staticfire, launch, timeline resolve any cell");
         assertFalse(dev.contains("source.getLevel().getBlockEntity(pos) instanceof com.chazweimer.spacexworks.falcon.LaunchConsoleBlockEntity"));

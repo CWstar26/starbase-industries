@@ -25,6 +25,8 @@ public final class SpaceXWorks {
         ModCreativeTabs.register(modBus);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(com.chazweimer.spacexworks.dev.DevTestCommands::register);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(com.chazweimer.spacexworks.falcon.FlightLogCommand::register);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST,
+                com.chazweimer.spacexworks.falcon.WrenchLinkEvents::onRightClickBlock);
         modBus.addListener(ModFluids::registerCapabilities);
         modBus.addListener(ModMerlin::registerCapabilities);
     }

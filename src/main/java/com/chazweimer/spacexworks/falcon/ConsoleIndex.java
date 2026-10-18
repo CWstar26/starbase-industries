@@ -44,4 +44,29 @@ public final class ConsoleIndex {
         }
         return best;
     }
+
+    /**
+     * The loaded console wrench-linked to the strongback base {@code base}, or null. Linked consoles sit within
+     * {@link ConsoleLink#MAX_DISTANCE} of their base; if several are linked to one base, the nearest wins.
+     */
+    @Nullable
+    public static LaunchConsoleBlockEntity linkedTo(ServerLevel level, BlockPos base) {
+        Set<BlockPos> set = CONSOLES.get(level);
+        if (set == null) {
+            return null;
+        }
+        double max = (double) ConsoleLink.MAX_DISTANCE * ConsoleLink.MAX_DISTANCE;
+        LaunchConsoleBlockEntity best = null;
+        double bestDistance = Double.MAX_VALUE;
+        for (BlockPos pos : set) {
+            double distance = pos.distSqr(base);
+            if (distance <= max && distance < bestDistance
+                    && level.getBlockEntity(pos) instanceof LaunchConsoleBlockEntity console
+                    && base.equals(console.linkedBase())) {
+                best = console;
+                bestDistance = distance;
+            }
+        }
+        return best;
+    }
 }

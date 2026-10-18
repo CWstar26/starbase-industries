@@ -67,7 +67,9 @@ public final class LaunchConsoleScreen extends AbstractContainerScreen<LaunchCon
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
         int flags = menu.flags();
         int y = com.chazweimer.spacexworks.falcon.ConsoleLayout.TEXT_TOP;
-        y = line(graphics, title.getString() + "   Mated: " + yes(flags, 1), y);
+        // Wrench link: an unlinked console says so in place of the mated status.
+        y = line(graphics, title.getString() + ((flags & 32768) != 0 ? "   Mated: " + yes(flags, 1)
+                : "   " + Component.translatable("screen.spacexworks.console.not_linked").getString()), y);
         // Idea 7: the locked 5-step checklist (step 1 includes the TEA-TEB cartridge; step 5 always passes).
         boolean[] steps = {(flags & 1024) != 0, (flags & 2048) != 0, (flags & 2) != 0, (flags & 4) != 0, true};
         for (int i = 0; i < steps.length; i++) {

@@ -14,5 +14,9 @@ public final class ModTags {
     public static final TagKey<Fluid> RP1_FEEDSTOCK = TagKey.create(
             Registries.FLUID, SpaceXWorks.id("rp1_feedstock"));
 
+    /** Common wrench tag (spacexworks:wrench, Create's wrench and other mods' wrenches). */
+    public static final TagKey<net.minecraft.world.item.Item> WRENCHES = TagKey.create(
+            Registries.ITEM, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("c", "tools/wrench"));
+
     private ModTags() {}
 }

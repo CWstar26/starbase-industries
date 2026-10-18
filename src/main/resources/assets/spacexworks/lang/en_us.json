@@ -164,5 +164,13 @@
   "gui.spacexworks.strongback.open": "open",
   "gui.spacexworks.strongback.lox_bar": "LOX %s / %s mB",
   "gui.spacexworks.strongback.rp1_bar": "RP-1 %s / %s mB",
-  "gui.spacexworks.strongback.power_bar": "%s / %s RF (not required)"
+  "gui.spacexworks.strongback.power_bar": "%s / %s RF (not required)",
+  "message.spacexworks.wrench.selected": "Strongback at %s selected. Now right-click a launch console (within %s blocks) with this wrench to link it.",
+  "message.spacexworks.wrench.linked": "Launch console linked to the strongback at %s (distance %s).",
+  "message.spacexworks.wrench.no_selection": "No strongback selected: right-click a strongback with this wrench first.",
+  "message.spacexworks.wrench.other_dimension": "The selected strongback is in another dimension.",
+  "message.spacexworks.wrench.missing": "The selected strongback at %s is gone. Select a strongback again.",
+  "message.spacexworks.wrench.incomplete": "The strongback at %s is incomplete: it needs its full 57-block column beside a 7x7 launch pad.",
+  "message.spacexworks.wrench.too_far": "The selected strongback is %s blocks away; a console links within %s blocks.",
+  "screen.spacexworks.console.not_linked": "Not linked"
 }

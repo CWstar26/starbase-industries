@@ -232,7 +232,7 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
         return countdown;
     }
 
-    /** The Falcon mated to the strongback next to this console, or null. */
+    /** The Falcon mated to the wrench-linked strongback, or null. */
     @Nullable
     public FalconVehicleBlockEntity matedVehicle() {
         return vehicle();
@@ -244,9 +244,12 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
      * checklist still decides. Returns what is still missing (empty when the countdown started).
      */
     public java.util.List<String> testLaunch() {
+        if (!linked()) {
+            return java.util.List.of("console not linked to a strongback (right-click the strongback, then this console, with a wrench)");
+        }
         FalconVehicleBlockEntity v = vehicle();
         if (v == null) {
-            return java.util.List.of("no Falcon mated to the strongback next to this console");
+            return java.util.List.of("no Falcon mated to the linked strongback");
         }
         if (countdown == 0) {
             // Same tier rule as normal fueling: keep the tier already aboard, else the base (EARLY) grade.
@@ -684,6 +687,9 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
         if (staticFireAvailable()) {
             flags |= 16384;
         }
+        if (linked()) {
+            flags |= 32768;
+        }
         if (vehicle != null && vehicle.enginesMounted() && cartridgeLoaded()) {
             flags |= 1024;
         }
@@ -1057,21 +1063,45 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
         return strongback == null ? null : strongback.vehicle();
     }
 
+    /** Wrench link (touch-linking removed): the linked strongback base, validated on every lookup. */
+    private final ConsoleLink.Link link = new ConsoleLink.Link();
+
+    /** Links this console to the strongback base at {@code base}; relinking replaces the old link. */
+    public void linkStrongback(BlockPos base) {
+        link.set(base.getX(), base.getY(), base.getZ());
+        setChanged();
+    }
+
+    /** The stored strongback base position (not validated), or null when unlinked. */
+    @Nullable
+    public BlockPos linkedBase() {
+        return link.present() ? new BlockPos(link.x(), link.y(), link.z()) : null;
+    }
+
+    /** True when the linked strongback is loaded and still a strongback base. */
+    public boolean linked() {
+        return strongback() != null;
+    }
+
     @Nullable
     private StrongbackBlockEntity strongback() {
-        if (level == null) {
+        if (level == null || !link.present()) {
             return null;
         }
-        // Either bottom cell may touch the strongback's base block (any horizontal side); upper strongback blocks don't link.
-        for (BlockPos cell : bottomCells()) {
-            for (Direction direction : Direction.Plane.HORIZONTAL) {
-                BlockPos n = cell.relative(direction);
-                if (level.getBlockEntity(n) instanceof StrongbackBlockEntity strongback && StrongbackBlock.base(level, n).equals(n)) {
-                    return strongback;
-                }
-            }
+        BlockPos base = linkedBase();
+        boolean loaded = level.isLoaded(base);
+        StrongbackBlockEntity strongback = loaded && level.getBlockEntity(base) instanceof StrongbackBlockEntity s ? s : null;
+        boolean isBase = strongback != null && StrongbackBlock.base(level, base).equals(base);
+        if (level.isClientSide) {
+            return isBase ? strongback : null;
         }
-        return null;
+        // A missing or non-base strongback clears the stored link; an unloaded one only counts as unlinked for now.
+        boolean wasPresent = link.present();
+        boolean usable = link.check(loaded, isBase);
+        if (wasPresent && !link.present()) {
+            setChanged();
+        }
+        return usable ? strongback : null;
     }
 
     private static int codeFor(boolean present, boolean degraded, boolean shutdown, boolean failed) {
@@ -1151,6 +1181,9 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
         tag.putInt("StaticFireTicks", staticFireTicks);
         tag.putBoolean("StaticFireScrub", staticFireScrub);
         tag.putInt("HeldTicks", heldTicks);
+        if (link.present()) {
+            tag.putIntArray("LinkedStrongback", link.encode());
+        }
     }
 
     @Override
@@ -1158,6 +1191,7 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
         super.loadAdditional(tag, registries);
         slots.clearContent();
         net.minecraft.world.ContainerHelper.loadAllItems(tag, slots.getItems(), registries);
+        link.decode(tag.contains("LinkedStrongback") ? tag.getIntArray("LinkedStrongback") : null);
         toggle = tag.getBoolean("Toggle");
         wasPowered = tag.getBoolean("WasPowered");
         countdown = tag.getInt("Countdown");

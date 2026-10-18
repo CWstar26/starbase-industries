@@ -107,13 +107,6 @@ public final class LaunchConsoleBlock extends BaseEntityBlock {
         return level.getBlockEntity(mainPos(pos, state)) instanceof LaunchConsoleBlockEntity console ? console : null;
     }
 
-    /** Like {@link #consoleAt} but only when {@code pos} is one of the two bottom cells (strongback link). */
-    @Nullable
-    public static LaunchConsoleBlockEntity bottomConsoleAt(BlockGetter level, BlockPos pos) {
-        BlockState state = level.getBlockState(pos);
-        return state.getBlock() instanceof LaunchConsoleBlock && state.getValue(PART).bottom() ? consoleAt(level, pos) : null;
-    }
-
     private static boolean isCell(BlockState state, Direction facing, ConsolePart part) {
         return state.getBlock() instanceof LaunchConsoleBlock && state.getValue(FACING) == facing && state.getValue(PART) == part;
     }
