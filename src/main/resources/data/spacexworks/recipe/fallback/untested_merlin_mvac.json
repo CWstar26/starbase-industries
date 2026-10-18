@@ -1,0 +1,41 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:not",
+      "value": {
+        "type": "neoforge:and",
+        "values": [
+          {
+            "type": "neoforge:mod_loaded",
+            "modid": "create"
+          },
+          {
+            "type": "neoforge:mod_loaded",
+            "modid": "mekanism"
+          }
+        ]
+      }
+    }
+  ],
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "type": "neoforge:components",
+      "items": "spacexworks:untested_merlin",
+      "components": {
+        "minecraft:custom_data": "{type:\"sea-level\"}"
+      }
+    },
+    {
+      "item": "spacexworks:nozzle_extension"
+    }
+  ],
+  "result": {
+    "id": "spacexworks:untested_merlin",
+    "count": 1,
+    "components": {
+      "minecraft:custom_data": "{type:\"mvac\"}"
+    }
+  }
+}

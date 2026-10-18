@@ -1,0 +1,52 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:not",
+      "value": {
+        "type": "neoforge:and",
+        "values": [
+          {
+            "type": "neoforge:mod_loaded",
+            "modid": "create"
+          },
+          {
+            "type": "neoforge:mod_loaded",
+            "modid": "mekanism"
+          }
+        ]
+      }
+    }
+  ],
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "minecraft:clock"
+    },
+    {
+      "item": "spacexworks:turbopump_assembly"
+    },
+    {
+      "item": "spacexworks:injector_faceplate"
+    },
+    {
+      "item": "spacexworks:cooled_chamber"
+    },
+    {
+      "item": "spacexworks:nozzle_jacket"
+    },
+    {
+      "item": "spacexworks:engine_controller"
+    },
+    {
+      "item": "spacexworks:thrust_gimbal"
+    }
+  ],
+  "result": {
+    "id": "spacexworks:untested_merlin",
+    "count": 1,
+    "components": {
+      "minecraft:custom_data": "{type:\"sea-level\"}"
+    }
+  }
+}

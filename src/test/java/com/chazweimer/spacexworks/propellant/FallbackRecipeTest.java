@@ -1,0 +1,89 @@
+package com.chazweimer.spacexworks.propellant;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.TreeSet;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Test;
+
+/**
+ * Create / Mekanism are optional: every recipe gated on a mod has a vanilla fallback gated on exactly the opposite
+ * condition, so each pack loads one of the two and never both.
+ */
+class FallbackRecipeTest {
+    private static final Path RECIPES = Path.of("src", "main", "resources", "data", "spacexworks", "recipe");
+    private static final Path FALLBACK = RECIPES.resolve("fallback");
+
+    @Test
+    void everyModGatedRecipeHasAnExactlyOppositeFallback() throws IOException {
+        List<Path> gated = new ArrayList<>();
+        try (Stream<Path> files = Files.list(RECIPES)) {
+            files.filter(p -> p.toString().endsWith(".json")).sorted().forEach(p -> {
+                if (read(p).has("neoforge:conditions")) gated.add(p);
+            });
+        }
+        assertFalse(gated.isEmpty());
+        for (Path original : gated) {
+            String name = original.getFileName().toString().replace(".json", "");
+            Path fallback = FALLBACK.resolve(name + ".json");
+            if (!Files.exists(fallback)) fallback = FALLBACK.resolve(name + "_bucket.json");
+            assertTrue(Files.exists(fallback), "no fallback for " + name);
+            TreeSet<String> mods = mods(read(original).getAsJsonArray("neoforge:conditions"));
+            JsonArray fb = read(fallback).getAsJsonArray("neoforge:conditions");
+            assertEquals(1, fb.size(), fallback.toString());
+            JsonObject not = fb.get(0).getAsJsonObject();
+            assertEquals("neoforge:not", not.get("type").getAsString(), fallback.toString());
+            JsonObject inner = not.getAsJsonObject("value");
+            JsonArray innerList = new JsonArray();
+            if ("neoforge:and".equals(inner.get("type").getAsString())) innerList = inner.getAsJsonArray("values");
+            else innerList.add(inner);
+            assertEquals(mods, mods(innerList), fallback + " must negate exactly " + mods);
+        }
+    }
+
+    @Test
+    void fallbacksUseOnlyVanillaAndSpacexworksContent() throws IOException {
+        Pattern ref = Pattern.compile("\"(?:item|tag|id|items)\"\\s*:\\s*\"([a-z0-9_.-]+):");
+        try (Stream<Path> files = Files.list(FALLBACK)) {
+            for (Path p : files.toList()) {
+                Matcher m = ref.matcher(Files.readString(p));
+                while (m.find()) {
+                    String ns = m.group(1);
+                    assertTrue(ns.equals("minecraft") || ns.equals("spacexworks"), p + " references " + ns);
+                }
+                assertFalse(Files.readString(p).contains("\"c:"), p + " uses a c: tag that may be empty without Mekanism/ATO");
+            }
+        }
+    }
+
+    private static TreeSet<String> mods(JsonArray conditions) {
+        TreeSet<String> mods = new TreeSet<>();
+        for (JsonElement e : conditions) {
+            JsonObject c = e.getAsJsonObject();
+            assertEquals("neoforge:mod_loaded", c.get("type").getAsString());
+            mods.add(c.get("modid").getAsString());
+        }
+        return mods;
+    }
+
+    private static JsonObject read(Path p) {
+        try {
+            return JsonParser.parseString(Files.readString(p)).getAsJsonObject();
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+    }
+}

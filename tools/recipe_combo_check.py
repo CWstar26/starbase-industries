@@ -1,0 +1,280 @@
+#!/usr/bin/env python3
+"""Recipe Engineer: per-mod-combination craftability check for spacexworks data recipes.
+
+For each mod combination it evaluates every recipe's neoforge:conditions, then iterates to a fixpoint to find which
+spacexworks items (and item variants) are obtainable using vanilla items, spacexworks items and loaded mods' content.
+It also flags: active recipes that reference an unloaded mod (would be a load error), outputs with more than one
+active recipe, and shapeless/shaped ingredient collisions with each other and with vanilla crafting recipes.
+
+Usage: tools/recipe_combo_check.py [path/to/minecraft_1.21.1_client.jar]
+"""
+import glob, io, json, os, re, sys, zipfile, itertools
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+RES = os.path.join(ROOT, "src/main/resources/data")
+JAVA = os.path.join(ROOT, "src/main/java/com/chazweimer/spacexworks")
+JAR = sys.argv[1] if len(sys.argv) > 1 else os.path.expanduser(
+    "~/.gradle/caches/neoformruntime/artifacts/minecraft_1.21.1_client.jar")
+
+COMBOS = {
+    "vanilla": set(),
+    "create": {"create"},
+    "mekanism": {"mekanism"},
+    "create+mekanism": {"create", "mekanism"},
+    "full dev (create+mekanism+oritech+ae2+alltheores)": {"create", "mekanism", "oritech", "ae2", "alltheores"},
+    "alltheores+oritech (no create/mek)": {"oritech", "alltheores"},
+}
+# Which mods fill the c: tags the recipes use (none of them are filled by vanilla or Create).
+TAG_PROVIDERS = {"c:ingots/steel": {"mekanism", "alltheores"}, "c:ingots/osmium": {"mekanism", "alltheores"}}
+FLUID_TAG_PROVIDERS = {"c:oxygen": {"mekanism"}, "spacexworks:rp1_feedstock": {"oritech"}}
+TANK_MODS = {"create", "mekanism"}      # something that can hold a fluid and fill a bucket from it
+FE_MODS = {"mekanism", "oritech"}       # an FE generator for the Giga Bay
+
+# ---------------------------------------------------------------- vanilla data
+zf = zipfile.ZipFile(JAR)
+VANILLA_ITEMS = {"minecraft:" + os.path.basename(n)[:-5] for n in zf.namelist()
+                 if n.startswith("assets/minecraft/models/item/") and n.endswith(".json")}
+VTAGS = {}
+for n in zf.namelist():
+    if n.startswith("data/minecraft/tags/item/") and n.endswith(".json"):
+        VTAGS["minecraft:" + n[len("data/minecraft/tags/item/"):-5]] = json.loads(zf.read(n))["values"]
+def vtag(t, seen=()):
+    out = set()
+    for v in VTAGS.get(t, []):
+        v = v["id"] if isinstance(v, dict) else v
+        out |= vtag(v[1:], seen + (t,)) if v.startswith("#") else {v}
+    return out
+VANILLA_RECIPES = []
+for n in zf.namelist():
+    if n.startswith("data/minecraft/recipe/") and n.endswith(".json"):
+        VANILLA_RECIPES.append(("minecraft:" + os.path.basename(n)[:-5], json.loads(zf.read(n))))
+
+# ---------------------------------------------------------------- spacexworks items from the Java registries
+items = set()
+for f in glob.glob(os.path.join(JAVA, "registry", "*.java")):
+    src = open(f).read()
+    items |= set(re.findall(r'\bitem\("([a-z0-9_]+)"\)', src))
+    items |= set(re.findall(r'blockItem\("([a-z0-9_]+)"', src))
+    items |= set(re.findall(r'ITEMS\.register\("([a-z0-9_]+)"', src))
+for p in re.findall(r'^\s+[A-Z0-9_]+\("([a-z0-9_]+)", Role\.', open(os.path.join(JAVA, "propellant/PropellantId.java")).read(), re.M):
+    items.add(p + "_bucket")
+items.discard("incomplete_merlin")  # sequenced-assembly transitional item, hidden from the creative tab
+TARGETS = {"spacexworks:" + i for i in items}
+for base, variants in {"untested_merlin": ["sea-level", "mvac"], "merlin_engine": ["sea-level", "mvac"]}.items():
+    TARGETS.discard("spacexworks:" + base)
+    TARGETS |= {f"spacexworks:{base}{{{v}}}" for v in variants}
+TARGETS.add("spacexworks:falcon_vehicle{expendable}")
+FLUIDS = {"spacexworks:" + i[:-7] for i in items if i.endswith("_bucket")}
+
+def variant(id_, comps):
+    comps = comps or {}
+    cd = comps.get("minecraft:custom_data")
+    if cd:
+        m = re.search(r'type:\\?"([a-z-]+)', cd if isinstance(cd, str) else json.dumps(cd))
+        if m: return f"{id_}{{{m.group(1)}}}"
+    if "spacexworks:expendable" in comps: return id_ + "{expendable}"
+    if id_ in ("spacexworks:untested_merlin",): return id_ + "{sea-level}"
+    return id_
+
+# ---------------------------------------------------------------- conditions
+def cond_ok(c, mods):
+    t = c["type"]
+    if t == "neoforge:mod_loaded": return c["modid"] in mods or c["modid"] in ("minecraft", "neoforge", "spacexworks")
+    if t == "neoforge:not": return not cond_ok(c["value"], mods)
+    if t == "neoforge:and": return all(cond_ok(x, mods) for x in c["values"])
+    if t == "neoforge:or": return any(cond_ok(x, mods) for x in c["values"])
+    if t == "neoforge:true": return True
+    if t == "neoforge:false": return False
+    if t == "neoforge:tag_empty": return not (TAG_PROVIDERS.get(c["tag"], set()) & mods)
+    raise ValueError("unknown condition " + t)
+
+# ---------------------------------------------------------------- recipe model
+def ingredient_items(ing):
+    """-> list of alternatives; each alternative is ('item', id) | ('tag', tag)."""
+    if isinstance(ing, list): return [a for x in ing for a in ingredient_items(x)]
+    if "ingredient" in ing: return ingredient_items(ing["ingredient"])
+    if ing.get("type") == "neoforge:components":
+        its = ing["items"] if isinstance(ing["items"], list) else [ing["items"]]
+        return [("item", variant(i, ing.get("components"))) for i in its]
+    if "item" in ing: return [("item", ing["item"])]
+    if "tag" in ing: return [("tag", ing["tag"])]
+    raise ValueError(ing)
+
+class R:
+    def __init__(self, rid, d):
+        self.id, self.d = rid, d
+        self.conds = d.get("neoforge:conditions", [])
+        self.type = d["type"]
+        self.items_in, self.fluids_in, self.outs, self.fluid_outs = [], [], [], []
+        t = self.type
+        if t in ("minecraft:crafting_shapeless",):
+            self.items_in = [ingredient_items(i) for i in d["ingredients"]]
+        elif t == "minecraft:crafting_shaped":
+            self.items_in = [ingredient_items(v) for v in d["key"].values()]
+        elif t == "create:mixing":
+            for i in d["ingredients"]:
+                if i.get("type") == "neoforge:single": self.fluids_in.append(("fluid", i["fluid"]))
+                elif i.get("type") == "neoforge:tag" and "amount" in i: self.fluids_in.append(("ftag", i["tag"]))
+                else: self.items_in.append(ingredient_items(i))
+            for r in d["results"]:
+                (self.fluid_outs if r["id"] in FLUIDS else self.outs).append(r["id"])
+        elif t == "create:sequenced_assembly":
+            self.items_in = [ingredient_items(d["ingredient"])]
+            for step in d["sequence"]:
+                for i in step["ingredients"][1:]: self.items_in.append(ingredient_items(i))
+            self.outs = [variant(d["results"][0]["id"], d["results"][0].get("components"))]
+        elif t == "mekanism:combining":
+            self.items_in = [ingredient_items(d["main_input"]), ingredient_items(d["extra_input"])]
+            self.outs = [d["output"]["id"]]
+        elif t == "spacexworks:giga_bay":
+            self.items_in = [ingredient_items(i) for i in d["ingredients"]]
+            if "merlins" in d:
+                self.items_in += [[("item", "spacexworks:merlin_engine{sea-level}")], [("item", "spacexworks:merlin_engine{mvac}")]]
+            if "refurbish" in d:  # restores a used engine of that type: needs one already
+                self.items_in.append([("item", "spacexworks:merlin_engine{" + d["refurbish"]["engine_type"] + "}")])
+            self.items_in += [[("item", "spacexworks:" + p)] for p in
+                              ("giga_bay_controller", "giga_bay_casing", "giga_bay_frame", "giga_bay_glass",
+                               "giga_bay_item_port", "giga_bay_energy_port")]
+        else:
+            raise ValueError(rid + " " + t)
+        if not self.outs and "result" in d:
+            self.outs = [variant(d["result"]["id"], d["result"].get("components"))]
+    def active(self, mods): return all(cond_ok(c, mods) for c in self.conds)
+    def mod_refs(self):
+        refs = set()
+        for alts in self.items_in:
+            for kind, v in alts:
+                ns = v.split(":")[0]
+                if kind == "item" and ns not in ("minecraft", "spacexworks"): refs.add(ns)
+        refs |= {self.type.split(":")[0]} - {"minecraft", "spacexworks"}
+        for kind, v in self.fluids_in:
+            if kind == "fluid" and v.split(":")[0] not in ("minecraft", "spacexworks"): refs.add(v.split(":")[0])
+        return refs
+
+RECIPES = []
+for f in sorted(glob.glob(os.path.join(RES, "spacexworks/recipe/**/*.json"), recursive=True)):
+    rid = "spacexworks:" + os.path.relpath(f, os.path.join(RES, "spacexworks/recipe"))[:-5]
+    RECIPES.append(R(rid, json.load(open(f))))
+
+def alt_ok(kind, v, mods, have):
+    if kind == "item":
+        ns = v.split(":")[0]
+        if ns == "minecraft": return v in VANILLA_ITEMS
+        if ns == "spacexworks": return v in have
+        return ns in mods
+    if v in TAG_PROVIDERS: return bool(TAG_PROVIDERS[v] & mods)
+    if v.startswith("minecraft:"): return bool(vtag(v))
+    if v.startswith("c:"): return v == "c:dyes"  # vanilla dyes are in c:dyes via NeoForge
+    return False
+
+def fluid_ok(kind, v, mods, fl):
+    if kind == "fluid": return v == "minecraft:water" or v in fl or v.split(":")[0] in mods
+    return bool(FLUID_TAG_PROVIDERS.get(v, set()) & mods) or v in fl
+
+def check(name, mods, fe=None):
+    fe = bool(FE_MODS & mods) if fe is None else fe
+    act = [r for r in RECIPES if r.active(mods)]
+    problems = []
+    for r in act:
+        bad = r.mod_refs() - mods
+        if bad: problems.append(f"LOAD ERROR: {r.id} is active but references unloaded {sorted(bad)}")
+    have, fl, how = set(), set(), {}
+    changed = True
+    while changed:
+        changed = False
+        for r in act:
+            if r.type == "spacexworks:giga_bay" and not fe: continue
+            if all(any(alt_ok(k, v, mods, have) for k, v in alts) for alts in r.items_in) and \
+               all(fluid_ok(k, v, mods, fl) for k, v in r.fluids_in):
+                for o in r.outs:
+                    if o not in have: have.add(o); how[o] = r.id; changed = True
+                for o in r.fluid_outs:
+                    if o not in fl: fl.add(o); changed = True
+        # tank mods: fill a bucket from a tank of the fluid / pour a bucket into a tank
+        if TANK_MODS & mods:
+            for fid in FLUIDS:
+                b = fid + "_bucket"
+                if fid in fl and b not in have: have.add(b); how[b] = "fill bucket from tank"; changed = True
+                if b in have and fid not in fl: fl.add(fid); changed = True
+        # test stands turn untested Merlins into engines (buckets pour straight into the stand)
+        for t in ("sea-level", "mvac"):
+            e, u = f"spacexworks:merlin_engine{{{t}}}", f"spacexworks:untested_merlin{{{t}}}"
+            if e not in have and u in have and ({"spacexworks:test_stand", "spacexworks:horizontal_test_stand"} & have) \
+                    and "spacexworks:test_stand_controller" in have \
+                    and "spacexworks:densified_lox_early_bucket" in have and "spacexworks:densified_rp1_early_bucket" in have:
+                have.add(e); how[e] = "test stand"; changed = True
+    missing = sorted(TARGETS - have)
+    # duplicate outputs
+    outs = {}
+    for r in act:
+        for o in r.outs: outs.setdefault(o, []).append(r.id)
+    dups = {o: v for o, v in outs.items() if len(v) > 1}
+    return act, have, missing, problems, dups, how
+
+# ---------------------------------------------------------------- collisions
+def expand(alts, mods):
+    s = set()
+    for k, v in alts:
+        if k == "item": s.add(v)
+        elif v in TAG_PROVIDERS: s |= {f"{p}:{v}" for p in TAG_PROVIDERS[v] & mods}
+        elif v.startswith("minecraft:"): s |= vtag(v)
+        else: s.add("#" + v)
+    return s
+def shapeless_sets(d, mods):
+    return [expand(ingredient_items(i), mods) for i in d["ingredients"]]
+def multiset_overlap(a, b):
+    if len(a) != len(b): return False
+    # bipartite perfect matching (small n)
+    n = len(a); match = [-1] * n
+    def try_(i, seen):
+        for j in range(n):
+            if j not in seen and a[i] & b[j]:
+                seen.add(j)
+                if match[j] < 0 or try_(match[j], seen): match[j] = i; return True
+        return False
+    return all(try_(i, set()) for i in range(n))
+def shaped_grid(d, mods):
+    pat = d["pattern"]; key = {k: expand(ingredient_items(v), mods) for k, v in d["key"].items()}
+    return [[key[c] if c != " " else None for c in row] for row in pat]
+def grids_overlap(g1, g2):
+    def eq(g, h):
+        if len(g) != len(h) or any(len(x) != len(y) for x, y in zip(g, h)): return False
+        return all((a is None and b is None) or (a is not None and b is not None and a & b)
+                   for x, y in zip(g, h) for a, b in zip(x, y))
+    return eq(g1, g2) or eq([r[::-1] for r in g1], g2)
+
+def collisions(act, mods):
+    out = []
+    ours = [(r.id, r.d) for r in act if r.type.startswith("minecraft:crafting")]
+    vanilla = [(i, d) for i, d in VANILLA_RECIPES if d["type"] in ("minecraft:crafting_shapeless", "minecraft:crafting_shaped")]
+    for (i1, d1), (i2, d2) in itertools.combinations(ours + vanilla, 2):
+        if not (i1.startswith("spacexworks:") or i2.startswith("spacexworks:")): continue
+        if d1["type"] != d2["type"]: continue
+        try:
+            if d1["type"] == "minecraft:crafting_shapeless":
+                hit = multiset_overlap(shapeless_sets(d1, mods), shapeless_sets(d2, mods))
+            else:
+                hit = grids_overlap(shaped_grid(d1, mods), shaped_grid(d2, mods))
+        except Exception as e:
+            continue
+        if hit: out.append(f"{i1} <-> {i2}")
+    return out
+
+ok = True
+for name, mods in COMBOS.items():
+    act, have, missing, problems, dups, how = check(name, mods)
+    cols = collisions(act, mods)
+    print(f"== {name}: {len(act)} spacexworks recipes active; {len(TARGETS & have)}/{len(TARGETS)} items obtainable"
+          + ("" if FE_MODS & mods else "  [no FE source: Giga Bay recipes not counted]"))
+    for p in problems: print("   " + p); ok = False
+    with_fe = set(check(name, mods, fe=True)[1])
+    for m in missing:
+        if m in with_fe: print("   needs FE power (Giga Bay only, no FE generator in this combo): " + m)
+        else: print("   MISSING: " + m); ok = False
+    for o, v in sorted(dups.items()): print(f"   info: {len(v)} recipes for {o}: {v}")
+    for c in cols: print("   COLLISION: " + c); ok = False
+print("RESULT:", "PASS" if ok else "FAIL")
+if "-v" in sys.argv:
+    for name, mods in COMBOS.items():
+        _, _, _, _, _, how = check(name, mods)
+        print(name, json.dumps(how, indent=1, sort_keys=True))
