@@ -12,12 +12,12 @@ import java.util.List;
  * (right, up, forward; up 0 = the player's feet level, so everything stands on the ground they stand on).
  * Pure (no Minecraft classes) and built only from the locked structure definitions:
  * {@link GigaBayMath#classify} for the Giga Bay and {@link LaunchStructure} for the pad and strongback.
- * Left to right: Giga Bay, launch pad + strongback (straight ahead), vertical test stand, horizontal test stand.
+ * Left to right: Giga Bay, launch pad + strongback + 2x2 launch console (straight ahead), vertical test stand, horizontal test stand.
  */
 public final class BuildAllLayout {
     private BuildAllLayout() {}
 
-    public enum Kind { BAY_FRAME, BAY_CASING, BAY_CONTROLLER, BAY_ENERGY_PORT, BAY_ITEM_PORT, BAY_FLUID_PORT, PAD, STRONGBACK, TEST_STAND, HORIZONTAL_TEST_STAND }
+    public enum Kind { BAY_FRAME, BAY_CASING, BAY_CONTROLLER, BAY_ENERGY_PORT, BAY_ITEM_PORT, BAY_FLUID_PORT, PAD, STRONGBACK, CONSOLE, CONSOLE_PART, TEST_STAND, HORIZONTAL_TEST_STAND }
 
     public record Placement(Kind kind, int right, int up, int forward) {}
 
@@ -42,6 +42,15 @@ public final class BuildAllLayout {
     /** The pad is centred straight ahead; the strongback stands on its far edge row (facing the player across the pad). */
     public static final int PAD_CENTRE_R = 0, PAD_CENTRE_F = FRONT + PAD_R;
     public static final int BAY_R0 = PAD_CENTRE_R - PAD_R - GAP - BAY_W;
+    /** Strongback column (base at up 1, on the pad's far edge row). */
+    public static final int STRONGBACK_R = PAD_CENTRE_R, STRONGBACK_F = PAD_CENTRE_F + LaunchStructure.STRONGBACK_OFFSET;
+    /**
+     * 2x2 launch console: main (bottom-left as seen from its front) touching the strongback base's right side (the
+     * player's right), standing on the pad's edge row and facing the player, so it extends one more block right and one
+     * up. Not on the back (LOX port) or the front (pad/rocket). Its desk overhangs 10 px into the row in front (toward
+     * the rocket), which stays clear: the rocket's 3x3 ends one row before it.
+     */
+    public static final int CONSOLE_R = STRONGBACK_R + 1, CONSOLE_U = 1, CONSOLE_F = STRONGBACK_F;
     /** Test stands each get a 3x3 plot: the horizontal stand's model overhangs its block by up to one block. */
     public static final int STAND_PLOT = 3;
     public static final int VERTICAL_R = PAD_CENTRE_R + PAD_R + GAP + 1 + STAND_PLOT / 2;
@@ -81,8 +90,12 @@ public final class BuildAllLayout {
         }
         // Vehicle block would sit at up 1 over the pad centre; strongback dy 0..56 relative to it, on the far edge.
         for (int dy = 0; dy < LaunchStructure.STRONGBACK_HEIGHT; dy++) {
-            out.add(new Placement(Kind.STRONGBACK, PAD_CENTRE_R, 1 + dy, PAD_CENTRE_F + LaunchStructure.STRONGBACK_OFFSET));
+            out.add(new Placement(Kind.STRONGBACK, STRONGBACK_R, 1 + dy, STRONGBACK_F));
         }
+        out.add(new Placement(Kind.CONSOLE, CONSOLE_R, CONSOLE_U, CONSOLE_F));
+        out.add(new Placement(Kind.CONSOLE_PART, CONSOLE_R + 1, CONSOLE_U, CONSOLE_F));
+        out.add(new Placement(Kind.CONSOLE_PART, CONSOLE_R, CONSOLE_U + 1, CONSOLE_F));
+        out.add(new Placement(Kind.CONSOLE_PART, CONSOLE_R + 1, CONSOLE_U + 1, CONSOLE_F));
         out.add(new Placement(Kind.TEST_STAND, VERTICAL_R, 0, STAND_F));
         out.add(new Placement(Kind.HORIZONTAL_TEST_STAND, HORIZONTAL_R, 0, STAND_F));
         return out;

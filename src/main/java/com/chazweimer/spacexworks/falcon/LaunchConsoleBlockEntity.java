@@ -152,11 +152,38 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, LaunchConsoleBlockEntity console) {
+        if (!console.partsChecked) {
+            // Pre-2x2 worlds: a lone single-block console forms its three part cells once, if there is room.
+            console.partsChecked = true;
+            LaunchConsoleBlock.formPartsIfMissing(level, pos, state);
+        }
         console.tickServer();
     }
 
+    /** Not saved: re-checked once per load, so an old console that had no room forms its parts once the space is cleared. */
+    private boolean partsChecked;
+
+    /** The two bottom cells of the 2x2 console: the main cell and the one to its right (seen from the front). */
+    private BlockPos[] bottomCells() {
+        BlockState state = getBlockState();
+        if (!(state.getBlock() instanceof LaunchConsoleBlock)) {
+            return new BlockPos[] {worldPosition};
+        }
+        return new BlockPos[] {worldPosition,
+                LaunchConsoleBlock.cellPos(worldPosition, state.getValue(LaunchConsoleBlock.FACING), ConsolePart.RIGHT)};
+    }
+
+    /** Redstone into either bottom cell counts as the console's signal. */
+    private boolean redstonePowered() {
+        if (level == null) return false;
+        for (BlockPos cell : bottomCells()) {
+            if (level.hasNeighborSignal(cell)) return true;
+        }
+        return false;
+    }
+
     public boolean umbilicalsConnected() {
-        return toggle || (level != null && level.hasNeighborSignal(worldPosition));
+        return toggle || redstonePowered();
     }
 
     public void setLandingZone(BlockPos pos) {
@@ -744,7 +771,7 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
         lastUmbilical = umbilicalNow;
         lastFueled = fueledNow;
 
-        boolean powered = level.hasNeighborSignal(worldPosition);
+        boolean powered = redstonePowered();
         boolean rising = powered && !wasPowered;
         boolean falling = !powered && wasPowered;
         wasPowered = powered;
@@ -1035,9 +1062,13 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
         if (level == null) {
             return null;
         }
-        for (Direction direction : new Direction[] {Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST}) {
-            if (level.getBlockEntity(worldPosition.relative(direction)) instanceof StrongbackBlockEntity strongback) {
-                return strongback;
+        // Either bottom cell may touch the strongback's base block (any horizontal side); upper strongback blocks don't link.
+        for (BlockPos cell : bottomCells()) {
+            for (Direction direction : Direction.Plane.HORIZONTAL) {
+                BlockPos n = cell.relative(direction);
+                if (level.getBlockEntity(n) instanceof StrongbackBlockEntity strongback && StrongbackBlock.base(level, n).equals(n)) {
+                    return strongback;
+                }
             }
         }
         return null;

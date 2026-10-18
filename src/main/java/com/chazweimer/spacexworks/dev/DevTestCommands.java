@@ -92,7 +92,7 @@ public final class DevTestCommands {
      * console button's full-load gate (Q47). With {@code fail}, engine 1 is forced to fail once, then the locked check is restored.
      */
     private static int staticFire(CommandSourceStack source, BlockPos pos, boolean forceFail) {
-        if (!(source.getLevel().getBlockEntity(pos) instanceof com.chazweimer.spacexworks.falcon.LaunchConsoleBlockEntity console)) {
+        if (!(com.chazweimer.spacexworks.falcon.LaunchConsoleBlock.consoleAt(source.getLevel(), pos) instanceof com.chazweimer.spacexworks.falcon.LaunchConsoleBlockEntity console)) {
             source.sendFailure(Component.literal("TEST SHORTCUT: no launch console at " + pos.toShortString()));
             return 0;
         }
@@ -122,7 +122,7 @@ public final class DevTestCommands {
      * connects the umbilicals and requests the countdown through the normal path (the locked checklist still applies).
      */
     private static int launch(CommandSourceStack source, BlockPos pos) {
-        if (!(source.getLevel().getBlockEntity(pos) instanceof com.chazweimer.spacexworks.falcon.LaunchConsoleBlockEntity console)) {
+        if (!(com.chazweimer.spacexworks.falcon.LaunchConsoleBlock.consoleAt(source.getLevel(), pos) instanceof com.chazweimer.spacexworks.falcon.LaunchConsoleBlockEntity console)) {
             source.sendFailure(Component.literal(com.chazweimer.spacexworks.falcon.LaunchShortcut.refusal(
                     java.util.List.of("no launch console at " + pos.toShortString()))));
             return 0;
@@ -166,7 +166,7 @@ public final class DevTestCommands {
 
     /** TEST SHORTCUT (op level 2): multiplies the console's off-screen flight clock. FlightTimeline times are unchanged. */
     private static int timeline(CommandSourceStack source, BlockPos pos, int scale) {
-        if (!(source.getLevel().getBlockEntity(pos) instanceof com.chazweimer.spacexworks.falcon.LaunchConsoleBlockEntity console)) {
+        if (!(com.chazweimer.spacexworks.falcon.LaunchConsoleBlock.consoleAt(source.getLevel(), pos) instanceof com.chazweimer.spacexworks.falcon.LaunchConsoleBlockEntity console)) {
             source.sendFailure(Component.literal("TEST SHORTCUT: no launch console at " + pos.toShortString()));
             return 0;
         }

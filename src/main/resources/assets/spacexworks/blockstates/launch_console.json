@@ -1,1 +1,55 @@
-{"variants":{"facing=north":{"model":"spacexworks:block/launch_console"},"facing=east":{"model":"spacexworks:block/launch_console","y":90},"facing=south":{"model":"spacexworks:block/launch_console","y":180},"facing=west":{"model":"spacexworks:block/launch_console","y":270}}}
+{
+  "variants": {
+    "facing=south,part=main": {
+      "model": "spacexworks:block/launch_console_2x2"
+    },
+    "facing=south,part=right": {
+      "model": "spacexworks:block/launch_console_part"
+    },
+    "facing=south,part=top_left": {
+      "model": "spacexworks:block/launch_console_part"
+    },
+    "facing=south,part=top_right": {
+      "model": "spacexworks:block/launch_console_part"
+    },
+    "facing=west,part=main": {
+      "model": "spacexworks:block/launch_console_2x2",
+      "y": 90
+    },
+    "facing=west,part=right": {
+      "model": "spacexworks:block/launch_console_part"
+    },
+    "facing=west,part=top_left": {
+      "model": "spacexworks:block/launch_console_part"
+    },
+    "facing=west,part=top_right": {
+      "model": "spacexworks:block/launch_console_part"
+    },
+    "facing=north,part=main": {
+      "model": "spacexworks:block/launch_console_2x2",
+      "y": 180
+    },
+    "facing=north,part=right": {
+      "model": "spacexworks:block/launch_console_part"
+    },
+    "facing=north,part=top_left": {
+      "model": "spacexworks:block/launch_console_part"
+    },
+    "facing=north,part=top_right": {
+      "model": "spacexworks:block/launch_console_part"
+    },
+    "facing=east,part=main": {
+      "model": "spacexworks:block/launch_console_2x2",
+      "y": 270
+    },
+    "facing=east,part=right": {
+      "model": "spacexworks:block/launch_console_part"
+    },
+    "facing=east,part=top_left": {
+      "model": "spacexworks:block/launch_console_part"
+    },
+    "facing=east,part=top_right": {
+      "model": "spacexworks:block/launch_console_part"
+    }
+  }
+}

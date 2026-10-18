@@ -48,9 +48,19 @@ public final class ModFalcon {
     public static final DeferredHolder<Item, BlockItem> VEHICLE_ITEM = ITEMS.register("falcon_vehicle",
             () -> new com.chazweimer.spacexworks.falcon.FalconVehicleItem(VEHICLE_BLOCK.get(), new Item.Properties()));
     public static final DeferredHolder<Item, BlockItem> STRONGBACK_ITEM = blockItem("strongback", STRONGBACK_BLOCK);
-    public static final DeferredHolder<Item, BlockItem> CONSOLE_ITEM = blockItem("launch_console", CONSOLE_BLOCK);
+    /** Same item id as before. The 2x2 console's desk overhangs the cell in front, so placement only checks that no entity is inside the main cell itself. */
+    public static final DeferredHolder<Item, BlockItem> CONSOLE_ITEM = ITEMS.register("launch_console", () -> new BlockItem(CONSOLE_BLOCK.get(), new Item.Properties()) {
+        @Override
+        protected boolean canPlace(net.minecraft.world.item.context.BlockPlaceContext ctx, net.minecraft.world.level.block.state.BlockState state) {
+            net.minecraft.core.BlockPos p = ctx.getClickedPos();
+            return state.canSurvive(ctx.getLevel(), p)
+                    && ctx.getLevel().isUnobstructed(null, net.minecraft.world.phys.shapes.Shapes.block().move(p.getX(), p.getY(), p.getZ()));
+        }
+    });
     public static final DeferredHolder<Item, BlockItem> LANDING_ZONE_ITEM = blockItem("landing_zone", LANDING_ZONE_BLOCK);
     public static final DeferredHolder<Item, BlockItem> LAUNCH_PAD_ITEM = blockItem("launch_pad", LAUNCH_PAD_BLOCK);
+    /** Wrench (art: Graphics Lead, 2d0d664). Plain tool item for now; no behaviour defined yet. */
+    public static final DeferredHolder<Item, Item> WRENCH = ITEMS.register("wrench", () -> new Item(new Item.Properties().stacksTo(1)));
     public static final DeferredHolder<Item, Item> FAIRING = item("payload_fairing");
     public static final DeferredHolder<Item, Item> FINS = item("grid_fins");
     public static final DeferredHolder<Item, Item> LEGS = item("landing_legs");
@@ -120,6 +130,7 @@ public final class ModFalcon {
         output.accept(STRONGBACK_ITEM.get());
         output.accept(UMBILICAL.get());
         output.accept(CONSOLE_ITEM.get());
+        output.accept(WRENCH.get());
         output.accept(LANDING_ZONE_ITEM.get());
         output.accept(LAUNCH_PAD_ITEM.get());
     }

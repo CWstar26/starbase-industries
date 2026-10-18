@@ -91,6 +91,44 @@ class BuildAllLayoutTest {
     }
 
     @Test
+    void consoleStandsBesideTheStrongbackBaseClearOfEverything() throws Exception {
+        assertEquals(1, count(BuildAllLayout.Kind.CONSOLE));
+        assertEquals(3, count(BuildAllLayout.Kind.CONSOLE_PART));
+        int sbR = BuildAllLayout.STRONGBACK_R, sbU = 1, sbF = BuildAllLayout.STRONGBACK_F;
+        assertTrue(ALL.contains(new BuildAllLayout.Placement(BuildAllLayout.Kind.STRONGBACK, sbR, sbU, sbF)), "strongback base");
+        // Main cell (bottom-left seen from the front, the player's side) touches the base's right side, same row and level.
+        assertTrue(ALL.contains(new BuildAllLayout.Placement(BuildAllLayout.Kind.CONSOLE, sbR + 1, sbU, sbF)));
+        Set<String> parts = new HashSet<>();
+        for (BuildAllLayout.Placement p : ALL) {
+            if (p.kind() == BuildAllLayout.Kind.CONSOLE_PART) parts.add(p.right() + "," + p.up() + "," + p.forward());
+        }
+        // Facing the player, the console extends to their right (+r) and up: the 2x2 is r+1..r+2, up 1..2, one row deep.
+        assertEquals(Set.of((sbR + 2) + "," + sbU + "," + sbF, (sbR + 1) + "," + (sbU + 1) + "," + sbF, (sbR + 2) + "," + (sbU + 1) + "," + sbF), parts);
+        // Not on the back (LOX port side, f > sbF) nor the front (pad/rocket side): beside it.
+        for (BuildAllLayout.Placement p : ALL) {
+            if (p.kind() != BuildAllLayout.Kind.CONSOLE && p.kind() != BuildAllLayout.Kind.CONSOLE_PART) continue;
+            assertEquals(sbF, p.forward());
+            assertTrue(p.right() > sbR);
+            assertTrue(p.up() <= 2, "below the first umbilical arm");
+        }
+        // The desk overhangs 10 px into the row in front (toward the rocket): that row must hold nothing and miss the 3x3 rocket.
+        for (int r = sbR + 1; r <= sbR + 2; r++) {
+            int rr = r, f = sbF - 1;
+            assertTrue(ALL.stream().noneMatch(p -> p.right() == rr && p.up() == 1 && p.forward() == f), "overhang row free");
+            boolean inRocket = Math.abs(r - BuildAllLayout.PAD_CENTRE_R) <= LaunchStructure.ROCKET_RADIUS
+                    && Math.abs(f - BuildAllLayout.PAD_CENTRE_F) <= LaunchStructure.ROCKET_RADIUS;
+            assertFalse(inRocket, "overhang clear of the rocket at r " + r);
+        }
+        // Console cells stand on the pad's edge row (pad blocks below them).
+        assertTrue(ALL.contains(new BuildAllLayout.Placement(BuildAllLayout.Kind.PAD, sbR + 1, 0, sbF)));
+        assertTrue(ALL.contains(new BuildAllLayout.Placement(BuildAllLayout.Kind.PAD, sbR + 2, 0, sbF)));
+        String cmd = Files.readString(Path.of("src/main/java/com/chazweimer/spacexworks/dev/BuildAllCommand.java"));
+        assertTrue(cmd.contains("setValue(LaunchConsoleBlock.FACING, toPlayer)"), "faces the player");
+        assertTrue(cmd.contains("LaunchConsoleBlock.placeParts(level, p, state);"));
+        assertTrue(cmd.contains("2x2 launch console on the strongback base's right side"), "success message");
+    }
+
+    @Test
     void commandIsOpAndCreativeOnlyWithTheShortcutPrefix() throws Exception {
         String dev = Files.readString(Path.of("src/main/java/com/chazweimer/spacexworks/dev/DevTestCommands.java"));
         assertTrue(dev.contains("Commands.literal(\"spacexworks_test\").requires(s -> s.hasPermission(2))"));

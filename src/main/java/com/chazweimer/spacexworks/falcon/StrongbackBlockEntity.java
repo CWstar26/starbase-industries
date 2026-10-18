@@ -225,8 +225,11 @@ public final class StrongbackBlockEntity extends BlockEntity implements net.mine
         if (level == null) {
             return null;
         }
-        for (Direction direction : new Direction[] {Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST}) {
-            if (level.getBlockEntity(worldPosition.relative(direction)) instanceof LaunchConsoleBlockEntity console) {
+        // Base block only: a 2x2 console links when either of its bottom cells touches the base's side.
+        BlockPos base = StrongbackBlock.base(level, worldPosition);
+        for (Direction direction : Direction.Plane.HORIZONTAL) {
+            LaunchConsoleBlockEntity console = LaunchConsoleBlock.bottomConsoleAt(level, base.relative(direction));
+            if (console != null) {
                 return console;
             }
         }

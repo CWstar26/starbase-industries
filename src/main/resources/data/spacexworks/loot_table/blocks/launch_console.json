@@ -8,6 +8,13 @@
           "type": "minecraft:item",
           "name": "spacexworks:launch_console"
         }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:block_state_property",
+          "block": "spacexworks:launch_console",
+          "properties": { "part": "main" }
+        }
       ]
     }
   ]
