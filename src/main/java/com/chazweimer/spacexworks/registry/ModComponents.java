@@ -30,6 +30,12 @@ public final class ModComponents {
                     .persistent(net.minecraft.core.GlobalPos.CODEC)
                     .networkSynchronized(net.minecraft.core.GlobalPos.STREAM_CODEC));
 
+    /** Wrench landing-zone assignment: the launch console (main cell) selected with a wrench; cleared after assigning. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<net.minecraft.core.GlobalPos>> CONSOLE_SELECTION =
+            COMPONENTS.registerComponentType("console_selection", b -> b
+                    .persistent(net.minecraft.core.GlobalPos.CODEC)
+                    .networkSynchronized(net.minecraft.core.GlobalPos.STREAM_CODEC));
+
     private ModComponents() {}
 
     public static void register(IEventBus modBus) {

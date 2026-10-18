@@ -35,7 +35,7 @@ import org.jetbrains.annotations.Nullable;
 
 public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuProvider {
     public static final int COUNTDOWN_TICKS = 200;
-    public static final int DATA_COUNT = 26;
+    public static final int DATA_COUNT = 31;
     public static final int PHASE_ASCENT = 0;
     public static final int PHASE_OFFSCREEN = 1;
     public static final int PHASE_LANDING = 2;
@@ -81,7 +81,8 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
     private int recovery;
     private int orbit;
     @Nullable
-    private BlockPos landingZone;
+    /** Assigned landing zone (wrench, or the existing hand click on a landing zone); validated on use. */
+    private final ConsoleLink.Link landingZone = new ConsoleLink.Link();
     @Nullable
     private BlockPos padPos;
     private final MountedEngine[] engines = newEngines();
@@ -186,9 +187,32 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
         return toggle || redstonePowered();
     }
 
+    /** Assigns the landing zone at {@code pos}; re-assigning replaces the old one. */
     public void setLandingZone(BlockPos pos) {
-        landingZone = pos.immutable();
+        landingZone.set(pos.getX(), pos.getY(), pos.getZ());
         setChanged();
+    }
+
+    /**
+     * The assigned landing zone, or null (auto). Validated on every lookup: a loaded position that is no longer a
+     * landing zone block clears it; an unloaded one keeps it (not loaded here, so the GUI tick never loads chunks).
+     */
+    @Nullable
+    public BlockPos assignedLandingZone() {
+        if (level == null || !landingZone.present()) {
+            return null;
+        }
+        BlockPos pos = new BlockPos(landingZone.x(), landingZone.y(), landingZone.z());
+        if (level.isClientSide) {
+            return pos;
+        }
+        boolean loaded = level.isLoaded(pos);
+        boolean zone = loaded && level.getBlockState(pos).is(ModFalcon.LANDING_ZONE_BLOCK.get());
+        if (!landingZone.check(loaded, zone) && loaded) {
+            setChanged(); // broken landing zone: assignment cleared
+            return null;
+        }
+        return pos;
     }
 
     /** @param speedBlocksPerSecond real climb speed, blocks/second (rounded). */
@@ -663,7 +687,8 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
         if (record) {
             flags |= 16;
         }
-        if (landingZone != null) {
+        BlockPos zone = assignedLandingZone();
+        if (zone != null) {
             flags |= 32;
         }
         if (flightOpen) {
@@ -717,6 +742,12 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
             case 13 -> orbit;
             case 24 -> flightOpen ? phase + 1 : 0;
             case 25 -> record ? FlightTimeline.seconds(flightTicks) : 0;
+            // Assigned landing zone for the GUI (shown when flag 32 is set); x and z split into 16-bit halves.
+            case 26 -> zone == null ? 0 : zone.getX() >> 16;
+            case 27 -> zone == null ? 0 : zone.getX() & 0xFFFF;
+            case 28 -> zone == null ? 0 : zone.getY();
+            case 29 -> zone == null ? 0 : zone.getZ() >> 16;
+            case 30 -> zone == null ? 0 : zone.getZ() & 0xFFFF;
             default -> index >= 14 && index < 24 ? engines[index - 14].code : 0;
         };
     }
@@ -1043,8 +1074,14 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
     @Nullable
     private BlockPos findSpot(ServerLevel server) {
         BlockPos origin = padPos == null ? worldPosition : padPos;
-        if (landingZone != null && server.getBlockState(landingZone).is(ModFalcon.LANDING_ZONE_BLOCK.get())) {
-            origin = landingZone;
+        // Existing rule kept: land on the assigned zone if it is still a landing zone block, else the pad.
+        BlockPos zone = assignedLandingZone();
+        boolean stillZone = zone != null && server.getBlockState(zone).is(ModFalcon.LANDING_ZONE_BLOCK.get());
+        if (ConsoleLink.landsOnZone(zone != null, stillZone)) {
+            origin = zone;
+        } else if (zone != null) {
+            landingZone.clear(); // broken landing zone (its chunk loaded for this check): cleared
+            setChanged();
         }
         BlockPos[] candidates = {
                 origin, origin.above(), origin.north(), origin.south(), origin.east(), origin.west()
@@ -1164,8 +1201,8 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
         tag.putInt("Reasons", reasons);
         tag.putInt("Recovery", recovery);
         tag.putInt("Orbit", orbit);
-        if (landingZone != null) {
-            tag.putLong("Landing", landingZone.asLong());
+        if (landingZone.present()) {
+            tag.putLong("Landing", BlockPos.asLong(landingZone.x(), landingZone.y(), landingZone.z()));
         }
         if (padPos != null) {
             tag.putLong("Pad", padPos.asLong());
@@ -1218,7 +1255,12 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
         reasons = tag.getInt("Reasons");
         recovery = tag.getInt("Recovery");
         orbit = tag.getInt("Orbit");
-        landingZone = tag.contains("Landing") ? BlockPos.of(tag.getLong("Landing")) : null;
+        if (tag.contains("Landing")) {
+            BlockPos zone = BlockPos.of(tag.getLong("Landing"));
+            landingZone.set(zone.getX(), zone.getY(), zone.getZ());
+        } else {
+            landingZone.clear();
+        }
         padPos = tag.contains("Pad") ? BlockPos.of(tag.getLong("Pad")) : null;
         ListTag list = tag.getList("Engines", Tag.TAG_COMPOUND);
         for (int i = 0; i < engines.length && i < list.size(); i++) {

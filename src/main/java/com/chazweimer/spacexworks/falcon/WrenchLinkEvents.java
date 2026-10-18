@@ -18,6 +18,9 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
  * then right-click a launch console cell to link. Registered at EventPriority.HIGHEST and cancelled on both sides, so
  * neither block's GUI opens and other mods' wrench behaviour (e.g. Create's rotate) does not run on these two blocks.
  * Sneak + wrench is not intercepted (unchanged behaviour).
+ *
+ * <p>Landing zones: a console click with no strongback selection selects that console instead (console_selection);
+ * then a landing zone click assigns that zone to it (within ConsoleLink.LANDING_ZONE_RANGE, the existing 64).
  */
 public final class WrenchLinkEvents {
     private WrenchLinkEvents() {}
@@ -33,7 +36,8 @@ public final class WrenchLinkEvents {
         BlockState state = level.getBlockState(pos);
         boolean strongback = state.getBlock() instanceof StrongbackBlock;
         boolean console = state.getBlock() instanceof LaunchConsoleBlock;
-        if (!strongback && !console) {
+        boolean zone = state.getBlock() instanceof LandingZoneBlock;
+        if (!strongback && !console && !zone) {
             return;
         }
         event.setCanceled(true);
@@ -43,8 +47,12 @@ public final class WrenchLinkEvents {
         }
         if (strongback) {
             select(level, pos, stack, player);
-        } else {
+        } else if (zone) {
+            assign(level, pos, stack, player);
+        } else if (ConsoleLink.consoleClick(stack.has(ModComponents.STRONGBACK_SELECTION.get())) == ConsoleLink.Result.LINKED) {
             link(level, pos, stack, player);
+        } else {
+            selectConsole(level, pos, stack, player);
         }
     }
 
@@ -53,6 +61,7 @@ public final class WrenchLinkEvents {
         ConsoleLink.Result result = ConsoleLink.select(StrongbackBlock.structureDirection(level, base) != null);
         if (result.ok()) {
             stack.set(ModComponents.STRONGBACK_SELECTION.get(), GlobalPos.of(level.dimension(), base.immutable()));
+            stack.remove(ModComponents.CONSOLE_SELECTION.get()); // one pending selection at a time
             tell(player, result, xyz(base), ConsoleLink.MAX_DISTANCE);
         } else {
             tell(player, result, xyz(base));
@@ -86,6 +95,39 @@ public final class WrenchLinkEvents {
             }
             case TOO_FAR -> tell(player, result, ConsoleLink.distance(dx, dy, dz), ConsoleLink.MAX_DISTANCE);
             case STRONGBACK_MISSING, STRONGBACK_INCOMPLETE -> tell(player, result, xyz(base));
+            default -> tell(player, result);
+        }
+    }
+
+    private static void selectConsole(Level level, BlockPos pos, ItemStack stack, Player player) {
+        LaunchConsoleBlockEntity console = LaunchConsoleBlock.consoleAt(level, pos);
+        if (console == null) {
+            return;
+        }
+        BlockPos main = console.getBlockPos().immutable();
+        stack.set(ModComponents.CONSOLE_SELECTION.get(), GlobalPos.of(level.dimension(), main));
+        tell(player, ConsoleLink.Result.CONSOLE_SELECTED, xyz(main), ConsoleLink.LANDING_ZONE_RANGE);
+    }
+
+    private static void assign(Level level, BlockPos pos, ItemStack stack, Player player) {
+        GlobalPos selection = stack.get(ModComponents.CONSOLE_SELECTION.get());
+        boolean has = selection != null;
+        boolean sameDimension = has && selection.dimension().equals(level.dimension());
+        BlockPos main = has ? selection.pos() : BlockPos.ZERO;
+        LaunchConsoleBlockEntity console = sameDimension && level.isLoaded(main)
+                && level.getBlockEntity(main) instanceof LaunchConsoleBlockEntity c ? c : null;
+        int dx = pos.getX() - main.getX();
+        int dy = pos.getY() - main.getY();
+        int dz = pos.getZ() - main.getZ();
+        ConsoleLink.Result result = ConsoleLink.assign(has, sameDimension, console != null, dx, dy, dz);
+        switch (result) {
+            case ZONE_ASSIGNED -> {
+                console.setLandingZone(pos);
+                stack.remove(ModComponents.CONSOLE_SELECTION.get());
+                tell(player, result, xyz(pos), xyz(main));
+            }
+            case ZONE_TOO_FAR -> tell(player, result, ConsoleLink.distance(dx, dy, dz), ConsoleLink.LANDING_ZONE_RANGE);
+            case CONSOLE_MISSING -> tell(player, result, xyz(main));
             default -> tell(player, result);
         }
     }

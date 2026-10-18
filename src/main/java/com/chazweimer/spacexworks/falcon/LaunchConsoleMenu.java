@@ -104,6 +104,19 @@ public final class LaunchConsoleMenu extends AbstractContainerMenu {
         return data[13];
     }
 
+    /** Assigned landing zone (meaningful when flags() has bit 32). */
+    public int zoneX() {
+        return (data[26] << 16) | (data[27] & 0xFFFF);
+    }
+
+    public int zoneY() {
+        return data[28];
+    }
+
+    public int zoneZ() {
+        return (data[29] << 16) | (data[30] & 0xFFFF);
+    }
+
     public int engineCode(int slot) {
         return data[14 + slot];
     }

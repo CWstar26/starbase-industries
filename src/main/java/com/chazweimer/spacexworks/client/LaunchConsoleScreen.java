@@ -97,7 +97,11 @@ public final class LaunchConsoleScreen extends AbstractContainerScreen<LaunchCon
         }
         y = wrapped(graphics, "Remaining: " + (menu.remaining() < 0 ? "-" : menu.remaining() + "%")
                 + "   Recovery: " + recovery(menu.recovery()), y);
-        wrapped(graphics, "Engines: " + engines(), y);
+        y = wrapped(graphics, "Engines: " + engines(), y);
+        // Landing zone last, so it never displaces existing text (wrapped() clips at TEXT_BOTTOM, above the buttons).
+        wrapped(graphics, (flags & 32) != 0
+                ? Component.translatable("screen.spacexworks.console.landing_zone", menu.zoneX() + " " + menu.zoneY() + " " + menu.zoneZ()).getString()
+                : Component.translatable("screen.spacexworks.console.landing_zone_auto").getString(), y);
     }
 
     /** Draws text wrapped to the panel width (the 10-engine status line is wider than the 176 px panel). */

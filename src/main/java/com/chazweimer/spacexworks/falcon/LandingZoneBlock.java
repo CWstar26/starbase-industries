@@ -31,7 +31,7 @@ public final class LandingZoneBlock extends Block {
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (level instanceof ServerLevel server) {
-            LaunchConsoleBlockEntity console = ConsoleIndex.nearest(server, pos, 64);
+            LaunchConsoleBlockEntity console = ConsoleIndex.nearest(server, pos, ConsoleLink.LANDING_ZONE_RANGE);
             if (console != null) {
                 console.setLandingZone(pos);
             }
