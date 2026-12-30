@@ -52,6 +52,9 @@ VANILLA_COMMON = {"c:ingots/iron": "minecraft:iron_ingot", "c:ingots/copper": "m
 FLUID_TAG_PROVIDERS = {"c:oxygen": {"mekanism"}, "spacexworks:rp1_feedstock": {"oritech"}}
 TANK_MODS = {"create", "mekanism"}      # something that can hold a fluid and fill a bucket from it
 FE_MODS = {"mekanism", "oritech"}       # an FE generator for the Giga Bay
+# Vanilla fix: the mod ships no FE generator, and Chaz won't play packs without one (Dec 29 lock 3), so FE is
+# assumed available in every combo, including plain vanilla. Pass --strict-fe to count only combos with an FE mod.
+ASSUME_FE = "--strict-fe" not in sys.argv
 
 # ---------------------------------------------------------------- vanilla data
 zf = zipfile.ZipFile(JAR)
@@ -81,8 +84,9 @@ for f in glob.glob(os.path.join(JAVA, "registry", "*.java")):
     items |= set(re.findall(r'ITEMS\.register\("([a-z0-9_]+)"', src))
 for p in re.findall(r'^\s+[A-Z0-9_]+\("([a-z0-9_]+)", Role\.', open(os.path.join(JAVA, "propellant/PropellantId.java")).read(), re.M):
     items.add(p + "_bucket")
-processing = open(os.path.join(JAVA, "registry/ModProcessing.java")).read()
-items |= set(re.findall(r'\bblock\("([a-z0-9_]+)"', processing))
+for _reg in ("registry/ModProcessing.java", "registry/ModOil.java"):
+    items |= set(re.findall(r'\bblock\("([a-z0-9_]+)"', open(os.path.join(JAVA, _reg)).read()))
+items |= {"liquid_nitrogen_bucket", "crude_oil_bucket"}  # registered through a shared helper
 for _spec in re.findall(r'^\s+[A-Z_]+\("([a-z0-9_]+)", \d+, \d+, \d+, \d+\);?', 
                         open(os.path.join(JAVA, "processing/ProcessSpec.java")).read(), re.M):
     items.add(_spec + "_controller")
@@ -244,7 +248,7 @@ def feedstock_available(fl, mods):
     return False
 
 def check(name, mods, fe=None, supply=()):
-    fe = bool(FE_MODS & mods) if fe is None else fe
+    fe = (ASSUME_FE or bool(FE_MODS & mods)) if fe is None else fe
     act = [r for r in RECIPES if r.active(mods)]
     problems = []
     seed_tags = set()
@@ -293,6 +297,30 @@ def check(name, mods, fe=None, supply=()):
                 for fid in FLUIDS:
                     if fid + "_bucket" in have and fid not in fl and feedstock_available({fid}, set()):
                         fl.add(fid); changed = True
+            # Vanilla fix: pump jack over an underground deposit makes crude oil (vanilla source).
+            jack = {"spacexworks:pump_jack_controller", "spacexworks:pump_jack_casing", "spacexworks:process_energy_port"}
+            if jack <= have and "spacexworks:crude_oil" not in fl:
+                fl.add("spacexworks:crude_oil"); how["spacexworks:crude_oil"] = "pump jack over an oil deposit"; changed = True
+            if jack <= have and "spacexworks:crude_oil" in fl and "spacexworks:crude_oil_bucket" not in have:
+                have.add("spacexworks:crude_oil_bucket"); how["spacexworks:crude_oil_bucket"] = "fill bucket at pump jack output port"; changed = True
+            # Vanilla fix: ASU in nitrogen mode makes liquid nitrogen.
+            if asu <= have and "spacexworks:liquid_nitrogen" not in fl:
+                fl.add("spacexworks:liquid_nitrogen"); how["spacexworks:liquid_nitrogen"] = "ASU in LN2 mode"; changed = True
+            if asu <= have and "spacexworks:liquid_nitrogen_bucket" not in have:
+                have.add("spacexworks:liquid_nitrogen_bucket"); how["spacexworks:liquid_nitrogen_bucket"] = "fill bucket at ASU output port"; changed = True
+            # Vanilla fix: LN2 chiller raises one grade per pass.
+            if "spacexworks:ln2_chiller" in have and "spacexworks:liquid_nitrogen" in fl:
+                for a, b in (("densified_rp1_early", "densified_rp1_mid"), ("densified_rp1_mid", "densified_rp1_late"),
+                             ("densified_lox_early", "densified_lox_mid"), ("densified_lox_mid", "densified_lox_late")):
+                    a, b = "spacexworks:" + a, "spacexworks:" + b
+                    if (a in fl or a + "_bucket" in have) and b not in fl:
+                        fl.add(b); how[b] = "LN2 chiller"; changed = True
+                    if b in fl and b + "_bucket" not in have:
+                        have.add(b + "_bucket"); how[b + "_bucket"] = "fill bucket at LN2 chiller"; changed = True
+            # Buckets: any fluid a machine outputs can be bucketed at its port; a filled bucket pours into a machine.
+            for fid in FLUIDS:
+                if fid + "_bucket" in have and fid not in fl:
+                    fl.add(fid); changed = True
         # test stands turn untested Merlins into engines (buckets pour straight into the stand)
         for t in ("sea-level", "mvac"):
             e, u = f"spacexworks:merlin_engine{{{t}}}", f"spacexworks:untested_merlin{{{t}}}"
@@ -366,10 +394,11 @@ for name, mods in COMBOS.items():
     act, have, missing, problems, dups, how = check(name, mods)
     cols = collisions(act, mods)
     print(f"== {name}: {len(act)} spacexworks recipes active; {len(TARGETS & have)}/{len(TARGETS)} items obtainable"
-          + ("" if FE_MODS & mods else "  [no FE source: Giga Bay recipes not counted]"))
+          + ("" if (FE_MODS & mods or ASSUME_FE) else "  [no FE source: Giga Bay recipes not counted]"))
     for p in problems: print("   " + p); ok = False
     crude = ("spacexworks:crude_oil", "spacexworks:crude_oil_bucket")
     with_fe = set(check(name, mods, fe=True)[1])
+    if ASSUME_FE: missing = sorted(TARGETS - with_fe)
     with_crude = set(check(name, mods, fe=True, supply=crude)[1])
     tiers = ("spacexworks:densified_rp1_mid_bucket", "spacexworks:densified_rp1_late_bucket")
     with_tiers = set(check(name, mods, fe=True, supply=crude + tiers)[1])
@@ -393,7 +422,8 @@ for name, mods in COMBOS.items():
         print("   REQUIRED ITEM MISSING: early RP-1 even with crude oil supplied"); ok = False
     for o, v in sorted(dups.items()): print(f"   info: {len(v)} recipes for {o}: {v}")
     for c in cols: print("   COLLISION: " + c); ok = False
-print("RESULT:", ("PASS" if not remaining else f"PASS ({remaining} remaining gap entries, see above)") if ok else "FAIL")
+if remaining: ok = False
+print("RESULT:", "PASS (no gaps)" if ok else ("FAIL" if not remaining else f"FAIL ({remaining} gap entries)"))
 if "-v" in sys.argv:
     for name, mods in COMBOS.items():
         _, _, _, _, _, how = check(name, mods)

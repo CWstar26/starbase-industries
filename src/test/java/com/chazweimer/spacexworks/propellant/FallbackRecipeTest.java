@@ -29,14 +29,23 @@ class FallbackRecipeTest {
     private static final Path FALLBACK = RECIPES.resolve("fallback");
 
     /**
-     * Deliberate exceptions: mid and late RP-1 still use the existing mixing recipes only;
-     * no other tier path is locked.
+     * Mid and late RP-1 have no crafting fallback on purpose: in vanilla the LN2 chiller raises early RP-1 to mid
+     * and mid to late (Chaz, Dec 30). The Create + Oritech mixing recipes stay as the faster route.
      */
     private static final java.util.Set<String> NO_FALLBACK = java.util.Set.of(
             "densified_rp1_mid", "densified_rp1_late");
 
     /** Early RP-1 has no crafting fallback: every pack makes it in the RP-1 Refinery. */
     private static final java.util.Set<String> MACHINE_FALLBACK = java.util.Set.of("densified_rp1_early");
+
+    @Test
+    void vanillaFixMachinesAreCraftableWithoutOtherMods() throws Exception {
+        var have = CustomPartsTest.obtainableWithoutMods();
+        for (String item : java.util.List.of("pump_jack_controller", "pump_jack_casing", "oil_survey_tool", "ln2_chiller",
+                "air_separation_unit_controller", "rp1_refinery_controller", "process_energy_port", "process_fluid_output")) {
+            assertTrue(have.contains("spacexworks:" + item), item + " is not craftable without mods");
+        }
+    }
 
     @Test
     void everyModGatedRecipeHasAnExactlyOppositeFallback() throws IOException {
