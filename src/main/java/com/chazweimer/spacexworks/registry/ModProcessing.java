@@ -2,6 +2,7 @@ package com.chazweimer.spacexworks.registry;
 
 import com.chazweimer.spacexworks.SpaceXWorks;
 import com.chazweimer.spacexworks.processing.ProcessControllerBlock;
+import com.chazweimer.spacexworks.processing.MachineHost;
 import com.chazweimer.spacexworks.processing.ProcessControllerBlockEntity;
 import com.chazweimer.spacexworks.processing.ProcessMenu;
 import com.chazweimer.spacexworks.processing.ProcessPortBlock;
@@ -103,7 +104,7 @@ public final class ModProcessing {
 
     private static void capabilities(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, PORT_BE.get(), (port, side) -> {
-            ProcessControllerBlockEntity be = port.controller();
+            MachineHost be = port.host();
             if (be == null || !(port.getBlockState().getBlock() instanceof ProcessPortBlock block)) return null;
             return switch (block.kind()) {
                 case FLUID_INPUT -> be.inputHandler();
@@ -112,7 +113,7 @@ public final class ModProcessing {
             };
         });
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, PORT_BE.get(), (port, side) -> {
-            ProcessControllerBlockEntity be = port.controller();
+            MachineHost be = port.host();
             if (be == null || !(port.getBlockState().getBlock() instanceof ProcessPortBlock block)) return null;
             return block.kind() == ProcessPortBlock.Kind.ENERGY ? be.energyStorage() : null;
         });

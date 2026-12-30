@@ -51,12 +51,19 @@ public final class SpaceXWorksClient {
             @Override public ResourceLocation getStillTexture() { return STILL; }
             @Override public ResourceLocation getFlowingTexture() { return FLOWING; }
         }, ModFluids.CRUDE_OIL.type().get());
+        event.registerFluidType(new IClientFluidTypeExtensions() {
+            @Override public int getTintColor() { return ModFluids.LIQUID_NITROGEN_TINT; }
+            @Override public ResourceLocation getStillTexture() { return STILL; }
+            @Override public ResourceLocation getFlowingTexture() { return FLOWING; }
+        }, ModFluids.LIQUID_NITROGEN.type().get());
     }
 
     @SubscribeEvent
     public static void registerScreens(RegisterMenuScreensEvent event) {
         event.register(ModMerlin.TEST_STAND_MENU.get(), TestStandScreen::new);
         event.register(com.chazweimer.spacexworks.registry.ModProcessing.MENU.get(), ProcessScreen::new);
+        event.register(com.chazweimer.spacexworks.registry.ModOil.PUMP_JACK_MENU.get(), PumpJackScreen::new);
+        event.register(com.chazweimer.spacexworks.registry.ModOil.CHILLER_MENU.get(), ChillerScreen::new);
         event.register(ModMerlin.TEST_STAND_CONTROLLER_MENU.get(), TestStandControllerScreen::new);
         event.register(ModFalcon.VEHICLE_MENU.get(), FalconVehicleScreen::new);
         event.register(ModFalcon.CONSOLE_MENU.get(), LaunchConsoleScreen::new);
@@ -111,6 +118,7 @@ public final class SpaceXWorksClient {
             event.register((stack, index) -> index == 1 ? tint : 0xFFFFFFFF, registered.bucket().get());
         });
         event.register((stack, index) -> index == 1 ? ModFluids.CRUDE_OIL_TINT : 0xFFFFFFFF, ModFluids.CRUDE_OIL.bucket().get());
+        event.register((stack, index) -> index == 1 ? ModFluids.LIQUID_NITROGEN_TINT : 0xFFFFFFFF, ModFluids.LIQUID_NITROGEN.bucket().get());
     }
 
     @SubscribeEvent

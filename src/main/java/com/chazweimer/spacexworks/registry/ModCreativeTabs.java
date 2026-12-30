@@ -27,6 +27,7 @@ public final class ModCreativeTabs {
                         ModGigaBay.addCreative(output);
                         ModParts.addCreative(output);
                         ModProcessing.addCreative(output);
+                        ModOil.addCreative(output);
                         output.accept(ModFluids.CRUDE_OIL.bucket().get());
                     })
                     .build());
