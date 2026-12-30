@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "top": "spacexworks:block/pump_jack_casing",
+    "front": "spacexworks:block/pump_jack_controller",
+    "side": "spacexworks:block/pump_jack_casing"
+  }
+}

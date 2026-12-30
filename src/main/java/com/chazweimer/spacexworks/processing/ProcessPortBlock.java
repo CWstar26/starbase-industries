@@ -42,10 +42,15 @@ public final class ProcessPortBlock extends BaseEntityBlock {
         return level.getBlockEntity(pos) instanceof ProcessPortBlockEntity port ? port.controller() : null;
     }
 
+    @Nullable
+    public static MachineHost host(Level level, BlockPos pos) {
+        return level.getBlockEntity(pos) instanceof ProcessPortBlockEntity port ? port.host() : null;
+    }
+
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                               Player player, InteractionHand hand, BlockHitResult hit) {
-        ProcessControllerBlockEntity be = controller(level, pos);
+        MachineHost be = host(level, pos);
         if (be == null || kind == Kind.ENERGY) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         var handler = kind == Kind.FLUID_INPUT ? be.inputHandler() : be.outputHandler();
         if (FluidUtil.getFluidHandler(stack).isPresent()) {
@@ -58,15 +63,18 @@ public final class ProcessPortBlock extends BaseEntityBlock {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        ProcessControllerBlockEntity be = controller(level, pos);
-        if (be != null) return ProcessControllerBlock.open(level, be.getBlockPos(), player);
+        MachineHost be = host(level, pos);
+        if (be != null) {
+            if (player instanceof net.minecraft.server.level.ServerPlayer server) be.openFromPort(server);
+            return InteractionResult.sidedSuccess(level.isClientSide());
+        }
         return InteractionResult.sidedSuccess(level.isClientSide());
     }
 
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moved) {
         if (!state.is(next.getBlock()) && !level.isClientSide()) {
-            ProcessControllerBlockEntity be = controller(level, pos);
+            MachineHost be = host(level, pos);
             if (be != null) be.shellRemoved(pos);
         }
         super.onRemove(state, level, pos, next, moved);

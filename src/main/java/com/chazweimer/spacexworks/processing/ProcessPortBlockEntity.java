@@ -17,18 +17,25 @@ public final class ProcessPortBlockEntity extends BlockEntity {
 
     @Nullable
     public ProcessControllerBlockEntity controller() {
+        MachineHost host = host();
+        return host instanceof ProcessControllerBlockEntity be ? be : null;
+    }
+
+    /** The linked controller, a processing tower or a pump jack. */
+    @Nullable
+    public MachineHost host() {
         if (controller == null || level == null || isRemoved() || !level.isLoaded(controller)) return null;
-        if (level.getBlockEntity(controller) instanceof ProcessControllerBlockEntity be && !be.isRemoved() && be.isFormed()) return be;
+        if (level.getBlockEntity(controller) instanceof MachineHost be && !be.isRemoved() && be.isFormed()) return be;
         return null;
     }
 
-    void link(BlockPos pos) {
+    public void link(BlockPos pos) {
         if (pos.equals(controller)) return;
         controller = pos.immutable();
         changed();
     }
 
-    void unlink(BlockPos pos) {
+    public void unlink(BlockPos pos) {
         if (!pos.equals(controller)) return;
         controller = null;
         changed();
