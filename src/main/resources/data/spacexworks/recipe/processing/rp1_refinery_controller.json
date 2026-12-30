@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "WBW",
+    "VEV"
+  ],
+  "key": {
+    "B": {
+      "item": "spacexworks:circuit_board"
+    },
+    "E": {
+      "item": "spacexworks:rp1_refinery_casing"
+    },
+    "V": {
+      "item": "spacexworks:valve"
+    },
+    "W": {
+      "item": "spacexworks:wiring_harness"
+    }
+  },
+  "result": {
+    "id": "spacexworks:rp1_refinery_controller"
+  }
+}

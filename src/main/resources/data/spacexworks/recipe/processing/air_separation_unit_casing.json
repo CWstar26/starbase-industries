@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PS",
+    "CP"
+  ],
+  "key": {
+    "C": {
+      "tag": "c:plates/copper"
+    },
+    "P": {
+      "tag": "c:plates/steel"
+    },
+    "S": {
+      "item": "spacexworks:cryo_seal"
+    }
+  },
+  "result": {
+    "id": "spacexworks:air_separation_unit_casing",
+    "count": 4
+  }
+}

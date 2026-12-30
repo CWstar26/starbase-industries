@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "WBW",
+    "SES"
+  ],
+  "key": {
+    "B": {
+      "item": "spacexworks:circuit_board"
+    },
+    "E": {
+      "item": "spacexworks:air_separation_unit_casing"
+    },
+    "S": {
+      "item": "spacexworks:cryo_seal"
+    },
+    "W": {
+      "item": "spacexworks:wiring_harness"
+    }
+  },
+  "result": {
+    "id": "spacexworks:air_separation_unit_controller"
+  }
+}

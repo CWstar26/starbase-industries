@@ -81,6 +81,11 @@ for f in glob.glob(os.path.join(JAVA, "registry", "*.java")):
     items |= set(re.findall(r'ITEMS\.register\("([a-z0-9_]+)"', src))
 for p in re.findall(r'^\s+[A-Z0-9_]+\("([a-z0-9_]+)", Role\.', open(os.path.join(JAVA, "propellant/PropellantId.java")).read(), re.M):
     items.add(p + "_bucket")
+processing = open(os.path.join(JAVA, "registry/ModProcessing.java")).read()
+items |= set(re.findall(r'\bblock\("([a-z0-9_]+)"', processing))
+for _spec in re.findall(r'^\s+[A-Z_]+\("([a-z0-9_]+)", \d+, \d+, \d+, \d+\);?', 
+                        open(os.path.join(JAVA, "processing/ProcessSpec.java")).read(), re.M):
+    items.add(_spec + "_controller")
 items.discard("incomplete_merlin")  # sequenced-assembly transitional item, hidden from the creative tab
 TARGETS = {"spacexworks:" + i for i in items}
 for base, variants in {"untested_merlin": ["sea-level", "mvac"], "merlin_engine": ["sea-level", "mvac"]}.items():

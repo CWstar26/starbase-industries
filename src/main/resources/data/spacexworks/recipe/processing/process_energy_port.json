@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CWC",
+    " R "
+  ],
+  "key": {
+    "C": {
+      "tag": "c:plates/copper"
+    },
+    "R": {
+      "tag": "c:rods/steel"
+    },
+    "W": {
+      "item": "spacexworks:wiring_harness"
+    }
+  },
+  "result": {
+    "id": "spacexworks:process_energy_port"
+  }
+}

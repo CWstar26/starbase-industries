@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CVC",
+    " R "
+  ],
+  "key": {
+    "C": {
+      "tag": "c:plates/copper"
+    },
+    "R": {
+      "tag": "c:rods/steel"
+    },
+    "V": {
+      "item": "spacexworks:valve"
+    }
+  },
+  "result": {
+    "id": "spacexworks:process_fluid_input"
+  }
+}

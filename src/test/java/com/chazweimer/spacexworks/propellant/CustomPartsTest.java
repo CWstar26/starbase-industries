@@ -249,4 +249,19 @@ class CustomPartsTest {
                 "untested_merlin", "tea_teb", "densified_lox_early_bucket", "densified_lox_late_bucket"))
             assertTrue(have.contains("spacexworks:" + n), n);
     }
+    @Test
+    void processingMachinesAreCraftableWithoutOtherMods() throws Exception {
+        var have = obtainableWithoutMods();
+        List<String> blocks = List.of("rp1_refinery_casing", "rp1_refinery_controller",
+                "air_separation_unit_casing", "air_separation_unit_controller",
+                "process_fluid_input", "process_fluid_output", "process_energy_port");
+        for (String b : blocks) {
+            assertTrue(have.contains("spacexworks:" + b), b);
+            JsonObject r = recipe("processing/" + b);
+            assertFalse(r.has("neoforge:conditions"), b);
+            assertTrue(usesCustomPart(r), b);
+        }
+        assertEquals(4, recipe("processing/rp1_refinery_casing").getAsJsonObject("result").get("count").getAsInt());
+        assertEquals(4, recipe("processing/air_separation_unit_casing").getAsJsonObject("result").get("count").getAsInt());
+    }
 }
