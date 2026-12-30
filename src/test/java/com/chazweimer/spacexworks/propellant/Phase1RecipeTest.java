@@ -76,8 +76,9 @@ class Phase1RecipeTest {
     }
 
     @Test
-    void falconVanillaFallbackIsRemovedAndGigaBayRemains() throws Exception {
+    void falconIsMadeOnlyInTheGigaBay() throws Exception {
         assertFalse(Files.exists(RECIPES.resolve("fallback/falcon_vehicle.json")));
+        assertFalse(Files.exists(RECIPES.resolve("falcon_vehicle.json")));
         assertEquals("spacexworks:giga_bay", read("falcon_vehicle_giga_bay.json").get("type").getAsString());
         assertEquals("spacexworks:giga_bay", read("falcon_vehicle_expendable_giga_bay.json").get("type").getAsString());
         List<String> outside = new ArrayList<>();
@@ -88,8 +89,28 @@ class Phase1RecipeTest {
                 outside.add(Path.of(e.getKey()).toString().replace('\\', '/'));
             }
         }
-        // The Create + Mekanism crafting recipe predates this change and is kept, pending Chaz's decision.
-        assertEquals(List.of("src/main/resources/data/spacexworks/recipe/falcon_vehicle.json"), outside);
+        assertEquals(List.of(), outside, "every Falcon 9 comes only from the Giga Bay");
+    }
+
+    @Test
+    void noCraftingRecipeOutputsFalconVehicle() throws Exception {
+        List<String> crafting = new ArrayList<>();
+        List<String> gigaBay = new ArrayList<>();
+        for (var e : all().entrySet()) {
+            JsonObject r = e.getValue();
+            JsonObject inputs = r.deepCopy();
+            // Cover crafting results and any other recipe that yields the vehicle item.
+            boolean yields = outputs(r).contains("spacexworks:falcon_vehicle");
+            for (String key : List.of("result", "results", "output", "outputs")) {
+                if (inputs.has(key) && inputs.get(key).toString().contains("\"spacexworks:falcon_vehicle\"")) yields = true;
+            }
+            if (!yields) continue;
+            if ("spacexworks:giga_bay".equals(r.get("type").getAsString())) gigaBay.add(Path.of(e.getKey()).getFileName().toString());
+            else crafting.add(e.getKey() + " (" + r.get("type").getAsString() + ")");
+        }
+        assertEquals(List.of(), crafting);
+        java.util.Collections.sort(gigaBay);
+        assertEquals(List.of("falcon_vehicle_expendable_giga_bay.json", "falcon_vehicle_giga_bay.json"), gigaBay);
     }
 
     @Test

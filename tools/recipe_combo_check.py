@@ -384,6 +384,11 @@ for name, mods in COMBOS.items():
                      "spacexworks:rp1_refinery_controller", "spacexworks:air_separation_unit_controller"):
         if required not in with_fe:
             print("   REQUIRED ITEM MISSING: " + required); ok = False
+    falcon_sources = sorted(r.id for r in act if any(o.split("{")[0] == "spacexworks:falcon_vehicle" for o in r.outs))
+    expected_falcon = ["spacexworks:falcon_vehicle_expendable_giga_bay", "spacexworks:falcon_vehicle_giga_bay"]
+    if falcon_sources != expected_falcon or any(r.type != "spacexworks:giga_bay" for r in act if r.id in falcon_sources):
+        print("   FALCON SOURCE ERROR: Falcon 9 must come only from the two Giga Bay recipes: " + str(falcon_sources))
+        ok = False
     if "spacexworks:densified_rp1_early_bucket" not in with_crude:
         print("   REQUIRED ITEM MISSING: early RP-1 even with crude oil supplied"); ok = False
     for o, v in sorted(dups.items()): print(f"   info: {len(v)} recipes for {o}: {v}")

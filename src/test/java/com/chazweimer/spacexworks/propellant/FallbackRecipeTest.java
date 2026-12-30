@@ -29,12 +29,11 @@ class FallbackRecipeTest {
     private static final Path FALLBACK = RECIPES.resolve("fallback");
 
     /**
-     * Deliberate exceptions (Chaz, Dec 29): the removed fallback crafted a Falcon 9 outside the Giga Bay, where these
-     * packs now use the ungated Giga Bay recipes. Mid and late RP-1 still use the existing mixing recipes only;
+     * Deliberate exceptions: mid and late RP-1 still use the existing mixing recipes only;
      * no other tier path is locked.
      */
     private static final java.util.Set<String> NO_FALLBACK = java.util.Set.of(
-            "falcon_vehicle", "densified_rp1_mid", "densified_rp1_late");
+            "densified_rp1_mid", "densified_rp1_late");
 
     /** Early RP-1 has no crafting fallback: every pack makes it in the RP-1 Refinery. */
     private static final java.util.Set<String> MACHINE_FALLBACK = java.util.Set.of("densified_rp1_early");
@@ -72,6 +71,18 @@ class FallbackRecipeTest {
             if ("neoforge:and".equals(inner.get("type").getAsString())) innerList = inner.getAsJsonArray("values");
             else innerList.add(inner);
             assertEquals(mods, mods(innerList), fallback + " must negate exactly " + mods);
+        }
+    }
+
+    @Test
+    void falconComesFromTheUngatedGigaBayRecipesInEveryPack() throws IOException {
+        assertFalse(Files.exists(RECIPES.resolve("falcon_vehicle.json")));
+        assertFalse(Files.exists(FALLBACK.resolve("falcon_vehicle.json")));
+        for (String name : List.of("falcon_vehicle_giga_bay", "falcon_vehicle_expendable_giga_bay")) {
+            JsonObject r = read(RECIPES.resolve(name + ".json"));
+            assertEquals("spacexworks:giga_bay", r.get("type").getAsString(), name);
+            assertEquals("spacexworks:falcon_vehicle", r.getAsJsonObject("result").get("id").getAsString(), name);
+            assertFalse(r.has("neoforge:conditions"), name);
         }
     }
 
