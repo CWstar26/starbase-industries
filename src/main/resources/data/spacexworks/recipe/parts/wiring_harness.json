@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "C C",
+    " D ",
+    " C "
+  ],
+  "key": {
+    "C": {
+      "tag": "c:plates/copper"
+    },
+    "D": {
+      "tag": "c:dusts/redstone"
+    }
+  },
+  "result": {
+    "id": "spacexworks:wiring_harness",
+    "count": 2
+  }
+}

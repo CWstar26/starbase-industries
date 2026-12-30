@@ -1,0 +1,13 @@
+{
+  "values": [
+    "#c:slime_balls",
+    {
+      "id": "#c:rubbers",
+      "required": false
+    },
+    {
+      "id": "#c:rubber",
+      "required": false
+    }
+  ]
+}

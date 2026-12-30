@@ -39,6 +39,16 @@ TAG_PROVIDERS.update({
                  "c:alloys/advanced": {"mekanism"},
                  "c:alloys/elite": {"mekanism"},
 })
+TAG_PROVIDERS.update({
+                 "c:ingots/iron": {"minecraft"},
+                 "c:ingots/copper": {"minecraft"},
+                 "c:ingots/gold": {"minecraft"},
+                 "c:dusts/redstone": {"minecraft"},
+                 "c:slime_balls": {"minecraft"},
+})
+VANILLA_COMMON = {"c:ingots/iron": "minecraft:iron_ingot", "c:ingots/copper": "minecraft:copper_ingot",
+                  "c:ingots/gold": "minecraft:gold_ingot", "c:dusts/redstone": "minecraft:redstone",
+                  "c:slime_balls": "minecraft:slime_ball"}
 FLUID_TAG_PROVIDERS = {"c:oxygen": {"mekanism"}, "spacexworks:rp1_feedstock": {"oritech"}}
 TANK_MODS = {"create", "mekanism"}      # something that can hold a fluid and fill a bucket from it
 FE_MODS = {"mekanism", "oritech"}       # an FE generator for the Giga Bay
@@ -98,7 +108,8 @@ def cond_ok(c, mods):
     if t == "neoforge:or": return any(cond_ok(x, mods) for x in c["values"])
     if t == "neoforge:true": return True
     if t == "neoforge:false": return False
-    if t == "neoforge:tag_empty": return not (TAG_PROVIDERS.get(c["tag"], set()) & mods)
+    if t == "neoforge:tag_empty":
+        return not ((TAG_PROVIDERS.get(c["tag"], set()) & (mods | {"minecraft"})) or LOCAL_TAGS.get(c["tag"]))
     raise ValueError("unknown condition " + t)
 
 # ---------------------------------------------------------------- recipe model
@@ -169,6 +180,21 @@ for f in sorted(glob.glob(os.path.join(RES, "spacexworks/recipe/**/*.json"), rec
     rid = "spacexworks:" + os.path.relpath(f, os.path.join(RES, "spacexworks/recipe"))[:-5]
     RECIPES.append(R(rid, json.load(open(f))))
 
+# Item tags shipped by spacexworks. Other mods' entries in the same c: tag are still counted through TAG_PROVIDERS.
+LOCAL_TAGS = {}
+for _ns in ("c", "spacexworks"):
+    for _f in glob.glob(os.path.join(RES, _ns, "tags/item/**/*.json"), recursive=True):
+        _base = os.path.join(RES, _ns, "tags/item")
+        LOCAL_TAGS[_ns + ":" + os.path.relpath(_f, _base)[:-5].replace(os.sep, "/")] = json.load(open(_f))["values"]
+
+def _local_values(v):
+    out = []
+    for e in LOCAL_TAGS.get(v, []):
+        eid = e["id"] if isinstance(e, dict) else e
+        if eid.startswith("#"): out.append(("tag", eid[1:]))
+        else: out.append(("item", eid))
+    return out
+
 def alt_ok(kind, v, mods, have, assumed_tags=()):
     if kind == "item":
         ns = v.split(":")[0]
@@ -176,7 +202,11 @@ def alt_ok(kind, v, mods, have, assumed_tags=()):
         if ns == "spacexworks": return v in have
         return ns in mods
     if v in assumed_tags: return True
-    if v in TAG_PROVIDERS: return bool(TAG_PROVIDERS[v] & mods)
+    active_mods = mods | {"minecraft"}
+    external = bool(TAG_PROVIDERS.get(v, set()) & active_mods)
+    if v in LOCAL_TAGS:
+        return external or any(alt_ok(k, x, mods, have, assumed_tags) for k, x in _local_values(v))
+    if v in TAG_PROVIDERS: return external
     if v.startswith("minecraft:"): return bool(vtag(v))
     if v.startswith("c:"): return v == "c:dyes"  # vanilla dyes are in c:dyes via NeoForge
     return False
@@ -242,7 +272,10 @@ def expand(alts, mods):
     s = set()
     for k, v in alts:
         if k == "item": s.add(v)
-        elif v in TAG_PROVIDERS: s |= {f"{p}:{v}" for p in TAG_PROVIDERS[v] & mods}
+        elif v in TAG_PROVIDERS or v in LOCAL_TAGS:
+            for p in TAG_PROVIDERS.get(v, set()) & (mods | {"minecraft"}):
+                s.add(VANILLA_COMMON[v] if p == "minecraft" else f"{p}:{v}")
+            s |= expand(_local_values(v), mods)
         elif v.startswith("minecraft:"): s |= vtag(v)
         else: s.add("#" + v)
     return s
