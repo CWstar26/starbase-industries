@@ -17,22 +17,30 @@
       }
     }
   ],
-  "type": "minecraft:crafting_shapeless",
+  "type": "minecraft:crafting_shaped",
   "category": "redstone",
-  "ingredients": [
-    {
-      "item": "minecraft:iron_ingot"
-    },
-    {
-      "item": "minecraft:clock"
-    },
-    {
+  "pattern": [
+    "RVR",
+    "PBP",
+    "APA"
+  ],
+  "key": {
+    "A": {
       "item": "minecraft:polished_andesite"
     },
-    {
-      "item": "minecraft:redstone_block"
+    "B": {
+      "item": "spacexworks:circuit_board"
+    },
+    "P": {
+      "tag": "c:plates/steel"
+    },
+    "R": {
+      "tag": "c:rods/steel"
+    },
+    "V": {
+      "item": "spacexworks:valve"
     }
-  ],
+  },
   "result": {
     "id": "spacexworks:test_stand",
     "count": 1

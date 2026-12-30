@@ -28,6 +28,12 @@
     },
     {
       "item": "minecraft:snow_block"
+    },
+    {
+      "item": "spacexworks:cryo_seal"
+    },
+    {
+      "tag": "c:plates/copper"
     }
   ],
   "result": {

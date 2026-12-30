@@ -16,6 +16,9 @@
     },
     {
       "item": "minecraft:ghast_tear"
+    },
+    {
+      "tag": "c:rods/steel"
     }
   ],
   "result": {

@@ -186,4 +186,67 @@ class CustomPartsTest {
             }
         }
     }
+
+    private static boolean usesCustomPart(JsonObject r) {
+        String s = ingredients(r).toString();
+        for (String part : PARTS) if (s.contains("\"spacexworks:" + part + "\"")) return true;
+        for (String tag : List.of("c:plates/steel", "c:gears/steel", "c:rods/steel", "c:plates/copper"))
+            if (s.contains("\"" + tag + "\"")) return true;
+        return false;
+    }
+
+    @Test
+    void fallbacksAndFiveGigaBayRecipesUseCustomParts() throws Exception {
+        int fallbacks = 0;
+        List<String> names = new java.util.ArrayList<>();
+        try (var files = Files.list(RES.resolve("data/spacexworks/recipe/fallback"))) {
+            for (Path p : files.toList()) {
+                names.add("fallback/" + p.getFileName().toString().replace(".json", ""));
+                fallbacks++;
+            }
+        }
+        assertEquals(37, fallbacks);
+        List<String> ungated = List.of("giga_bay_glass", "giga_bay_fluid_port", "giga_bay_item_port",
+                "falcon_vehicle_giga_bay", "falcon_vehicle_expendable_giga_bay");
+        for (String n : ungated) assertFalse(recipe(n).has("neoforge:conditions"), n + " must stay ungated");
+        names.addAll(ungated);
+        for (String n : names) {
+            JsonObject r = recipe(n);
+            assertTrue(usesCustomPart(r), n + " uses no custom part");
+            if (r.get("type").getAsString().equals("minecraft:crafting_shapeless"))
+                assertTrue(r.getAsJsonArray("ingredients").size() <= 9, n);
+            if (r.has("pattern")) {
+                int width = r.getAsJsonArray("pattern").get(0).getAsString().length();
+                assertTrue(width <= 3 && r.getAsJsonArray("pattern").size() <= 3, n);
+                for (var row : r.getAsJsonArray("pattern")) assertEquals(width, row.getAsString().length(), n);
+            }
+        }
+    }
+
+    @Test
+    void gigaBayFalconsFitTheBayAndNeedCustomParts() throws Exception {
+        // 5 part slots + 3 spare slots in the Giga Bay screen.
+        for (String n : List.of("falcon_vehicle_giga_bay", "falcon_vehicle_expendable_giga_bay")) {
+            JsonObject r = recipe(n);
+            int types = r.getAsJsonArray("ingredients").size();
+            assertTrue(types <= 8, n + " needs " + types + " different inputs");
+            for (var e : r.getAsJsonArray("ingredients")) {
+                assertTrue(e.getAsJsonObject().get("ingredient") != null, n);
+                assertTrue(e.getAsJsonObject().get("count").getAsInt() <= 64, n);
+            }
+            String s = r.getAsJsonArray("ingredients").toString();
+            assertTrue(s.contains("c:plates/steel") && s.contains("spacexworks:wiring_harness")
+                    && s.contains("spacexworks:cryo_seal"), n);
+            assertEquals(3000000, r.get("energy").getAsInt());
+        }
+    }
+
+    @Test
+    void fallbackStructuralAndEnginePartsAreCraftableWithoutMods() throws Exception {
+        var have = obtainableWithoutMods();
+        for (String n : List.of("giga_bay_casing", "giga_bay_controller", "giga_bay_glass", "giga_bay_fluid_port",
+                "giga_bay_item_port", "strongback", "launch_console", "turbopump_assembly",
+                "untested_merlin", "tea_teb", "densified_lox_early_bucket", "densified_lox_late_bucket"))
+            assertTrue(have.contains("spacexworks:" + n), n);
+    }
 }

@@ -11,16 +11,19 @@
   "type": "minecraft:crafting_shaped",
   "category": "building",
   "pattern": [
-    "EEE",
-    "ECE",
-    "EEE"
+    "PRP",
+    "PAP",
+    "PRP"
   ],
   "key": {
-    "E": {
-      "item": "minecraft:iron_ingot"
-    },
-    "C": {
+    "A": {
       "item": "minecraft:polished_andesite"
+    },
+    "P": {
+      "tag": "c:plates/steel"
+    },
+    "R": {
+      "tag": "c:rods/steel"
     }
   },
   "result": {

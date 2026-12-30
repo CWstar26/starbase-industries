@@ -8,37 +8,24 @@
       }
     }
   ],
-  "type": "minecraft:crafting_shapeless",
+  "type": "minecraft:crafting_shaped",
   "category": "building",
-  "ingredients": [
-    {
-      "item": "minecraft:gray_concrete"
-    },
-    {
-      "item": "minecraft:gray_concrete"
-    },
-    {
-      "item": "minecraft:gray_concrete"
-    },
-    {
-      "item": "minecraft:gray_concrete"
-    },
-    {
-      "item": "minecraft:iron_ingot"
-    },
-    {
-      "item": "minecraft:iron_ingot"
-    },
-    {
-      "item": "minecraft:iron_ingot"
-    },
-    {
-      "item": "minecraft:redstone"
-    },
-    {
-      "item": "minecraft:redstone"
-    }
+  "pattern": [
+    "APA",
+    "PWP",
+    "APA"
   ],
+  "key": {
+    "A": {
+      "item": "minecraft:gray_concrete"
+    },
+    "P": {
+      "tag": "c:plates/steel"
+    },
+    "W": {
+      "item": "spacexworks:wiring_harness"
+    }
+  },
   "result": {
     "id": "spacexworks:launch_pad",
     "count": 8

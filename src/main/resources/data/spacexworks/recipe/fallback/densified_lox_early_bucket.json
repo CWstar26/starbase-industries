@@ -25,6 +25,12 @@
     },
     {
       "item": "minecraft:packed_ice"
+    },
+    {
+      "tag": "c:plates/copper"
+    },
+    {
+      "item": "spacexworks:cryo_seal"
     }
   ],
   "result": {

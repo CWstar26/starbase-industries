@@ -2,16 +2,22 @@
   "type": "minecraft:crafting_shaped",
   "category": "building",
   "pattern": [
-    "EEE",
-    "ECE",
-    "EEE"
+    "HRH",
+    "PEP",
+    "HRH"
   ],
   "key": {
     "E": {
+      "item": "spacexworks:giga_bay_casing"
+    },
+    "H": {
       "item": "minecraft:glass"
     },
-    "C": {
-      "item": "spacexworks:giga_bay_casing"
+    "P": {
+      "tag": "c:plates/steel"
+    },
+    "R": {
+      "tag": "c:rods/steel"
     }
   },
   "result": {

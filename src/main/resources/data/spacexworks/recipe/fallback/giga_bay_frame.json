@@ -11,16 +11,16 @@
   "type": "minecraft:crafting_shaped",
   "category": "building",
   "pattern": [
-    "EEE",
-    "ECE",
-    "EEE"
+    "RPR",
+    "R R",
+    "RPR"
   ],
   "key": {
-    "E": {
-      "item": "minecraft:iron_bars"
+    "P": {
+      "tag": "c:plates/steel"
     },
-    "C": {
-      "item": "minecraft:iron_ingot"
+    "R": {
+      "tag": "c:rods/steel"
     }
   },
   "result": {

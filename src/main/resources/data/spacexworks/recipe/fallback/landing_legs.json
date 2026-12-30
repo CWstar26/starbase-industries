@@ -17,22 +17,24 @@
       }
     }
   ],
-  "type": "minecraft:crafting_shapeless",
+  "type": "minecraft:crafting_shaped",
   "category": "misc",
-  "ingredients": [
-    {
-      "item": "minecraft:iron_ingot"
-    },
-    {
-      "item": "minecraft:iron_ingot"
-    },
-    {
-      "item": "minecraft:obsidian"
-    },
-    {
-      "item": "minecraft:diamond"
-    }
+  "pattern": [
+    "P P",
+    "R R",
+    "GPG"
   ],
+  "key": {
+    "G": {
+      "tag": "c:gears/steel"
+    },
+    "P": {
+      "tag": "c:plates/steel"
+    },
+    "R": {
+      "tag": "c:rods/steel"
+    }
+  },
   "result": {
     "id": "spacexworks:landing_legs",
     "count": 1

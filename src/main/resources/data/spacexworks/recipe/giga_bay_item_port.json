@@ -1,14 +1,28 @@
 {
-  "type": "minecraft:crafting_shapeless",
+  "type": "minecraft:crafting_shaped",
   "category": "building",
-  "ingredients": [
-    {
+  "pattern": [
+    "PGP",
+    "WEW",
+    "PXP"
+  ],
+  "key": {
+    "E": {
       "item": "spacexworks:giga_bay_casing"
     },
-    {
+    "G": {
+      "tag": "c:gears/steel"
+    },
+    "P": {
+      "tag": "c:plates/steel"
+    },
+    "W": {
+      "item": "spacexworks:wiring_harness"
+    },
+    "X": {
       "item": "minecraft:chest"
     }
-  ],
+  },
   "result": {
     "id": "spacexworks:giga_bay_item_port",
     "count": 1

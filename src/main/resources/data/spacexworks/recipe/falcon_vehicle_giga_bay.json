@@ -1,14 +1,63 @@
 {
   "type": "spacexworks:giga_bay",
   "ingredients": [
-    {"ingredient": {"item": "spacexworks:landing_legs"}, "count": 4},
-    {"ingredient": {"item": "spacexworks:grid_fins"}, "count": 4},
-    {"ingredient": {"item": "spacexworks:lox_tank"}, "count": 1},
-    {"ingredient": {"item": "spacexworks:rp1_tank"}, "count": 1},
-    {"ingredient": {"item": "spacexworks:payload_fairing"}, "count": 1}
+    {
+      "ingredient": {
+        "item": "spacexworks:landing_legs"
+      },
+      "count": 4
+    },
+    {
+      "ingredient": {
+        "item": "spacexworks:grid_fins"
+      },
+      "count": 4
+    },
+    {
+      "ingredient": {
+        "item": "spacexworks:lox_tank"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "spacexworks:rp1_tank"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "spacexworks:payload_fairing"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "tag": "c:plates/steel"
+      },
+      "count": 16
+    },
+    {
+      "ingredient": {
+        "item": "spacexworks:wiring_harness"
+      },
+      "count": 8
+    },
+    {
+      "ingredient": {
+        "item": "spacexworks:cryo_seal"
+      },
+      "count": 8
+    }
   ],
-  "merlins": {"sea_level": 9, "mvac": 1},
+  "merlins": {
+    "sea_level": 9,
+    "mvac": 1
+  },
   "energy": 3000000,
   "time": 1200,
-  "result": {"id": "spacexworks:falcon_vehicle", "count": 1}
+  "result": {
+    "id": "spacexworks:falcon_vehicle",
+    "count": 1
+  }
 }

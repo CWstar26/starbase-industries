@@ -17,19 +17,27 @@
       }
     }
   ],
-  "type": "minecraft:crafting_shapeless",
+  "type": "minecraft:crafting_shaped",
   "category": "misc",
-  "ingredients": [
-    {
-      "item": "minecraft:diamond"
-    },
-    {
-      "item": "minecraft:gold_ingot"
-    },
-    {
-      "item": "minecraft:repeater"
-    }
+  "pattern": [
+    "CVC",
+    "PBC",
+    "CPC"
   ],
+  "key": {
+    "B": {
+      "item": "spacexworks:circuit_board"
+    },
+    "C": {
+      "tag": "c:plates/copper"
+    },
+    "P": {
+      "tag": "c:plates/steel"
+    },
+    "V": {
+      "item": "spacexworks:valve"
+    }
+  },
   "result": {
     "id": "spacexworks:injector_faceplate",
     "count": 1

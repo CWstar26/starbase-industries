@@ -1,14 +1,28 @@
 {
-  "type": "minecraft:crafting_shapeless",
+  "type": "minecraft:crafting_shaped",
   "category": "building",
-  "ingredients": [
-    {
+  "pattern": [
+    "PVP",
+    "SES",
+    "PCP"
+  ],
+  "key": {
+    "C": {
+      "tag": "c:plates/copper"
+    },
+    "E": {
       "item": "spacexworks:giga_bay_casing"
     },
-    {
-      "item": "minecraft:bucket"
+    "P": {
+      "tag": "c:plates/steel"
+    },
+    "S": {
+      "item": "spacexworks:cryo_seal"
+    },
+    "V": {
+      "item": "spacexworks:valve"
     }
-  ],
+  },
   "result": {
     "id": "spacexworks:giga_bay_fluid_port",
     "count": 1

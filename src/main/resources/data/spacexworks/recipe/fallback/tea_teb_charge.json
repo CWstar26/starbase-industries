@@ -12,13 +12,16 @@
   "category": "misc",
   "ingredients": [
     {
-      "item": "minecraft:iron_ingot"
+      "tag": "c:plates/copper"
     },
     {
-      "item": "minecraft:redstone"
+      "tag": "c:dusts/redstone"
     },
     {
       "item": "minecraft:blaze_powder"
+    },
+    {
+      "item": "spacexworks:cryo_seal"
     }
   ],
   "result": {

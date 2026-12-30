@@ -29,6 +29,12 @@
     },
     {
       "item": "spacexworks:nozzle_extension"
+    },
+    {
+      "tag": "c:plates/steel"
+    },
+    {
+      "item": "spacexworks:cryo_seal"
     }
   ],
   "result": {

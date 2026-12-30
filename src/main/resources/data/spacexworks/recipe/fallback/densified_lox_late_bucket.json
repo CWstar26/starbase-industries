@@ -28,6 +28,18 @@
     },
     {
       "item": "minecraft:blue_ice"
+    },
+    {
+      "tag": "c:plates/steel"
+    },
+    {
+      "item": "spacexworks:cryo_seal"
+    },
+    {
+      "item": "spacexworks:valve"
+    },
+    {
+      "item": "spacexworks:circuit_board"
     }
   ],
   "result": {

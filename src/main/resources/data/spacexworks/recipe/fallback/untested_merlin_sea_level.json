@@ -40,6 +40,12 @@
     },
     {
       "item": "spacexworks:thrust_gimbal"
+    },
+    {
+      "item": "spacexworks:wiring_harness"
+    },
+    {
+      "item": "spacexworks:cryo_seal"
     }
   ],
   "result": {

@@ -17,28 +17,30 @@
       }
     }
   ],
-  "type": "minecraft:crafting_shapeless",
+  "type": "minecraft:crafting_shaped",
   "category": "misc",
-  "ingredients": [
-    {
-      "item": "minecraft:clock"
-    },
-    {
-      "item": "minecraft:iron_ingot"
-    },
-    {
-      "item": "minecraft:iron_ingot"
-    },
-    {
-      "item": "minecraft:redstone"
-    },
-    {
-      "item": "minecraft:redstone"
-    },
-    {
-      "item": "minecraft:lightning_rod"
-    }
+  "pattern": [
+    "CVC",
+    "PBP",
+    "CGC"
   ],
+  "key": {
+    "B": {
+      "item": "spacexworks:circuit_board"
+    },
+    "C": {
+      "tag": "c:plates/copper"
+    },
+    "G": {
+      "tag": "c:gears/steel"
+    },
+    "P": {
+      "tag": "c:plates/steel"
+    },
+    "V": {
+      "item": "spacexworks:valve"
+    }
+  },
   "result": {
     "id": "spacexworks:turbopump_assembly",
     "count": 1

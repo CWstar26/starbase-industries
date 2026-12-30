@@ -17,22 +17,33 @@
       }
     }
   ],
-  "type": "minecraft:crafting_shapeless",
+  "type": "minecraft:crafting_shaped",
   "category": "redstone",
-  "ingredients": [
-    {
-      "item": "minecraft:iron_ingot"
-    },
-    {
-      "item": "minecraft:clock"
-    },
-    {
-      "item": "minecraft:comparator"
-    },
-    {
-      "item": "minecraft:redstone_block"
-    }
+  "pattern": [
+    "WBW",
+    "PSP",
+    "GCG"
   ],
+  "key": {
+    "B": {
+      "item": "spacexworks:circuit_board"
+    },
+    "C": {
+      "tag": "c:plates/copper"
+    },
+    "G": {
+      "tag": "c:gears/steel"
+    },
+    "P": {
+      "tag": "c:plates/steel"
+    },
+    "S": {
+      "item": "spacexworks:cryo_seal"
+    },
+    "W": {
+      "item": "spacexworks:wiring_harness"
+    }
+  },
   "result": {
     "id": "spacexworks:test_stand_controller",
     "count": 1

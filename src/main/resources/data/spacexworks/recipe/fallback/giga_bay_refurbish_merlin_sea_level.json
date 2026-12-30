@@ -24,39 +24,39 @@
   "ingredients": [
     {
       "ingredient": {
-        "item": "minecraft:comparator"
-      }
-    },
-    {
-      "ingredient": {
-        "item": "minecraft:clock"
-      }
-    },
-    {
-      "ingredient": {
-        "item": "minecraft:diamond"
+        "item": "spacexworks:circuit_board"
       },
       "count": 2
     },
     {
       "ingredient": {
-        "item": "minecraft:obsidian"
-      }
+        "item": "spacexworks:wiring_harness"
+      },
+      "count": 2
     },
     {
       "ingredient": {
-        "item": "minecraft:hopper"
-      }
+        "tag": "c:plates/steel"
+      },
+      "count": 4
     },
     {
       "ingredient": {
-        "item": "minecraft:iron_ingot"
-      }
+        "item": "spacexworks:cryo_seal"
+      },
+      "count": 4
     },
     {
       "ingredient": {
-        "item": "minecraft:repeater"
-      }
+        "item": "spacexworks:valve"
+      },
+      "count": 2
+    },
+    {
+      "ingredient": {
+        "tag": "c:rods/steel"
+      },
+      "count": 4
     }
   ],
   "energy": 300000,

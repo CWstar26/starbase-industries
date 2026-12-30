@@ -28,6 +28,12 @@
     },
     {
       "tag": "minecraft:coals"
+    },
+    {
+      "tag": "c:plates/copper"
+    },
+    {
+      "item": "spacexworks:valve"
     }
   ],
   "result": {

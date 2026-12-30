@@ -17,25 +17,27 @@
       }
     }
   ],
-  "type": "minecraft:crafting_shapeless",
+  "type": "minecraft:crafting_shaped",
   "category": "misc",
-  "ingredients": [
-    {
-      "item": "minecraft:iron_bars"
-    },
-    {
-      "item": "minecraft:iron_bars"
-    },
-    {
-      "item": "minecraft:iron_ingot"
-    },
-    {
-      "item": "minecraft:redstone"
-    },
-    {
-      "item": "minecraft:piston"
-    }
+  "pattern": [
+    "RRR",
+    "RGR",
+    "WPG"
   ],
+  "key": {
+    "G": {
+      "tag": "c:gears/steel"
+    },
+    "P": {
+      "tag": "c:plates/steel"
+    },
+    "R": {
+      "tag": "c:rods/steel"
+    },
+    "W": {
+      "item": "spacexworks:wiring_harness"
+    }
+  },
   "result": {
     "id": "spacexworks:grid_fins",
     "count": 1

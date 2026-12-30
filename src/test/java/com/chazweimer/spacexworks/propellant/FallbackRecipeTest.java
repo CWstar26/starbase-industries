@@ -73,9 +73,16 @@ class FallbackRecipeTest {
                 Matcher m = ref.matcher(Files.readString(p));
                 while (m.find()) {
                     String ns = m.group(1);
-                    assertTrue(ns.equals("minecraft") || ns.equals("spacexworks"), p + " references " + ns);
+                    assertTrue(ns.equals("minecraft") || ns.equals("spacexworks") || ns.equals("c"), p + " references " + ns);
                 }
-                assertFalse(Files.readString(p).contains("\"c:"), p + " uses a c: tag that may be empty without Mekanism/ATO");
+                // Common tags are allowed only when spacexworks or NeoForge fills them, so no pack dead-ends.
+                Matcher tags = Pattern.compile("\"tag\"\\s*:\\s*\"c:([a-z0-9_/]+)\"").matcher(Files.readString(p));
+                while (tags.find()) {
+                    String tag = "c:" + tags.group(1);
+                    assertTrue(List.of("c:ingots/iron", "c:ingots/copper", "c:ingots/gold", "c:dusts/redstone", "c:slime_balls").contains(tag)
+                                    || Files.exists(Path.of("src/main/resources/data/c/tags/item/" + tags.group(1) + ".json")),
+                            p + " uses an unfilled " + tag);
+                }
             }
         }
     }
