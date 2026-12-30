@@ -189,5 +189,7 @@
   "item.spacexworks.circuit_board": "Circuit Board",
   "item.spacexworks.wiring_harness": "Wiring Harness",
   "item.spacexworks.valve": "Valve",
-  "item.spacexworks.cryo_seal": "Cryo Seal"
+  "item.spacexworks.cryo_seal": "Cryo Seal",
+  "fluid.spacexworks.crude_oil": "Crude Oil",
+  "item.spacexworks.crude_oil_bucket": "Crude Oil Bucket"
 }

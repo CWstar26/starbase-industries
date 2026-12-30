@@ -37,7 +37,58 @@ public final class ModFluids {
         }
     }
 
+    // Crude oil is a refinery feedstock, not a flight propellant. There is no world generation for it.
+    public static final int CRUDE_OIL_TINT = 0xFF2B2520;
+    public static final CrudeOil CRUDE_OIL = registerCrudeOil();
+
     private ModFluids() {}
+
+    public record CrudeOil(
+            DeferredHolder<FluidType, FluidType> type,
+            DeferredHolder<Fluid, BaseFlowingFluid.Source> still,
+            DeferredHolder<Fluid, BaseFlowingFluid.Flowing> flowing,
+            DeferredHolder<Item, net.minecraft.world.item.BucketItem> bucket
+    ) {}
+
+    private static CrudeOil registerCrudeOil() {
+        DeferredHolder<FluidType, FluidType> type = FLUID_TYPES.register("crude_oil", () -> new FluidType(
+                FluidType.Properties.create()
+                        .descriptionId("fluid.spacexworks.crude_oil")
+                        .density(870)
+                        .canSwim(false)
+                        .canHydrate(false)
+                        .canConvertToSource(false)
+                        .sound(SoundActions.BUCKET_FILL, SoundEvents.BUCKET_FILL)
+                        .sound(SoundActions.BUCKET_EMPTY, SoundEvents.BUCKET_EMPTY)));
+        BaseFlowingFluid.Properties[] properties = new BaseFlowingFluid.Properties[1];
+        DeferredHolder<Fluid, BaseFlowingFluid.Source> still = FLUIDS.register(
+                "crude_oil", () -> new BaseFlowingFluid.Source(properties[0]));
+        DeferredHolder<Fluid, BaseFlowingFluid.Flowing> flowing = FLUIDS.register(
+                "flowing_crude_oil", () -> new BaseFlowingFluid.Flowing(properties[0]));
+        properties[0] = new BaseFlowingFluid.Properties(type, still, flowing);
+        DeferredHolder<Item, net.minecraft.world.item.BucketItem> bucket = ITEMS.register("crude_oil_bucket", () ->
+                new net.minecraft.world.item.BucketItem(still.get(), new Item.Properties().stacksTo(1).craftRemainder(Items.BUCKET)) {
+                    @Override
+                    public boolean emptyContents(net.minecraft.world.entity.player.Player player, net.minecraft.world.level.Level level,
+                            net.minecraft.core.BlockPos pos, net.minecraft.world.phys.BlockHitResult hit,
+                            net.minecraft.world.item.ItemStack stack) {
+                        return false; // contained fluid only, like the other spacexworks fluids
+                    }
+
+                    @Override
+                    public net.minecraft.world.InteractionResultHolder<net.minecraft.world.item.ItemStack> use(
+                            net.minecraft.world.level.Level level, net.minecraft.world.entity.player.Player player,
+                            net.minecraft.world.InteractionHand hand) {
+                        var result = super.use(level, player, hand);
+                        if (result.getResult() == net.minecraft.world.InteractionResult.FAIL && !level.isClientSide()) {
+                            player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.spacexworks.tank_only"), true);
+                        }
+                        return result;
+                    }
+                });
+        properties[0].bucket(bucket);
+        return new CrudeOil(type, still, flowing, bucket);
+    }
 
     public static void register(IEventBus modBus) {
         FLUID_TYPES.register(modBus);
@@ -53,6 +104,8 @@ public final class ModFluids {
                     registered.bucket.get()
             );
         }
+        event.registerItem(Capabilities.FluidHandler.ITEM, (stack, context) -> new FluidBucketWrapper(stack),
+                CRUDE_OIL.bucket().get());
     }
 
     private static Registered register(PropellantId id) {

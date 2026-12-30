@@ -26,6 +26,7 @@ public final class ModCreativeTabs {
                         ModFalcon.addCreative(output);
                         ModGigaBay.addCreative(output);
                         ModParts.addCreative(output);
+                        output.accept(ModFluids.CRUDE_OIL.bucket().get());
                     })
                     .build());
 

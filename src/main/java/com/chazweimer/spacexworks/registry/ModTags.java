@@ -18,5 +18,11 @@ public final class ModTags {
     public static final TagKey<net.minecraft.world.item.Item> WRENCHES = TagKey.create(
             Registries.ITEM, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("c", "tools/wrench"));
 
+    public static final TagKey<Fluid> CRUDE_OIL = TagKey.create(
+            Registries.FLUID, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("c", "crude_oil"));
+    /** RP-1 Refinery only: any crude oil, plus the existing naphtha feedstock. Create mixing keeps rp1_feedstock. */
+    public static final TagKey<Fluid> REFINERY_FEEDSTOCK = TagKey.create(
+            Registries.FLUID, SpaceXWorks.id("refinery_feedstock"));
+
     private ModTags() {}
 }

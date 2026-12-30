@@ -46,6 +46,11 @@ public final class SpaceXWorksClient {
                 }
             }, registered.type().get());
         });
+        event.registerFluidType(new IClientFluidTypeExtensions() {
+            @Override public int getTintColor() { return ModFluids.CRUDE_OIL_TINT; }
+            @Override public ResourceLocation getStillTexture() { return STILL; }
+            @Override public ResourceLocation getFlowingTexture() { return FLOWING; }
+        }, ModFluids.CRUDE_OIL.type().get());
     }
 
     @SubscribeEvent
@@ -104,6 +109,7 @@ public final class SpaceXWorksClient {
             int tint = id.tint();
             event.register((stack, index) -> index == 1 ? tint : 0xFFFFFFFF, registered.bucket().get());
         });
+        event.register((stack, index) -> index == 1 ? ModFluids.CRUDE_OIL_TINT : 0xFFFFFFFF, ModFluids.CRUDE_OIL.bucket().get());
     }
 
     @SubscribeEvent
