@@ -12,8 +12,8 @@
     { "item": "mekanism:steel_casing" },
     { "item": "create:precision_mechanism" },
     { "item": "create:precision_mechanism" },
-    { "item": "mekanism:elite_control_circuit" },
-    { "item": "mekanism:elite_control_circuit" }
+    { "tag": "c:circuits/elite" },
+    { "tag": "c:circuits/elite" }
   ],
   "result": { "id": "spacexworks:strongback", "count": 1 }
 }

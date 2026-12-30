@@ -7,9 +7,9 @@
   "category": "misc",
   "ingredients": [
     { "item": "create:propeller" },
-    { "item": "mekanism:alloy_reinforced" },
-    { "item": "mekanism:alloy_reinforced" },
-    { "item": "create:copper_sheet" }
+    { "tag": "c:alloys/elite" },
+    { "tag": "c:alloys/elite" },
+    { "tag": "c:plates/copper" }
   ],
   "result": { "id": "spacexworks:nozzle_jacket", "count": 1 }
 }

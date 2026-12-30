@@ -7,8 +7,8 @@
   "category": "misc",
   "ingredients": [
     { "item": "create:precision_mechanism" },
-    { "item": "mekanism:alloy_infused" },
-    { "item": "mekanism:alloy_infused" },
+    { "tag": "c:alloys/advanced" },
+    { "tag": "c:alloys/advanced" },
     { "item": "create:shaft" }
   ],
   "result": { "id": "spacexworks:turbopump_assembly", "count": 1 }

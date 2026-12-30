@@ -8,8 +8,8 @@
   "ingredients": [
     { "tag": "c:ingots/steel" },
     { "tag": "c:ingots/steel" },
-    { "item": "create:sturdy_sheet" },
-    { "item": "mekanism:alloy_reinforced" }
+    { "tag": "c:plates/obsidian" },
+    { "tag": "c:alloys/elite" }
   ],
   "result": { "id": "spacexworks:landing_legs", "count": 1 }
 }

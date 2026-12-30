@@ -11,10 +11,10 @@
     { "item": "mekanism:steel_casing" },
     { "item": "create:precision_mechanism" },
     { "item": "create:precision_mechanism" },
-    { "item": "mekanism:alloy_reinforced" },
-    { "item": "mekanism:alloy_reinforced" },
-    { "item": "mekanism:alloy_reinforced" },
-    { "item": "mekanism:alloy_reinforced" }
+    { "tag": "c:alloys/elite" },
+    { "tag": "c:alloys/elite" },
+    { "tag": "c:alloys/elite" },
+    { "tag": "c:alloys/elite" }
   ],
   "result": { "id": "spacexworks:falcon_vehicle", "count": 1 }
 }

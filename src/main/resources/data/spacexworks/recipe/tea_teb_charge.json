@@ -3,7 +3,7 @@
     { "type": "neoforge:mod_loaded", "modid": "mekanism" }
   ],
   "type": "mekanism:combining",
-  "main_input": { "count": 1, "item": "mekanism:alloy_infused" },
+  "main_input": { "count": 1, "tag": "c:alloys/advanced" },
   "extra_input": { "count": 1, "item": "minecraft:blaze_powder" },
   "output": { "count": 1, "id": "spacexworks:tea_teb_charge" }
 }

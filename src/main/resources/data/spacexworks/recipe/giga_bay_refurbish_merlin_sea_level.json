@@ -6,13 +6,13 @@
   "type": "spacexworks:giga_bay",
   "refurbish": {"engine_type": "sea-level"},
   "ingredients": [
-    {"ingredient": {"item": "mekanism:advanced_control_circuit"}},
+    {"ingredient": {"tag": "c:circuits/advanced"}},
     {"ingredient": {"item": "create:precision_mechanism"}},
     {"ingredient": {"tag": "c:ingots/osmium"}},
-    {"ingredient": {"item": "mekanism:alloy_reinforced"}, "count": 2},
-    {"ingredient": {"item": "create:sturdy_sheet"}},
+    {"ingredient": {"tag": "c:alloys/elite"}, "count": 2},
+    {"ingredient": {"tag": "c:plates/obsidian"}},
     {"ingredient": {"item": "create:propeller"}},
-    {"ingredient": {"item": "mekanism:basic_control_circuit"}}
+    {"ingredient": {"tag": "c:circuits/basic"}}
   ],
   "energy": 300000,
   "time": 120,

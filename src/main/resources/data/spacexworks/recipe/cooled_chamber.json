@@ -6,9 +6,9 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    { "item": "mekanism:alloy_reinforced" },
-    { "item": "mekanism:alloy_reinforced" },
-    { "item": "create:sturdy_sheet" },
+    { "tag": "c:alloys/elite" },
+    { "tag": "c:alloys/elite" },
+    { "tag": "c:plates/obsidian" },
     { "tag": "c:ingots/osmium" }
   ],
   "result": { "id": "spacexworks:cooled_chamber", "count": 1 }

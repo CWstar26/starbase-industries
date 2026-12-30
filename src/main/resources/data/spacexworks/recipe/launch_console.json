@@ -6,7 +6,7 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    { "item": "mekanism:basic_control_circuit" },
+    { "tag": "c:circuits/basic" },
     { "item": "create:precision_mechanism" },
     { "item": "minecraft:glass_pane" }
   ],

@@ -28,6 +28,17 @@ COMBOS = {
 TAG_PROVIDERS = {"c:ingots/steel": {"mekanism", "alltheores"}, "c:ingots/osmium": {"mekanism", "alltheores"},
                  # Among the checked mods only All the Ores fills these; spacexworks custom parts will add them later.
                  "c:plates/steel": {"alltheores"}, "c:gears/steel": {"alltheores"}, "c:rods/steel": {"alltheores"}}
+TAG_PROVIDERS.update({
+                 "c:plates/iron": {"alltheores", "create"},
+                 "c:plates/copper": {"alltheores", "create"},
+                 "c:plates/brass": {"alltheores", "create"},
+                 "c:plates/obsidian": {"create"},
+                 "c:circuits/basic": {"mekanism"},
+                 "c:circuits/advanced": {"mekanism"},
+                 "c:circuits/elite": {"mekanism"},
+                 "c:alloys/advanced": {"mekanism"},
+                 "c:alloys/elite": {"mekanism"},
+})
 FLUID_TAG_PROVIDERS = {"c:oxygen": {"mekanism"}, "spacexworks:rp1_feedstock": {"oritech"}}
 TANK_MODS = {"create", "mekanism"}      # something that can hold a fluid and fill a bucket from it
 FE_MODS = {"mekanism", "oritech"}       # an FE generator for the Giga Bay

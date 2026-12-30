@@ -7,9 +7,9 @@
   "category": "misc",
   "ingredients": [
     { "item": "create:propeller" },
-    { "item": "mekanism:alloy_reinforced" },
-    { "item": "mekanism:alloy_reinforced" },
-    { "item": "create:sturdy_sheet" },
+    { "tag": "c:alloys/elite" },
+    { "tag": "c:alloys/elite" },
+    { "tag": "c:plates/obsidian" },
     { "tag": "c:ingots/steel" }
   ],
   "result": { "id": "spacexworks:nozzle_extension", "count": 1 }

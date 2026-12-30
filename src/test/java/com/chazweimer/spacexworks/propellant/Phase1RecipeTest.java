@@ -135,6 +135,38 @@ class Phase1RecipeTest {
         assertTrue(tag.contains("oritech:still_naphtha"));
     }
 
+    @Test
+    void createAndMekanismRecipesUseMatchingCommonTags() throws Exception {
+        Map<String, String> swaps = Map.of(
+                "create:iron_sheet", "c:plates/iron",
+                "create:copper_sheet", "c:plates/copper",
+                "create:brass_sheet", "c:plates/brass",
+                "create:sturdy_sheet", "c:plates/obsidian",
+                "mekanism:basic_control_circuit", "c:circuits/basic",
+                "mekanism:advanced_control_circuit", "c:circuits/advanced",
+                "mekanism:elite_control_circuit", "c:circuits/elite",
+                "mekanism:alloy_infused", "c:alloys/advanced",
+                "mekanism:alloy_reinforced", "c:alloys/elite");
+        java.util.Set<String> found = new java.util.HashSet<>();
+        for (var e : all().entrySet()) {
+            JsonObject inputs = e.getValue().deepCopy();
+            for (String key : List.of("result", "results", "output", "neoforge:conditions")) inputs.remove(key);
+            JsonArray strings = new JsonArray();
+            collectStrings(inputs, strings);
+            for (JsonElement v : strings) {
+                String id = v.getAsString();
+                assertFalse(swaps.containsKey(id), e.getKey() + " still uses " + id + " instead of " + swaps.get(id));
+                if (swaps.containsValue(id)) found.add(id);
+            }
+        }
+        assertEquals(new java.util.HashSet<>(swaps.values()), found);
+        JsonObject casing = read("giga_bay_casing.json");
+        assertTrue(casing.toString().contains("c:plates/iron"));
+        JsonObject charge = read("tea_teb_charge.json").getAsJsonObject("main_input");
+        assertEquals("c:alloys/advanced", charge.get("tag").getAsString());
+        assertEquals(1, charge.get("count").getAsInt(), "Mekanism input count kept");
+    }
+
     private static void collectStrings(JsonElement e, JsonArray out) {
         if (e.isJsonObject()) {
             for (var entry : e.getAsJsonObject().entrySet()) collectStrings(entry.getValue(), out);

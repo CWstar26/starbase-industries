@@ -8,7 +8,7 @@
   "ingredients": [
     { "item": "create:andesite_alloy" },
     { "item": "create:andesite_alloy" },
-    { "item": "mekanism:alloy_infused" },
+    { "tag": "c:alloys/advanced" },
     { "item": "create:cogwheel" }
   ],
   "result": { "id": "spacexworks:grid_fins", "count": 1 }

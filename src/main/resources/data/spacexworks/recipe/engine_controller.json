@@ -6,9 +6,9 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    { "item": "mekanism:advanced_control_circuit" },
+    { "tag": "c:circuits/advanced" },
     { "item": "create:precision_mechanism" },
-    { "item": "mekanism:basic_control_circuit" }
+    { "tag": "c:circuits/basic" }
   ],
   "result": { "id": "spacexworks:engine_controller", "count": 1 }
 }

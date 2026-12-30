@@ -8,7 +8,7 @@
   "ingredients": [
     { "item": "create:cogwheel" },
     { "item": "create:cogwheel" },
-    { "item": "mekanism:alloy_infused" },
+    { "tag": "c:alloys/advanced" },
     { "item": "create:shaft" }
   ],
   "result": { "id": "spacexworks:thrust_gimbal", "count": 1 }

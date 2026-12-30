@@ -6,9 +6,9 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    { "item": "mekanism:alloy_reinforced" },
-    { "item": "create:brass_sheet" },
-    { "item": "mekanism:basic_control_circuit" }
+    { "tag": "c:alloys/elite" },
+    { "tag": "c:plates/brass" },
+    { "tag": "c:circuits/basic" }
   ],
   "result": { "id": "spacexworks:injector_faceplate", "count": 1 }
 }

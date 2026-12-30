@@ -7,8 +7,8 @@
   "category": "misc",
   "ingredients": [
     { "item": "create:fluid_pipe" },
-    { "item": "mekanism:alloy_infused" },
-    { "item": "create:brass_sheet" }
+    { "tag": "c:alloys/advanced" },
+    { "tag": "c:plates/brass" }
   ],
   "result": { "id": "spacexworks:umbilical", "count": 1 }
 }
