@@ -220,22 +220,36 @@ def fluid_ok(kind, v, mods, fl):
     if kind == "fluid": return v == "minecraft:water" or v in fl or v.split(":")[0] in mods
     return bool(FLUID_TAG_PROVIDERS.get(v, set()) & mods) or v in fl
 
-# Known, intended gaps while the deferred Phase 1 pieces wait for a decision. Everything else that is missing fails.
-def known_gap_seeds(mods):
-    tags, items_, fluids_ = set(), set(), set()
-    for tag in ("c:plates/steel", "c:gears/steel", "c:rods/steel"):
-        if not (TAG_PROVIDERS[tag] & mods):
-            tags.add(tag)  # wrench: no steel part provider
-    if not ({"create", "oritech"} <= mods):
-        for tier in ("early", "mid", "late"):
-            items_.add(f"spacexworks:densified_rp1_{tier}_bucket")  # coal path removed; RP-1 Refinery not built yet
-    return tags, items_, fluids_
+def fluid_tag_sources(tag, seen=()):
+    """Fluid namespaces/ids in a fluid tag: ("fluid", id) or ("mod", modid) providers."""
+    parts = tag.split(":", 1)
+    path = os.path.join(RES, parts[0], "tags/fluid", parts[1] + ".json")
+    out = set()
+    for provider in FLUID_TAG_PROVIDERS.get(tag, set()):
+        out.add(("mod", provider))
+    if os.path.exists(path):
+        for e in json.load(open(path))["values"]:
+            eid = e["id"] if isinstance(e, dict) else e
+            if eid.startswith("#"):
+                if eid[1:] not in seen:
+                    out |= fluid_tag_sources(eid[1:], seen + (tag,))
+            else:
+                out.add(("fluid", eid))
+    return out
 
-def check(name, mods, fe=None, assume_known_gaps=False):
+def feedstock_available(fl, mods):
+    for kind, v in fluid_tag_sources("spacexworks:refinery_feedstock"):
+        if kind == "mod" and v in mods: return True
+        if kind == "fluid" and v in fl: return True
+    return False
+
+def check(name, mods, fe=None, supply=()):
     fe = bool(FE_MODS & mods) if fe is None else fe
     act = [r for r in RECIPES if r.active(mods)]
     problems = []
-    seed_tags, seed_items, seed_fluids = known_gap_seeds(mods) if assume_known_gaps else (set(), set(), set())
+    seed_tags = set()
+    seed_items = {x for x in supply if x.endswith("_bucket")}
+    seed_fluids = {x for x in supply if not x.endswith("_bucket")}
     for r in act:
         bad = r.mod_refs() - mods
         if bad: problems.append(f"LOAD ERROR: {r.id} is active but references unloaded {sorted(bad)}")
@@ -257,6 +271,28 @@ def check(name, mods, fe=None, assume_known_gaps=False):
                 b = fid + "_bucket"
                 if fid in fl and b not in have: have.add(b); how[b] = "fill bucket from tank"; changed = True
                 if b in have and fid not in fl: fl.add(fid); changed = True
+        # Processing multiblocks: ASU takes air; the refinery takes crude oil or naphtha. Both need FE.
+        if fe:
+            common_ports = {"spacexworks:process_energy_port", "spacexworks:process_fluid_output"}
+            asu = common_ports | {"spacexworks:air_separation_unit_controller", "spacexworks:air_separation_unit_casing"}
+            refinery = common_ports | {"spacexworks:rp1_refinery_controller", "spacexworks:rp1_refinery_casing",
+                                       "spacexworks:process_fluid_input"}
+            if asu <= have and "spacexworks:densified_lox_early" not in fl:
+                fl.add("spacexworks:densified_lox_early"); changed = True
+            if refinery <= have and feedstock_available(fl, mods) and "spacexworks:densified_rp1_early" not in fl:
+                fl.add("spacexworks:densified_rp1_early"); changed = True
+            if (refinery <= have or asu <= have):
+                products = []
+                if refinery <= have: products.append("spacexworks:densified_rp1_early")
+                if asu <= have: products.append("spacexworks:densified_lox_early")
+                for fid in products:
+                    b = fid + "_bucket"
+                    if fid in fl and b not in have:
+                        have.add(b); how[b] = "fill bucket at processing output port"; changed = True
+            if refinery <= have:
+                for fid in FLUIDS:
+                    if fid + "_bucket" in have and fid not in fl and feedstock_available({fid}, set()):
+                        fl.add(fid); changed = True
         # test stands turn untested Merlins into engines (buckets pour straight into the stand)
         for t in ("sea-level", "mvac"):
             e, u = f"spacexworks:merlin_engine{{{t}}}", f"spacexworks:untested_merlin{{{t}}}"
@@ -325,22 +361,36 @@ def collisions(act, mods):
     return out
 
 ok = True
+remaining = 0
 for name, mods in COMBOS.items():
     act, have, missing, problems, dups, how = check(name, mods)
     cols = collisions(act, mods)
     print(f"== {name}: {len(act)} spacexworks recipes active; {len(TARGETS & have)}/{len(TARGETS)} items obtainable"
           + ("" if FE_MODS & mods else "  [no FE source: Giga Bay recipes not counted]"))
     for p in problems: print("   " + p); ok = False
+    crude = ("spacexworks:crude_oil", "spacexworks:crude_oil_bucket")
     with_fe = set(check(name, mods, fe=True)[1])
-    known = set(check(name, mods, fe=True, assume_known_gaps=True)[1])
+    with_crude = set(check(name, mods, fe=True, supply=crude)[1])
+    tiers = ("spacexworks:densified_rp1_mid_bucket", "spacexworks:densified_rp1_late_bucket")
+    with_tiers = set(check(name, mods, fe=True, supply=crude + tiers)[1])
     for m in missing:
-        if m in with_fe: print("   needs FE power (Giga Bay only, no FE generator in this combo): " + m)
-        elif m in known: print("   KNOWN GAP (deferred Phase 1 content): " + m)
+        if m in with_fe: print("   needs FE power (no FE generator in this combo): " + m)
+        elif m in with_crude:
+            print("   REMAINING GAP (no crude oil source in this combo): " + m); remaining += 1
+        elif m in with_tiers:
+            print("   REMAINING GAP (mid/late RP-1 needs Create + Oritech): " + m); remaining += 1
         else: print("   MISSING: " + m); ok = False
+    for required in ("spacexworks:wrench", "spacexworks:densified_lox_early_bucket",
+                     "spacexworks:rp1_refinery_controller", "spacexworks:air_separation_unit_controller"):
+        if required not in with_fe:
+            print("   REQUIRED ITEM MISSING: " + required); ok = False
+    if "spacexworks:densified_rp1_early_bucket" not in with_crude:
+        print("   REQUIRED ITEM MISSING: early RP-1 even with crude oil supplied"); ok = False
     for o, v in sorted(dups.items()): print(f"   info: {len(v)} recipes for {o}: {v}")
     for c in cols: print("   COLLISION: " + c); ok = False
-print("RESULT:", "PASS" if ok else "FAIL")
+print("RESULT:", ("PASS" if not remaining else f"PASS ({remaining} remaining gap entries, see above)") if ok else "FAIL")
 if "-v" in sys.argv:
     for name, mods in COMBOS.items():
         _, _, _, _, _, how = check(name, mods)
         print(name, json.dumps(how, indent=1, sort_keys=True))
+sys.exit(0 if ok else 1)

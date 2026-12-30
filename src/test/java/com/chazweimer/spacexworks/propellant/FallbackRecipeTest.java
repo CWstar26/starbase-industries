@@ -3,6 +3,7 @@ package com.chazweimer.spacexworks.propellant;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -29,10 +30,14 @@ class FallbackRecipeTest {
 
     /**
      * Deliberate exceptions (Chaz, Dec 29): the removed fallback crafted a Falcon 9 outside the Giga Bay, where these
-     * packs now use the ungated Giga Bay recipes. The coal RP-1 fallbacks are removed until the RP-1 Refinery exists.
+     * packs now use the ungated Giga Bay recipes. Mid and late RP-1 still use the existing mixing recipes only;
+     * no other tier path is locked.
      */
     private static final java.util.Set<String> NO_FALLBACK = java.util.Set.of(
-            "falcon_vehicle", "densified_rp1_early", "densified_rp1_mid", "densified_rp1_late");
+            "falcon_vehicle", "densified_rp1_mid", "densified_rp1_late");
+
+    /** Early RP-1 has no crafting fallback: every pack makes it in the RP-1 Refinery. */
+    private static final java.util.Set<String> MACHINE_FALLBACK = java.util.Set.of("densified_rp1_early");
 
     @Test
     void everyModGatedRecipeHasAnExactlyOppositeFallback() throws IOException {
@@ -47,6 +52,11 @@ class FallbackRecipeTest {
             String name = original.getFileName().toString().replace(".json", "");
             Path fallback = FALLBACK.resolve(name + ".json");
             if (!Files.exists(fallback)) fallback = FALLBACK.resolve(name + "_bucket.json");
+            if (MACHINE_FALLBACK.contains(name)) {
+                assertFalse(Files.exists(fallback), "RP-1 early is made by the refinery: " + fallback);
+                assertTrue(assertDoesNotThrow(CustomPartsTest::obtainableWithoutMods).contains("spacexworks:rp1_refinery_controller"));
+                continue;
+            }
             if (NO_FALLBACK.contains(name)) {
                 assertFalse(Files.exists(fallback), "removed fallback is back: " + fallback);
                 continue;
