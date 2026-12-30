@@ -29,9 +29,10 @@ class FallbackRecipeTest {
 
     /**
      * Deliberate exceptions (Chaz, Dec 29): the removed fallback crafted a Falcon 9 outside the Giga Bay, where these
-     * packs now use the ungated Giga Bay recipes.
+     * packs now use the ungated Giga Bay recipes. The coal RP-1 fallbacks are removed until the RP-1 Refinery exists.
      */
-    private static final java.util.Set<String> NO_FALLBACK = java.util.Set.of("falcon_vehicle");
+    private static final java.util.Set<String> NO_FALLBACK = java.util.Set.of(
+            "falcon_vehicle", "densified_rp1_early", "densified_rp1_mid", "densified_rp1_late");
 
     @Test
     void everyModGatedRecipeHasAnExactlyOppositeFallback() throws IOException {

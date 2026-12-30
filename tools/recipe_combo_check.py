@@ -180,6 +180,9 @@ def known_gap_seeds(mods):
     for tag in ("c:plates/steel", "c:gears/steel", "c:rods/steel"):
         if not (TAG_PROVIDERS[tag] & mods):
             tags.add(tag)  # wrench: no steel part provider
+    if not ({"create", "oritech"} <= mods):
+        for tier in ("early", "mid", "late"):
+            items_.add(f"spacexworks:densified_rp1_{tier}_bucket")  # coal path removed; RP-1 Refinery not built yet
     return tags, items_, fluids_
 
 def check(name, mods, fe=None, assume_known_gaps=False):

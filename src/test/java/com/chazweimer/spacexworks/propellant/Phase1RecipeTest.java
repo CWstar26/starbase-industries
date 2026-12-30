@@ -92,4 +92,57 @@ class Phase1RecipeTest {
         assertEquals(List.of("src/main/resources/data/spacexworks/recipe/falcon_vehicle.json"), outside);
     }
 
+    @Test
+    void noRecipeMakesRp1FromCoal() throws Exception {
+        for (String tier : List.of("early", "mid", "late")) {
+            assertFalse(Files.exists(RECIPES.resolve("fallback/densified_rp1_" + tier + "_bucket.json")));
+        }
+        // Follow the dependency chain: anything produced directly or indirectly from a coal ingredient.
+        java.util.Set<String> fromCoal = new java.util.TreeSet<>();
+        Map<String, JsonObject> recipes = all();
+        boolean changed = true;
+        while (changed) {
+            changed = false;
+            for (var e : recipes.entrySet()) {
+                JsonObject inputs = e.getValue().deepCopy();
+                for (String key : List.of("result", "results", "output", "neoforge:conditions")) inputs.remove(key);
+                JsonArray strings = new JsonArray();
+                collectStrings(inputs, strings);
+                boolean coal = false;
+                for (JsonElement v : strings) {
+                    String id = v.getAsString();
+                    if (id.equals("minecraft:coal") || id.equals("minecraft:charcoal") || id.equals("minecraft:coal_block")
+                            || id.equals("minecraft:coals") || id.equals("c:coals") || id.startsWith("c:coals/")
+                            || id.equals("c:storage_blocks/coal") || fromCoal.contains(id)) coal = true;
+                }
+                if (coal) {
+                    for (String out : outputs(e.getValue())) {
+                        boolean rp1 = out.matches("spacexworks:densified_rp1_(early|mid|late)(_bucket)?");
+                        assertFalse(rp1, e.getKey() + " makes RP-1 from coal");
+                        if (fromCoal.add(out)) changed = true;
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    void oritechNaphthaRp1PathRemains() throws Exception {
+        JsonObject r = read("densified_rp1_early.json");
+        assertEquals("create:mixing", r.get("type").getAsString());
+        assertTrue(r.toString().contains("spacexworks:rp1_feedstock"));
+        String tag = Files.readString(Path.of("src/main/resources/data/spacexworks/tags/fluid/rp1_feedstock.json"));
+        assertTrue(tag.contains("oritech:still_naphtha"));
+    }
+
+    private static void collectStrings(JsonElement e, JsonArray out) {
+        if (e.isJsonObject()) {
+            for (var entry : e.getAsJsonObject().entrySet()) collectStrings(entry.getValue(), out);
+        } else if (e.isJsonArray()) {
+            for (JsonElement x : e.getAsJsonArray()) collectStrings(x, out);
+        } else if (e.isJsonPrimitive() && e.getAsJsonPrimitive().isString()) {
+            out.add(e.getAsString());
+        }
+    }
+
 }
