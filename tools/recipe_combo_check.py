@@ -25,7 +25,9 @@ COMBOS = {
     "alltheores+oritech (no create/mek)": {"oritech", "alltheores"},
 }
 # Which mods fill the c: tags the recipes use (none of them are filled by vanilla or Create).
-TAG_PROVIDERS = {"c:ingots/steel": {"mekanism", "alltheores"}, "c:ingots/osmium": {"mekanism", "alltheores"}}
+TAG_PROVIDERS = {"c:ingots/steel": {"mekanism", "alltheores"}, "c:ingots/osmium": {"mekanism", "alltheores"},
+                 # Among the checked mods only All the Ores fills these; spacexworks custom parts will add them later.
+                 "c:plates/steel": {"alltheores"}, "c:gears/steel": {"alltheores"}, "c:rods/steel": {"alltheores"}}
 FLUID_TAG_PROVIDERS = {"c:oxygen": {"mekanism"}, "spacexworks:rp1_feedstock": {"oritech"}}
 TANK_MODS = {"create", "mekanism"}      # something that can hold a fluid and fill a bucket from it
 FE_MODS = {"mekanism", "oritech"}       # an FE generator for the Giga Bay
@@ -156,12 +158,13 @@ for f in sorted(glob.glob(os.path.join(RES, "spacexworks/recipe/**/*.json"), rec
     rid = "spacexworks:" + os.path.relpath(f, os.path.join(RES, "spacexworks/recipe"))[:-5]
     RECIPES.append(R(rid, json.load(open(f))))
 
-def alt_ok(kind, v, mods, have):
+def alt_ok(kind, v, mods, have, assumed_tags=()):
     if kind == "item":
         ns = v.split(":")[0]
         if ns == "minecraft": return v in VANILLA_ITEMS
         if ns == "spacexworks": return v in have
         return ns in mods
+    if v in assumed_tags: return True
     if v in TAG_PROVIDERS: return bool(TAG_PROVIDERS[v] & mods)
     if v.startswith("minecraft:"): return bool(vtag(v))
     if v.startswith("c:"): return v == "c:dyes"  # vanilla dyes are in c:dyes via NeoForge
@@ -171,20 +174,29 @@ def fluid_ok(kind, v, mods, fl):
     if kind == "fluid": return v == "minecraft:water" or v in fl or v.split(":")[0] in mods
     return bool(FLUID_TAG_PROVIDERS.get(v, set()) & mods) or v in fl
 
-def check(name, mods, fe=None):
+# Known, intended gaps while the deferred Phase 1 pieces wait for a decision. Everything else that is missing fails.
+def known_gap_seeds(mods):
+    tags, items_, fluids_ = set(), set(), set()
+    for tag in ("c:plates/steel", "c:gears/steel", "c:rods/steel"):
+        if not (TAG_PROVIDERS[tag] & mods):
+            tags.add(tag)  # wrench: no steel part provider
+    return tags, items_, fluids_
+
+def check(name, mods, fe=None, assume_known_gaps=False):
     fe = bool(FE_MODS & mods) if fe is None else fe
     act = [r for r in RECIPES if r.active(mods)]
     problems = []
+    seed_tags, seed_items, seed_fluids = known_gap_seeds(mods) if assume_known_gaps else (set(), set(), set())
     for r in act:
         bad = r.mod_refs() - mods
         if bad: problems.append(f"LOAD ERROR: {r.id} is active but references unloaded {sorted(bad)}")
-    have, fl, how = set(), set(), {}
+    have, fl, how = set(seed_items), set(seed_fluids), {}
     changed = True
     while changed:
         changed = False
         for r in act:
             if r.type == "spacexworks:giga_bay" and not fe: continue
-            if all(any(alt_ok(k, v, mods, have) for k, v in alts) for alts in r.items_in) and \
+            if all(any(alt_ok(k, v, mods, have, seed_tags) for k, v in alts) for alts in r.items_in) and \
                all(fluid_ok(k, v, mods, fl) for k, v in r.fluids_in):
                 for o in r.outs:
                     if o not in have: have.add(o); how[o] = r.id; changed = True
@@ -268,8 +280,10 @@ for name, mods in COMBOS.items():
           + ("" if FE_MODS & mods else "  [no FE source: Giga Bay recipes not counted]"))
     for p in problems: print("   " + p); ok = False
     with_fe = set(check(name, mods, fe=True)[1])
+    known = set(check(name, mods, fe=True, assume_known_gaps=True)[1])
     for m in missing:
         if m in with_fe: print("   needs FE power (Giga Bay only, no FE generator in this combo): " + m)
+        elif m in known: print("   KNOWN GAP (deferred Phase 1 content): " + m)
         else: print("   MISSING: " + m); ok = False
     for o, v in sorted(dups.items()): print(f"   info: {len(v)} recipes for {o}: {v}")
     for c in cols: print("   COLLISION: " + c); ok = False

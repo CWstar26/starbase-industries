@@ -2,12 +2,14 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "pattern": [
-    "I I",
-    " I ",
-    " I "
+    "PGP",
+    " R ",
+    " R "
   ],
   "key": {
-    "I": { "item": "minecraft:iron_ingot" }
+    "P": { "tag": "c:plates/steel" },
+    "G": { "tag": "c:gears/steel" },
+    "R": { "tag": "c:rods/steel" }
   },
   "result": { "id": "spacexworks:wrench", "count": 1 }
 }
