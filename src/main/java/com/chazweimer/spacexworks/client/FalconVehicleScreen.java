@@ -51,8 +51,8 @@ public final class FalconVehicleScreen extends AbstractContainerScreen<FalconVeh
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
         graphics.drawString(font, title, 8, 6, 0x404040, false);
         graphics.drawString(font, Component.translatable("gui.spacexworks.mvac"), 78, 24, 0x404040, false);
-        graphics.drawString(font, tierLine("LOX", menu.loxAmount(), menu.loxTier()), 8, 98, 0x404040, false);
-        graphics.drawString(font, tierLine("RP-1", menu.rp1Amount(), menu.rp1Tier()), 8, 108, 0x404040, false);
+        graphics.drawString(font, tierLine("LOX", menu.loxAmount(), menu.loxTier()), 13, 98, 0x404040, false);
+        graphics.drawString(font, tierLine("RP-1", menu.rp1Amount(), menu.rp1Tier()), 13, 108, 0x404040, false);
         String mated = menu.mated() ? "yes" : "no";
         graphics.drawString(font, Component.translatable("gui.spacexworks.mated", mated), 8, 78, 0x404040, false);
         graphics.drawString(font, playerInventoryTitle, 8, inventoryLabelY, 0x404040, false);

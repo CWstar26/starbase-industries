@@ -149,7 +149,7 @@
   "gui.spacexworks.strongback.rocket": "Rocket",
   "gui.spacexworks.strongback.pad.ready": "Pad: ready",
   "gui.spacexworks.strongback.pad.no_structure": "Pad: no 7x7 pad",
-  "gui.spacexworks.strongback.pad.centre_blocked": "Pad centre blocked",
+  "gui.spacexworks.strongback.pad.centre_blocked": "Pad: blocked",
   "gui.spacexworks.strongback.pad.mated": "Rocket mated",
   "gui.spacexworks.strongback.locked": "Fueled: locked in",
   "gui.spacexworks.strongback.load": "Load: %s%%",

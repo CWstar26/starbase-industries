@@ -68,8 +68,8 @@ public final class LaunchConsoleScreen extends AbstractContainerScreen<LaunchCon
         int flags = menu.flags();
         int y = com.chazweimer.spacexworks.falcon.ConsoleLayout.TEXT_TOP;
         // Wrench link: an unlinked console says so in place of the mated status.
-        y = line(graphics, title.getString() + ((flags & 32768) != 0 ? "   Mated: " + yes(flags, 1)
-                : "   " + Component.translatable("screen.spacexworks.console.not_linked").getString()), y);
+        y = line(graphics, title.getString() + ((flags & 32768) != 0 ? "  Mated: " + yes(flags, 1)
+                : "  " + Component.translatable("screen.spacexworks.console.not_linked").getString()), y);
         // Idea 7: the locked 5-step checklist (step 1 includes the TEA-TEB cartridge; step 5 always passes).
         boolean[] steps = {(flags & 1024) != 0, (flags & 2048) != 0, (flags & 2) != 0, (flags & 4) != 0, true};
         for (int i = 0; i < steps.length; i++) {
@@ -78,7 +78,7 @@ public final class LaunchConsoleScreen extends AbstractContainerScreen<LaunchCon
         }
         // Weather and countdown share a line so the 5 checklist steps fit above the buttons.
         int seconds = menu.countdownTicks() == 0 ? 0 : (menu.countdownTicks() + 19) / 20;
-        y = line(graphics, ((flags & 256) != 0 ? "Weather NO-GO" : "Weather: GO") + "   Countdown: " + seconds, y);
+        y = line(graphics, ((flags & 256) != 0 ? "Weather NO-GO" : "Weather: GO") + "  Countdown: " + seconds, y);
         y = line(graphics, (flags & 8192) != 0
                 ? net.minecraft.network.chat.Component.translatable("screen.spacexworks.console.static_fire_running").getString()
                 : (flags & 4096) != 0
@@ -90,13 +90,12 @@ public final class LaunchConsoleScreen extends AbstractContainerScreen<LaunchCon
                 : "Liftoff: no", y);
         y = line(graphics, "LOX " + menu.loxAmount() + " mB " + tier(menu.loxTier()), y);
         y = line(graphics, "RP-1 " + menu.rp1Amount() + " mB " + tier(menu.rp1Tier()), y);
-        y = line(graphics, "Altitude: " + menu.altitude() + "   Velocity: " + menu.velocity() + " m/s", y);
+        y = line(graphics, com.chazweimer.spacexworks.falcon.ConsoleLayout.altitudeLine(menu.altitude(), menu.velocity()), y);
         String why = com.chazweimer.spacexworks.falcon.ConsoleLayout.reasons(menu.reasons());
         if (!why.isEmpty()) {
             y = wrapped(graphics, why, y);
         }
-        y = wrapped(graphics, "Remaining: " + (menu.remaining() < 0 ? "-" : menu.remaining() + "%")
-                + "   Recovery: " + recovery(menu.recovery()), y);
+        y = wrapped(graphics, com.chazweimer.spacexworks.falcon.ConsoleLayout.remainingLine(menu.remaining(), recovery(menu.recovery())), y);
         y = wrapped(graphics, "Engines: " + engines(), y);
         // Landing zone last, so it never displaces existing text (wrapped() clips at TEXT_BOTTOM, above the buttons).
         wrapped(graphics, (flags & 32) != 0
@@ -107,7 +106,7 @@ public final class LaunchConsoleScreen extends AbstractContainerScreen<LaunchCon
     /** Draws text wrapped to the panel width (the 10-engine status line is wider than the 176 px panel). */
     private int wrapped(GuiGraphics graphics, String text, int y) {
         for (net.minecraft.util.FormattedCharSequence part : font.split(Component.literal(text), imageWidth - 16)) {
-            if (y + font.lineHeight <= com.chazweimer.spacexworks.falcon.ConsoleLayout.TEXT_BOTTOM) {
+            if (y + com.chazweimer.spacexworks.falcon.ConsoleLayout.LINE_HEIGHT <= com.chazweimer.spacexworks.falcon.ConsoleLayout.TEXT_BOTTOM) {
                 graphics.drawString(font, part, 8, y, 0x404040, false);
             }
             y += com.chazweimer.spacexworks.falcon.ConsoleLayout.LINE_HEIGHT;
@@ -127,7 +126,7 @@ public final class LaunchConsoleScreen extends AbstractContainerScreen<LaunchCon
     }
 
     private int line(GuiGraphics graphics, String text, int y) {
-        if (y + font.lineHeight <= com.chazweimer.spacexworks.falcon.ConsoleLayout.TEXT_BOTTOM) {
+        if (y + com.chazweimer.spacexworks.falcon.ConsoleLayout.LINE_HEIGHT <= com.chazweimer.spacexworks.falcon.ConsoleLayout.TEXT_BOTTOM) {
             graphics.drawString(font, text, 8, y, 0x404040, false);
         }
         return y + com.chazweimer.spacexworks.falcon.ConsoleLayout.LINE_HEIGHT;
