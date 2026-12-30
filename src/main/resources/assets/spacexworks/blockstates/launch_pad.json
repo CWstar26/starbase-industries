@@ -1,1 +1,49 @@
-{"variants":{"variant=center":{"model":"spacexworks:block/launch_pad"},"variant=grate":{"model":"spacexworks:block/launch_pad_grate"},"variant=edge":{"model":"spacexworks:block/launch_pad_edge"}}}
+{
+  "variants": {
+    "variant=center,soot=0": {
+      "model": "spacexworks:block/launch_pad"
+    },
+    "variant=center,soot=1": {
+      "model": "spacexworks:block/launch_pad_soot1"
+    },
+    "variant=center,soot=2": {
+      "model": "spacexworks:block/launch_pad_soot2"
+    },
+    "variant=center,soot=3": {
+      "model": "spacexworks:block/launch_pad_soot3"
+    },
+    "variant=center,soot=4": {
+      "model": "spacexworks:block/launch_pad_soot4"
+    },
+    "variant=grate,soot=0": {
+      "model": "spacexworks:block/launch_pad_grate"
+    },
+    "variant=grate,soot=1": {
+      "model": "spacexworks:block/launch_pad_grate_soot1"
+    },
+    "variant=grate,soot=2": {
+      "model": "spacexworks:block/launch_pad_grate_soot2"
+    },
+    "variant=grate,soot=3": {
+      "model": "spacexworks:block/launch_pad_grate_soot3"
+    },
+    "variant=grate,soot=4": {
+      "model": "spacexworks:block/launch_pad_grate_soot4"
+    },
+    "variant=edge,soot=0": {
+      "model": "spacexworks:block/launch_pad_edge"
+    },
+    "variant=edge,soot=1": {
+      "model": "spacexworks:block/launch_pad_edge_soot1"
+    },
+    "variant=edge,soot=2": {
+      "model": "spacexworks:block/launch_pad_edge_soot2"
+    },
+    "variant=edge,soot=3": {
+      "model": "spacexworks:block/launch_pad_edge_soot3"
+    },
+    "variant=edge,soot=4": {
+      "model": "spacexworks:block/launch_pad_edge_soot4"
+    }
+  }
+}

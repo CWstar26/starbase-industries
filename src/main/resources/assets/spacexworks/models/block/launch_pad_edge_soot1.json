@@ -1,0 +1,1 @@
+{"parent": "minecraft:block/cube_bottom_top", "textures": {"top": "spacexworks:block/launch_pad_edge_soot1", "bottom": "spacexworks:block/launch_pad_soot1", "side": "spacexworks:block/launch_pad_soot1"}}

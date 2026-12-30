@@ -13,6 +13,8 @@ import org.jetbrains.annotations.Nullable;
 public final class StrongbackBlockEntity extends BlockEntity implements net.minecraft.world.MenuProvider {
     @Nullable
     private BlockPos vehiclePos;
+    /** Number of Falcon 9 liftoffs from this launch pad (drives persistent pad soot stages). */
+    private int padFlights;
 
     public StrongbackBlockEntity(BlockPos pos, BlockState state) {
         super(ModFalcon.STRONGBACK_BE.get(), pos, state);
@@ -241,6 +243,24 @@ public final class StrongbackBlockEntity extends BlockEntity implements net.mine
         if (power.getEnergyStored() > 0) {
             tag.put("Energy", power.serializeNBT(registries));
         }
+        if (padFlights > 0) {
+            tag.putInt("PadFlights", padFlights);
+        }
+    }
+
+    public int padFlights() {
+        return padFlights;
+    }
+
+    /** Records a liftoff from {@code padCenter} and updates the 7x7 launch pad's soot stage. */
+    public int recordPadFlight(net.minecraft.server.level.ServerLevel server, BlockPos padCenter) {
+        BlockState center = server.getBlockState(padCenter);
+        int existingSoot = center.getBlock() instanceof LaunchPadBlock ? center.getValue(LaunchPadBlock.SOOT) : 0;
+        padFlights = PadSoot.nextPadFlights(padFlights, existingSoot);
+        setChanged();
+        int stage = PadSoot.stageForFlights(padFlights);
+        LaunchPadBlock.applySoot(server, padCenter, stage);
+        return stage;
     }
 
     @Override
@@ -250,5 +270,6 @@ public final class StrongbackBlockEntity extends BlockEntity implements net.mine
         if (tag.contains("Energy")) {
             power.deserializeNBT(registries, tag.get("Energy"));
         }
+        padFlights = Math.max(0, tag.getInt("PadFlights"));
     }
 }

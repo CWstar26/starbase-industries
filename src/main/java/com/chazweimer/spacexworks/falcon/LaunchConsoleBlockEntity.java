@@ -908,6 +908,15 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
         vehicle.prepareForLaunch();
         server.removeBlock(vehiclePos, false);
         roastPad(server, vehiclePos);
+        StrongbackBlockEntity sb = strongback();
+        BlockPos padCenter = vehiclePos.below();
+        if (sb != null) {
+            sb.recordPadFlight(server, padCenter);
+        } else {
+            BlockState cs = server.getBlockState(padCenter);
+            int cur = cs.getBlock() instanceof LaunchPadBlock ? cs.getValue(LaunchPadBlock.SOOT) : 0;
+            LaunchPadBlock.applySoot(server, padCenter, PadSoot.stageForFlights(PadSoot.nextPadFlights(0, cur)));
+        }
         FalconMessages.actionBar(server, worldPosition, FalconMessages.LIFTOFF_AUTHORIZED);
         setChanged();
     }
@@ -1284,5 +1293,28 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
         } catch (IllegalArgumentException ex) {
             return null;
         }
+    }
+
+    /** TEST SHORTCUT ONLY (op level 2): populates worst-case display values so the GUI layout can be verified in game. */
+    public void testPopulateWorstCase() {
+        record = true;
+        scrubbed = false;
+        staticFireScrub = false;
+        flightOpen = false;
+        countdown = COUNTDOWN_TICKS;
+        savedLox = 100000;
+        savedRp1 = 100000;
+        savedLoxTier = PropellantTier.EARLY;
+        savedRp1Tier = PropellantTier.EARLY;
+        altitude = 99999;
+        velocity = 9999;
+        remaining = 100;
+        recovery = 1;
+        reasons = FalconFlightMath.REASON_EFFICIENCY | FalconFlightMath.REASON_ENGINES | FalconFlightMath.REASON_HARDWARE;
+        for (int i = 0; i < engines.length; i++) {
+            MountedEngine e = new MountedEngine(); e.present = true; e.efficiency = 80; e.type = MerlinType.SEA_LEVEL; e.code = MountedEngine.SHUTDOWN; engines[i] = e;
+        }
+        landingZone.set(-99999, 320, -99999);
+        setChanged();
     }
 }

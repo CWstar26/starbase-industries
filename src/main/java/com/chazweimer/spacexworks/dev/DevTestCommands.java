@@ -76,6 +76,12 @@ public final class DevTestCommands {
                 .then(Commands.literal("buildall").executes(ctx -> BuildAllCommand.run(ctx.getSource())))
                 .then(Commands.literal("launch").then(Commands.argument("console", BlockPosArgument.blockPos())
                         .executes(ctx -> launch(ctx.getSource(), BlockPosArgument.getLoadedBlockPos(ctx, "console")))))
+                .then(Commands.literal("padsoot").then(Commands.argument("pos", BlockPosArgument.blockPos())
+                        .then(Commands.argument("stage", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0, com.chazweimer.spacexworks.falcon.PadSoot.MAX_STAGE))
+                                .executes(ctx -> padSoot(ctx.getSource(), BlockPosArgument.getLoadedBlockPos(ctx, "pos"),
+                                        com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "stage"))))))
+                .then(Commands.literal("worstconsole").then(Commands.argument("pos", BlockPosArgument.blockPos())
+                        .executes(ctx -> worstConsole(ctx.getSource(), BlockPosArgument.getLoadedBlockPos(ctx, "pos")))))
                 .then(Commands.literal("stockbay")
                         .then(Commands.argument("pos", BlockPosArgument.blockPos())
                                 .executes(ctx -> stock(ctx.getSource(), BlockPosArgument.getLoadedBlockPos(ctx, "pos"), false))
@@ -92,7 +98,8 @@ public final class DevTestCommands {
      * console button's full-load gate (Q47). With {@code fail}, engine 1 is forced to fail once, then the locked check is restored.
      */
     private static int staticFire(CommandSourceStack source, BlockPos pos, boolean forceFail) {
-        if (!(com.chazweimer.spacexworks.falcon.LaunchConsoleBlock.consoleAt(source.getLevel(), pos) instanceof com.chazweimer.spacexworks.falcon.LaunchConsoleBlockEntity console)) {
+        ServerLevel level = source.getLevel();
+        if (!(com.chazweimer.spacexworks.falcon.LaunchConsoleBlock.consoleAt(level, pos) instanceof com.chazweimer.spacexworks.falcon.LaunchConsoleBlockEntity console)) {
             source.sendFailure(Component.literal("TEST SHORTCUT: no launch console at " + pos.toShortString()));
             return 0;
         }
@@ -287,5 +294,21 @@ public final class DevTestCommands {
         if (feedTicks % 200 == 0) {
             com.chazweimer.spacexworks.SpaceXWorks.LOGGER.info("[feedbay] ticks={} totalFed={} stored={}", feedTicks, feedTotal, e.getEnergyStored());
         }
+    }
+
+    private static int padSoot(CommandSourceStack source, BlockPos pos, int stage) {
+        int n = com.chazweimer.spacexworks.falcon.LaunchPadBlock.applySoot(source.getLevel(), pos, stage);
+        source.sendSuccess(() -> Component.literal("TEST SHORTCUT: set soot=" + stage + " on " + n + " launch pad tiles around " + pos.toShortString()), false);
+        return n;
+    }
+
+    private static int worstConsole(CommandSourceStack source, BlockPos pos) {
+        if (!(com.chazweimer.spacexworks.falcon.LaunchConsoleBlock.consoleAt(source.getLevel(), pos) instanceof com.chazweimer.spacexworks.falcon.LaunchConsoleBlockEntity console)) {
+            source.sendFailure(Component.literal("TEST SHORTCUT: no launch console at " + pos.toShortString()));
+            return 0;
+        }
+        console.testPopulateWorstCase();
+        source.sendSuccess(() -> Component.literal("TEST SHORTCUT: populated worst-case console telemetry at " + pos.toShortString()), false);
+        return 1;
     }
 }
