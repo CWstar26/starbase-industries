@@ -18,31 +18,39 @@ class ConsoleLinkTest {
     }
 
     @Test
-    void linksWithin32BlocksEuclidean() {
-        assertEquals(32, ConsoleLink.MAX_DISTANCE);
+    void linksWithin128BlocksEuclidean() {
+        assertEquals(128, ConsoleLink.MAX_DISTANCE);
         assertEquals(ConsoleLink.Result.LINKED, link(1, 0, 0));
-        assertEquals(ConsoleLink.Result.LINKED, link(32, 0, 0));
-        assertEquals(ConsoleLink.Result.LINKED, link(0, -32, 0));
-        assertEquals(ConsoleLink.Result.LINKED, link(18, 18, 18)); // 31.2
-        assertEquals(32, ConsoleLink.distance(0, 0, -32));
+        assertEquals(ConsoleLink.Result.LINKED, link(33, 0, 0)); // beyond the old 32-block range
+        assertEquals(ConsoleLink.Result.LINKED, link(128, 0, 0));
+        assertEquals(ConsoleLink.Result.LINKED, link(0, -128, 0));
+        assertEquals(ConsoleLink.Result.LINKED, link(0, 0, -128));
+        assertEquals(ConsoleLink.Result.LINKED, link(72, 72, 72)); // 124.7
+        assertEquals(128, ConsoleLink.distance(0, 0, -128));
     }
 
     @Test
-    void refusesBeyond32Blocks() {
-        assertEquals(ConsoleLink.Result.TOO_FAR, link(33, 0, 0));
-        assertEquals(ConsoleLink.Result.TOO_FAR, link(32, 1, 0));
-        assertEquals(ConsoleLink.Result.TOO_FAR, link(23, 0, 23)); // 32.5: Euclidean, not per-axis
+    void refusesBeyond128Blocks() {
+        assertEquals(ConsoleLink.Result.TOO_FAR, link(129, 0, 0));
+        assertEquals(ConsoleLink.Result.TOO_FAR, link(0, 0, -129));
+        assertEquals(ConsoleLink.Result.TOO_FAR, link(128, 1, 0));
+        assertEquals(ConsoleLink.Result.TOO_FAR, link(91, 0, 91)); // 128.7: Euclidean, not per-axis
         assertEquals(ConsoleLink.Result.TOO_FAR, link(30000000, 0, 30000000)); // no overflow
     }
 
     @Test
-    void refusesCrossDimensionAndMissingSelectionOrStrongback() {
+    void refusesCrossDimensionAndMissingSelectionOrStrongback() throws Exception {
         assertEquals(ConsoleLink.Result.OTHER_DIMENSION, ConsoleLink.link(true, false, true, true, 0, 0, 1));
+        assertEquals(ConsoleLink.Result.OTHER_DIMENSION, ConsoleLink.link(true, false, true, true, 128, 0, 0));
+        assertEquals(ConsoleLink.Result.OTHER_DIMENSION, ConsoleLink.link(true, false, false, false, 128, 0, 0));
+        assertEquals(ConsoleLink.Result.OTHER_DIMENSION, ConsoleLink.link(true, false, true, true, 129, 0, 0));
         assertEquals(ConsoleLink.Result.NO_SELECTION, ConsoleLink.link(false, false, false, false, 0, 0, 0));
         assertEquals(ConsoleLink.Result.STRONGBACK_MISSING, ConsoleLink.link(true, true, false, false, 0, 0, 1));
         assertEquals(ConsoleLink.Result.STRONGBACK_INCOMPLETE, ConsoleLink.link(true, true, true, false, 0, 0, 1));
         assertEquals(ConsoleLink.Result.STRONGBACK_INCOMPLETE, ConsoleLink.select(false));
         assertEquals(ConsoleLink.Result.SELECTED, ConsoleLink.select(true));
+        assertTrue(src("falcon/WrenchLinkEvents.java").contains("boolean sameDimension = has && selection.dimension().equals(level.dimension());"));
+        assertTrue(src("falcon/ConsoleIndex.java").contains("double max = (double) ConsoleLink.MAX_DISTANCE * ConsoleLink.MAX_DISTANCE;"));
         for (ConsoleLink.Result r : ConsoleLink.Result.values()) {
             assertTrue(r.key.startsWith("message.spacexworks.wrench."), r.name());
         }

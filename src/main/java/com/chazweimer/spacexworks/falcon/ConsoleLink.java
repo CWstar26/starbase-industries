@@ -6,14 +6,14 @@ package com.chazweimer.spacexworks.falcon;
  *
  * <p>Flow: right-click any strongback block with a wrench (item tag c:tools/wrench): its base is selected and stored on
  * the wrench stack. Then right-click any cell of a launch console with that wrench: the console links to that base and
- * the selection is cleared. Max link distance (chosen, not locked): {@link #MAX_DISTANCE} blocks, Euclidean, between the
+ * the selection is cleared. Max link distance (Chaz, Dec 29; same dimension only): {@link #MAX_DISTANCE} blocks, Euclidean, between the
  * console's main cell and the strongback base.
  */
 public final class ConsoleLink {
     private ConsoleLink() {}
 
-    /** Chosen max link distance in blocks (Euclidean, console main cell to strongback base). */
-    public static final int MAX_DISTANCE = 32;
+    /** Locked max link distance in blocks (Euclidean, console main cell to strongback base). */
+    public static final int MAX_DISTANCE = 128;
 
     public static boolean inRange(int dx, int dy, int dz) {
         return (long) dx * dx + (long) dy * dy + (long) dz * dz <= (long) MAX_DISTANCE * MAX_DISTANCE;
