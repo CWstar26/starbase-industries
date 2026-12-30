@@ -53,14 +53,19 @@ public enum ProcessSpec {
         public State(ProcessSpec spec) { this.spec = spec; }
 
         public Status tick(boolean formed) {
+            return tick(formed, spec.power, spec.outputPerTick);
+        }
+
+        /** Same rules with explicit power and output rate (the ASU's liquid nitrogen mode uses its own tuning). */
+        public Status tick(boolean formed, int power, int outputPerTick) {
             if (!formed) return Status.UNFORMED;
-            if (energy < spec.power) return Status.NO_POWER;
+            if (energy < power) return Status.NO_POWER;
             if (input < spec.inputPerTick) return Status.NO_INPUT;
-            if (TANK_CAPACITY - output < spec.outputPerTick) return Status.OUTPUT_FULL;
-            energy -= spec.power;
+            if (TANK_CAPACITY - output < outputPerTick) return Status.OUTPUT_FULL;
+            energy -= power;
             input -= spec.inputPerTick;
-            output += spec.outputPerTick;
-            progress = (progress + spec.outputPerTick) % CYCLE;
+            output += outputPerTick;
+            progress = (progress + outputPerTick) % CYCLE;
             return Status.RUNNING;
         }
     }

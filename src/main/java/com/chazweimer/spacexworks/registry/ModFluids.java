@@ -41,6 +41,10 @@ public final class ModFluids {
     public static final int CRUDE_OIL_TINT = 0xFF2B2520;
     public static final CrudeOil CRUDE_OIL = registerCrudeOil();
 
+    // Liquid nitrogen: made by the Air Separation Unit in nitrogen mode, used by the LN2 chiller.
+    public static final int LIQUID_NITROGEN_TINT = 0xFFBFE8F5;
+    public static final CrudeOil LIQUID_NITROGEN = registerSimpleFluid("liquid_nitrogen", 808);
+
     private ModFluids() {}
 
     public record CrudeOil(
@@ -51,10 +55,14 @@ public final class ModFluids {
     ) {}
 
     private static CrudeOil registerCrudeOil() {
-        DeferredHolder<FluidType, FluidType> type = FLUID_TYPES.register("crude_oil", () -> new FluidType(
+        return registerSimpleFluid("crude_oil", 870);
+    }
+
+    private static CrudeOil registerSimpleFluid(String name, int density) {
+        DeferredHolder<FluidType, FluidType> type = FLUID_TYPES.register(name, () -> new FluidType(
                 FluidType.Properties.create()
-                        .descriptionId("fluid.spacexworks.crude_oil")
-                        .density(870)
+                        .descriptionId("fluid.spacexworks." + name)
+                        .density(density)
                         .canSwim(false)
                         .canHydrate(false)
                         .canConvertToSource(false)
@@ -62,11 +70,11 @@ public final class ModFluids {
                         .sound(SoundActions.BUCKET_EMPTY, SoundEvents.BUCKET_EMPTY)));
         BaseFlowingFluid.Properties[] properties = new BaseFlowingFluid.Properties[1];
         DeferredHolder<Fluid, BaseFlowingFluid.Source> still = FLUIDS.register(
-                "crude_oil", () -> new BaseFlowingFluid.Source(properties[0]));
+                name, () -> new BaseFlowingFluid.Source(properties[0]));
         DeferredHolder<Fluid, BaseFlowingFluid.Flowing> flowing = FLUIDS.register(
-                "flowing_crude_oil", () -> new BaseFlowingFluid.Flowing(properties[0]));
+                "flowing_" + name, () -> new BaseFlowingFluid.Flowing(properties[0]));
         properties[0] = new BaseFlowingFluid.Properties(type, still, flowing);
-        DeferredHolder<Item, net.minecraft.world.item.BucketItem> bucket = ITEMS.register("crude_oil_bucket", () ->
+        DeferredHolder<Item, net.minecraft.world.item.BucketItem> bucket = ITEMS.register(name.equals("crude_oil") ? "crude_oil_bucket" : "liquid_nitrogen_bucket", () ->
                 new net.minecraft.world.item.BucketItem(still.get(), new Item.Properties().stacksTo(1).craftRemainder(Items.BUCKET)) {
                     @Override
                     public boolean emptyContents(net.minecraft.world.entity.player.Player player, net.minecraft.world.level.Level level,
@@ -106,6 +114,8 @@ public final class ModFluids {
         }
         event.registerItem(Capabilities.FluidHandler.ITEM, (stack, context) -> new FluidBucketWrapper(stack),
                 CRUDE_OIL.bucket().get());
+        event.registerItem(Capabilities.FluidHandler.ITEM, (stack, context) -> new FluidBucketWrapper(stack),
+                LIQUID_NITROGEN.bucket().get());
     }
 
     private static Registered register(PropellantId id) {

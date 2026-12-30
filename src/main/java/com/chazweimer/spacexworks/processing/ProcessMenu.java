@@ -5,6 +5,7 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
@@ -39,6 +40,17 @@ public final class ProcessMenu extends AbstractContainerMenu {
     }
 
     public int get(int index) { return data.get(index); }
+
+    @Override
+    public boolean clickMenuButton(Player player, int id) {
+        if (controller != null && id == ProcessControllerBlockEntity.BUTTON_TOGGLE_NITROGEN && stillValid(player)) {
+            if (!controller.toggleNitrogenMode() && controller.spec() == ProcessSpec.AIR_SEPARATION) {
+                player.displayClientMessage(Component.translatable("message.spacexworks.processing.mode_locked"), true);
+            }
+            return true;
+        }
+        return false;
+    }
 
     @Override public boolean stillValid(Player player) {
         if (controller == null) return true;

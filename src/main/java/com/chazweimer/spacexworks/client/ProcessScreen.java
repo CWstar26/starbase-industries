@@ -30,6 +30,24 @@ public final class ProcessScreen extends AbstractContainerScreen<ProcessMenu> {
         return fluid == null ? "" : new FluidStack(fluid, 1).getHoverName().getString();
     }
 
+    private static final int BTN_W = 92, BTN_H = 14;
+
+    private int btnX() { return leftPos + ProcessLayout.RIGHT - BTN_W; }
+    /** On the status row, right side, so it never covers the title (my choice, not locked). */
+    private int btnY() { return topPos + ProcessLayout.STATUS_Y - 3; }
+
+    private boolean nitrogen() { return menu.get(ProcessControllerBlockEntity.D_NITROGEN) == 1; }
+
+    @Override
+    public boolean mouseClicked(double mx, double my, int button) {
+        if (button == 0 && menu.spec == ProcessSpec.AIR_SEPARATION && mx >= btnX() && mx < btnX() + BTN_W
+                && my >= btnY() && my < btnY() + BTN_H && minecraft != null && minecraft.gameMode != null) {
+            minecraft.gameMode.handleInventoryButtonClick(menu.containerId, ProcessControllerBlockEntity.BUTTON_TOGGLE_NITROGEN);
+            return true;
+        }
+        return super.mouseClicked(mx, my, button);
+    }
+
     @Override public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         super.render(g, mouseX, mouseY, partialTick);
         renderTooltip(g, mouseX, mouseY);
@@ -56,7 +74,16 @@ public final class ProcessScreen extends AbstractContainerScreen<ProcessMenu> {
         } else {
             bar(g, 1, 1, 1, 0xFFDCEEF2);
         }
-        bar(g, 2, output, ProcessSpec.TANK_CAPACITY, s == ProcessSpec.REFINERY ? 0xFFE0A030 : 0xFF4FC3F7);
+        bar(g, 2, output, ProcessSpec.TANK_CAPACITY, s == ProcessSpec.REFINERY ? 0xFFE0A030
+                : nitrogen() ? 0xFFBFE8F5 : 0xFF4FC3F7);
+        if (s == ProcessSpec.AIR_SEPARATION) {
+            boolean hover = mouseX >= btnX() && mouseX < btnX() + BTN_W && mouseY >= btnY() && mouseY < btnY() + BTN_H;
+            g.fill(btnX(), btnY(), btnX() + BTN_W, btnY() + BTN_H, 0xFF15181C);
+            g.fill(btnX() + 1, btnY() + 1, btnX() + BTN_W - 1, btnY() + BTN_H - 1, hover ? 0xFF8FB8C8 : 0xFF6D8A99);
+            String label = Component.translatable(nitrogen() ? "screen.spacexworks.processing.mode_ln2"
+                    : "screen.spacexworks.processing.mode_lox").getString();
+            g.drawString(font, label, btnX() + (BTN_W - font.width(label)) / 2, btnY() + 3, 0xFFFFFFFF, false);
+        }
         bar(g, 3, progress, ProcessSpec.CYCLE, 0xFF4FAE61);
     }
 
@@ -79,13 +106,17 @@ public final class ProcessScreen extends AbstractContainerScreen<ProcessMenu> {
                 n(menu.get(ProcessControllerBlockEntity.D_ENERGY)), n(ProcessSpec.ENERGY_CAPACITY), n(s.power)).getString(),
                 ProcessLayout.textY(0));
         String in;
-        if (!s.needsInput()) in = Component.translatable("screen.spacexworks.processing.air").getString();
+        if (!s.needsInput()) in = Component.translatable(nitrogen() ? "screen.spacexworks.processing.air_ln2"
+                : "screen.spacexworks.processing.air",
+                n(com.chazweimer.spacexworks.oil.VanillaFixTuning.ASU_LN2_RF_PER_TICK),
+                n(com.chazweimer.spacexworks.oil.VanillaFixTuning.ASU_LN2_MB_PER_TICK)).getString();
         else if (input == 0) in = Component.translatable("screen.spacexworks.processing.input_empty", "0", n(cap)).getString();
         else in = Component.translatable("screen.spacexworks.processing.input",
                 fluidName(menu.get(ProcessControllerBlockEntity.D_INPUT_FLUID)), n(input), n(cap)).getString();
         text(g, in, ProcessLayout.textY(1));
         text(g, Component.translatable("screen.spacexworks.processing.output",
-                Component.translatable(s == ProcessSpec.REFINERY ? "screen.spacexworks.processing.rp1" : "screen.spacexworks.processing.lox"),
+                Component.translatable(s == ProcessSpec.REFINERY ? "screen.spacexworks.processing.rp1"
+                        : nitrogen() ? "screen.spacexworks.processing.ln2" : "screen.spacexworks.processing.lox"),
                 n(output), n(cap)).getString(), ProcessLayout.textY(2));
         int progress = menu.get(ProcessControllerBlockEntity.D_PROGRESS);
         text(g, Component.translatable("screen.spacexworks.processing.progress",

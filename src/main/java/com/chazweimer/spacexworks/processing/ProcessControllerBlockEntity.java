@@ -27,7 +27,7 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 
-public final class ProcessControllerBlockEntity extends BlockEntity implements MenuProvider {
+public final class ProcessControllerBlockEntity extends BlockEntity implements MenuProvider, MachineHost {
     /**
      * Hook for a future nitrogen stage. No nitrogen is produced now. Called after each successful Air Separation
      * Unit tick with the amount of LOX produced; a later implementation may collect nitrogen here.
@@ -45,6 +45,9 @@ public final class ProcessControllerBlockEntity extends BlockEntity implements M
     private ProcessSpec.Status status = ProcessSpec.Status.UNFORMED;
     private final List<BlockPos> ports = new ArrayList<>();
     private String problem = "";
+    /** Air Separation Unit only: false makes LOX, true makes liquid nitrogen. */
+    private boolean nitrogenMode;
+    public static final int BUTTON_TOGGLE_NITROGEN = 0;
 
     public ProcessControllerBlockEntity(BlockPos pos, BlockState blockState) {
         super(ModProcessing.CONTROLLER_BE.get(), pos, blockState);
@@ -52,12 +55,29 @@ public final class ProcessControllerBlockEntity extends BlockEntity implements M
         this.state = new ProcessSpec.State(spec);
     }
 
+    @Override
+    public void openFromPort(net.minecraft.server.level.ServerPlayer player) {
+        ProcessControllerBlock.open(level, worldPosition, player);
+    }
+
     public ProcessSpec spec() { return spec; }
     public boolean isFormed() { return formed; }
     public ProcessSpec.State state() { return state; }
     public ProcessSpec.Status status() { return status; }
 
+    public boolean isNitrogenMode() { return spec == ProcessSpec.AIR_SEPARATION && nitrogenMode; }
+
+    /** Switches the ASU between LOX and liquid nitrogen. Refused while the output tank still holds the other product. */
+    public boolean toggleNitrogenMode() {
+        if (spec != ProcessSpec.AIR_SEPARATION) return false;
+        if (state.output > 0) return false;
+        nitrogenMode = !nitrogenMode;
+        setChanged();
+        return true;
+    }
+
     private Fluid outputFluid() {
+        if (isNitrogenMode()) return ModFluids.LIQUID_NITROGEN.still().get();
         PropellantId id = spec == ProcessSpec.REFINERY ? PropellantId.DENSIFIED_RP1_EARLY : PropellantId.DENSIFIED_LOX_EARLY;
         return ModFluids.ALL.get(id).still().get();
     }
@@ -79,10 +99,13 @@ public final class ProcessControllerBlockEntity extends BlockEntity implements M
             be.revalidate();
         }
         ProcessSpec.Status before = be.status;
-        be.status = be.state.tick(be.formed);
+        be.status = be.isNitrogenMode()
+                ? be.state.tick(be.formed, com.chazweimer.spacexworks.oil.VanillaFixTuning.ASU_LN2_RF_PER_TICK,
+                        com.chazweimer.spacexworks.oil.VanillaFixTuning.ASU_LN2_MB_PER_TICK)
+                : be.state.tick(be.formed);
         if (be.status == ProcessSpec.Status.RUNNING) {
             if (be.state.input == 0) be.inputTemplate = FluidStack.EMPTY;
-            if (be.spec == ProcessSpec.AIR_SEPARATION) airByproductHook.accept(be, be.spec.outputPerTick);
+            if (be.spec == ProcessSpec.AIR_SEPARATION && !be.isNitrogenMode()) airByproductHook.accept(be, be.spec.outputPerTick);
             be.setChanged();
         }
         if (before != be.status) be.setChanged();
@@ -190,7 +213,7 @@ public final class ProcessControllerBlockEntity extends BlockEntity implements M
     }
 
     /** A shell block was removed: stop immediately and invalidate the ports. */
-    void shellRemoved(BlockPos p) {
+    @Override public void shellRemoved(BlockPos p) {
         if (level == null || level.isClientSide()) return;
         if (!formed) return;
         for (BlockPos port : ports) {
@@ -287,6 +310,7 @@ public final class ProcessControllerBlockEntity extends BlockEntity implements M
         tag.putInt("Progress", state.progress);
         if (state.input > 0) tag.put("Input", inputTemplate.copyWithAmount(state.input).save(registries));
         tag.putInt("Output", state.output);
+        if (nitrogenMode) tag.putBoolean("NitrogenMode", true);
     }
 
     @Override
@@ -298,10 +322,11 @@ public final class ProcessControllerBlockEntity extends BlockEntity implements M
         state.input = Math.min(ProcessSpec.TANK_CAPACITY, input.isEmpty() ? 0 : input.getAmount());
         inputTemplate = input.isEmpty() ? FluidStack.EMPTY : input.copyWithAmount(1);
         state.output = Math.max(0, Math.min(ProcessSpec.TANK_CAPACITY, tag.getInt("Output")));
+        nitrogenMode = tag.getBoolean("NitrogenMode");
     }
 
     public static final int D_ENERGY = 0, D_INPUT = 1, D_OUTPUT = 2, D_PROGRESS = 3, D_STATUS = 4,
-            D_INPUT_FLUID = 5, D_OUTPUT_FLUID = 6, D_COUNT = 7;
+            D_INPUT_FLUID = 5, D_OUTPUT_FLUID = 6, D_NITROGEN = 7, D_COUNT = 8;
 
     final ContainerData data = new ContainerData() {
         @Override public int get(int i) {
@@ -313,6 +338,7 @@ public final class ProcessControllerBlockEntity extends BlockEntity implements M
                 case D_STATUS -> status.ordinal();
                 case D_INPUT_FLUID -> state.input > 0 ? BuiltInRegistries.FLUID.getId(inputTemplate.getFluid()) : -1;
                 case D_OUTPUT_FLUID -> BuiltInRegistries.FLUID.getId(outputFluid());
+                case D_NITROGEN -> isNitrogenMode() ? 1 : 0;
                 default -> 0;
             };
         }
