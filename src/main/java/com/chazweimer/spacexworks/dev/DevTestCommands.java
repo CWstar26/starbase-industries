@@ -126,7 +126,7 @@ public final class DevTestCommands {
 
     /**
      * TEST SHORTCUT (op level 2): fills the console's mated Falcon to the full load, loads a TEA-TEB if the slot is empty,
-     * connects the umbilicals and requests the countdown through the normal path (the locked checklist still applies).
+     * connects the umbilicals, fills the strongback power buffer and requests the countdown through the normal path (the locked checklist still applies).
      */
     private static int launch(CommandSourceStack source, BlockPos pos) {
         if (!(com.chazweimer.spacexworks.falcon.LaunchConsoleBlock.consoleAt(source.getLevel(), pos) instanceof com.chazweimer.spacexworks.falcon.LaunchConsoleBlockEntity console)) {
@@ -141,7 +141,7 @@ public final class DevTestCommands {
         }
         source.sendSuccess(() -> Component.literal("TEST SHORTCUT: launch countdown started (full load "
                 + String.format(java.util.Locale.ROOT, "%,d", com.chazweimer.spacexworks.propellant.PropellantLoad.TOTAL_MB)
-                + " mB, TEA-TEB, umbilicals connected)"), true);
+                + " mB, TEA-TEB, umbilicals connected, strongback power full)"), true);
         return 1;
     }
 

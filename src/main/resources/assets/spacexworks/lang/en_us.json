@@ -91,6 +91,7 @@
   "message.spacexworks.checklist_step": "Checklist step complete.",
   "message.spacexworks.countdown_started": "Countdown started.",
   "message.spacexworks.liftoff_authorized": "Liftoff authorized.",
+  "message.spacexworks.launch_no_power": "Launch refused: the strongback needs %s RF at liftoff, but its power buffer has %s RF.",
   "gui.spacexworks.mate": "Mate",
   "gui.spacexworks.umbilicals": "Umbilicals",
   "gui.spacexworks.start_countdown": "Countdown",

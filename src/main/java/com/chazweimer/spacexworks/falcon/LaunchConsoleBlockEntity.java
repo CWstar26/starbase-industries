@@ -243,12 +243,25 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
             }
         }
         if (canStart()) {
+            StrongbackBlockEntity sb = strongback();
+            if (sb == null || !LaunchPower.enough(sb.energy())) {
+                if (level instanceof ServerLevel server) {
+                    refuseNoPower(server, sb);
+                }
+                return;
+            }
             countdown = COUNTDOWN_TICKS;
             if (level instanceof ServerLevel server) {
                 FalconMessages.actionBar(server, worldPosition, FalconMessages.COUNTDOWN_STARTED);
             }
             setChanged();
         }
+    }
+
+    private void refuseNoPower(ServerLevel server, @Nullable StrongbackBlockEntity sb) {
+        Component message = Component.translatable(LaunchPower.REFUSED, LaunchPower.format(LaunchPower.COST_RF),
+                LaunchPower.format(sb == null ? 0 : sb.energy())).withStyle(net.minecraft.ChatFormatting.RED);
+        FalconMessages.chat(server, worldPosition, message);
     }
 
     /** Ticks left on the countdown (0 when none is running). */
@@ -276,6 +289,10 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
             return java.util.List.of("no Falcon mated to the linked strongback");
         }
         if (countdown == 0) {
+            StrongbackBlockEntity sb = strongback();
+            if (sb != null && !record && !flightOpen && staticFireTicks < 0) {
+                sb.fillPowerForTest();
+            }
             // Same tier rule as normal fueling: keep the tier already aboard, else the base (EARLY) grade.
             PropellantTier lox = v.loxTier() == null ? PropellantTier.EARLY : v.loxTier();
             PropellantTier rp1 = v.rp1Tier() == null ? PropellantTier.EARLY : v.rp1Tier();
@@ -292,8 +309,15 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
         if (countdown > 0 && countdown == COUNTDOWN_TICKS) {
             return java.util.List.of();
         }
-        return LaunchShortcut.missing(v.enginesMounted(), cartridgeLoaded(), v.recoveryStepGo(), umbilicalsConnected(),
-                v.isFullLoad(), weatherGo(v.getBlockPos()), record, flightOpen, staticFireTicks >= 0, countdown > 0);
+        java.util.List<String> missing = new java.util.ArrayList<>(LaunchShortcut.missing(v.enginesMounted(), cartridgeLoaded(),
+                v.recoveryStepGo(), umbilicalsConnected(), v.isFullLoad(), weatherGo(v.getBlockPos()), record, flightOpen,
+                staticFireTicks >= 0, countdown > 0));
+        StrongbackBlockEntity sb = strongback();
+        if (sb == null || !LaunchPower.enough(sb.energy())) {
+            missing.add("strongback power (" + LaunchPower.format(sb == null ? 0 : sb.energy()) + " of "
+                    + LaunchPower.format(LaunchPower.COST_RF) + " RF)");
+        }
+        return missing;
     }
 
     public void abortCountdown() {
@@ -877,6 +901,14 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
 
     private void launch(ServerLevel server, @Nullable FalconVehicleBlockEntity vehicle) {
         if (vehicle == null || !stepsReady(vehicle)) {
+            return;
+        }
+        // Charge at liftoff (countdown end), before consuming anything else. Refuse without changing the rocket.
+        StrongbackBlockEntity powerSource = strongback();
+        if (powerSource == null || !powerSource.consumeLaunchPower()) {
+            countdown = 0;
+            refuseNoPower(server, powerSource);
+            setChanged();
             return;
         }
         snapshot(vehicle);

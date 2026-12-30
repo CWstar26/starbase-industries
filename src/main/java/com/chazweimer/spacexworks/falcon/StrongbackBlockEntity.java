@@ -36,23 +36,49 @@ public final class StrongbackBlockEntity extends BlockEntity implements net.mine
     private Direction lastPad;
 
     /**
-     * Power input buffer (cleanup). No power cost is locked, so power is accepted and stored but fueling does not need
-     * it. Capacity reuses the Giga Bay's locked 5,000,000 RF buffer (open question for Chaz).
+     * Power input buffer (5,000,000 RF). Each launch takes {@link LaunchPower#COST_RF} from it at liftoff; fueling and
+     * static fires do not use it. External ports stay insert-only.
      */
     public static final int POWER_CAPACITY = com.chazweimer.spacexworks.gigabay.GigaBayMath.BUFFER_CAPACITY;
 
-    private final net.neoforged.neoforge.energy.EnergyStorage power =
-            new net.neoforged.neoforge.energy.EnergyStorage(POWER_CAPACITY, POWER_CAPACITY, 0) {
-                @Override
-                public int receiveEnergy(int amount, boolean simulate) {
-                    int got = super.receiveEnergy(amount, simulate);
-                    if (got > 0 && !simulate) setChanged();
-                    return got;
-                }
-            };
+    private final class PowerStorage extends net.neoforged.neoforge.energy.EnergyStorage implements LaunchPower.Buffer {
+        PowerStorage() {
+            super(POWER_CAPACITY, POWER_CAPACITY, 0);
+        }
+
+        @Override
+        public int receiveEnergy(int amount, boolean simulate) {
+            int got = super.receiveEnergy(amount, simulate);
+            if (got > 0 && !simulate) setChanged();
+            return got;
+        }
+
+        @Override
+        public int stored() {
+            return energy;
+        }
+
+        @Override
+        public void set(int value) {
+            energy = value;
+            setChanged();
+        }
+    }
+
+    private final PowerStorage power = new PowerStorage();
 
     public int energy() {
         return power.getEnergyStored();
+    }
+
+    /** Internal launch deduction; false (and no change) when there is not enough RF. */
+    boolean consumeLaunchPower() {
+        return LaunchPower.consume(power);
+    }
+
+    /** TEST SHORTCUT ONLY: fills the buffer for the operator-only /spacexworks_test launch command. */
+    void fillPowerForTest() {
+        power.receiveEnergy(POWER_CAPACITY, false);
     }
 
     public static void invalidatePorts(Level level, BlockPos base) {

@@ -64,7 +64,7 @@ class CleanupScreensTest {
         assertTrue(reg.contains("Capabilities.EnergyStorage.BLOCK, STRONGBACK_BE.get(),"));
         String be = src("falcon/StrongbackBlockEntity.java");
         assertTrue(be.contains("side == pad.getOpposite()"), "back face only");
-        assertTrue(be.contains("new net.neoforged.neoforge.energy.EnergyStorage(POWER_CAPACITY, POWER_CAPACITY, 0)"), "receive-only");
+        assertTrue(be.contains("super(POWER_CAPACITY, POWER_CAPACITY, 0)"), "receive-only");
         assertTrue(be.contains("return net.neoforged.neoforge.fluids.FluidStack.EMPTY; // insert-only"));
         assertTrue(src("falcon/FalconVehicleBlockEntity.java").contains("private static final int TRANSFER_MB = 500;"));
     }
