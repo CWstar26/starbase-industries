@@ -138,4 +138,24 @@ class RocketLayoutTest {
         assertEquals(l.landedLiftBlocks(corners), l.liftAtBlocks(corners, 1.0), 1e-12);
         assertEquals(l.landedLiftBlocks(corners), l.liftAtBlocks(corners, 3.0), 1e-12); // clamped
     }
+
+    @Test
+    void fairingHalfMeetsCenterSeamAndTapersInward() throws Exception {
+        com.google.gson.JsonObject model;
+        try (Reader r = Files.newBufferedReader(Path.of("src/main/resources/assets/spacexworks/models/rocket/fairing_half.json"))) {
+            model = com.google.gson.JsonParser.parseReader(r).getAsJsonObject();
+        }
+        com.google.gson.JsonArray elements = model.getAsJsonArray("elements");
+        assertEquals(3, elements.size());
+        double prevFromZ = -1.0;
+        for (com.google.gson.JsonElement el : elements) {
+            com.google.gson.JsonArray from = el.getAsJsonObject().getAsJsonArray("from");
+            com.google.gson.JsonArray to = el.getAsJsonObject().getAsJsonArray("to");
+            assertEquals(8.0, to.get(2).getAsDouble(), 1e-9, "fairing half must meet center seam at z=8");
+            double fromZ = from.get(2).getAsDouble();
+            assertEquals(from.get(0).getAsDouble(), fromZ, 1e-9, "north taper must match east/west taper");
+            assertTrue(fromZ > prevFromZ, "higher fairing sections must taper inward toward z=8");
+            prevFromZ = fromZ;
+        }
+    }
 }
