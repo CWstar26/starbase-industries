@@ -1,0 +1,25 @@
+{
+  "variants": {
+    "shape=plain": {
+      "model": "spacexworks:block/air_separation_unit_casing"
+    },
+    "shape=formed": {
+      "model": "spacexworks:block/air_separation_unit_casing"
+    },
+    "shape=nw": {
+      "model": "spacexworks:block/air_separation_unit_casing_corner"
+    },
+    "shape=ne": {
+      "model": "spacexworks:block/air_separation_unit_casing_corner",
+      "y": 90
+    },
+    "shape=se": {
+      "model": "spacexworks:block/air_separation_unit_casing_corner",
+      "y": 180
+    },
+    "shape=sw": {
+      "model": "spacexworks:block/air_separation_unit_casing_corner",
+      "y": 270
+    }
+  }
+}

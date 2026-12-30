@@ -106,6 +106,30 @@ class ProcessTest {
         assertTrue(ProcessLayout.HEIGHT <= 240);
     }
 
+    @Test
+    void airSeparationMakesTenMbLoxFromAirForFourHundredRf() throws Exception {
+        ProcessSpec a = ProcessSpec.AIR_SEPARATION;
+        assertEquals(5, a.height);
+        assertEquals(42, a.shellBlocks());
+        var s = new ProcessSpec.State(a);
+        s.energy = 1200;
+        for (int i = 0; i < 3; i++) assertEquals(ProcessSpec.Status.RUNNING, s.tick(true));
+        assertEquals(0, s.energy);
+        assertEquals(0, s.input);
+        assertEquals(30, s.output);
+        assertEquals(ProcessSpec.Status.NO_POWER, s.tick(true));
+        s.energy = 400;
+        s.output = ProcessSpec.TANK_CAPACITY;
+        assertEquals(ProcessSpec.Status.OUTPUT_FULL, s.tick(true));
+        assertEquals(400, s.energy);
+        checkPorts(a);
+        assertBlock("air_separation_unit_casing");
+        assertBlock("air_separation_unit_controller");
+        String src = Files.readString(Path.of("src/main/java/com/chazweimer/spacexworks/processing/ProcessControllerBlockEntity.java"));
+        assertTrue(src.contains("PropellantId.DENSIFIED_LOX_EARLY"));
+        assertTrue(src.contains("airByproductHook.accept"));
+    }
+
     static JsonObject json(Path p) throws Exception {
         return JsonParser.parseString(Files.readString(p)).getAsJsonObject();
     }

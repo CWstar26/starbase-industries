@@ -214,5 +214,8 @@
   "screen.spacexworks.processing.status.running": "Running",
   "screen.spacexworks.processing.status.no_power": "Needs power",
   "screen.spacexworks.processing.status.no_input": "Needs feedstock",
-  "screen.spacexworks.processing.status.output_full": "Output full"
+  "screen.spacexworks.processing.status.output_full": "Output full",
+  "block.spacexworks.air_separation_unit_casing": "Air Separation Unit Casing",
+  "block.spacexworks.air_separation_unit_controller": "Air Separation Unit Controller",
+  "tooltip.spacexworks.processing.air_separation_unit": "3 wide, 3 deep, 5 tall. Centre column stays empty."
 }

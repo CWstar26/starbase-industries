@@ -1,0 +1,10 @@
+{
+  "parent": "minecraft:block/orientable_with_bottom",
+  "textures": {
+    "front": "spacexworks:block/air_separation_unit_controller",
+    "side": "spacexworks:block/air_separation_unit_casing",
+    "top": "spacexworks:block/air_separation_unit_casing_top",
+    "bottom": "spacexworks:block/air_separation_unit_casing_top",
+    "particle": "spacexworks:block/air_separation_unit_casing"
+  }
+}

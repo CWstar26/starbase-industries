@@ -44,7 +44,10 @@ public final class ModProcessing {
     public static final DeferredHolder<Block, ProcessControllerBlock> REFINERY_CONTROLLER =
             controller(ProcessSpec.REFINERY);
 
-    // ASU registration is added below.
+    public static final DeferredHolder<Block, Block> ASU_CASING =
+            block("air_separation_unit_casing", () -> new ProcessShell(solid().noOcclusion()));
+    public static final DeferredHolder<Block, ProcessControllerBlock> ASU_CONTROLLER =
+            controller(ProcessSpec.AIR_SEPARATION);
 
     public static final DeferredHolder<Block, ProcessPortBlock> FLUID_INPUT =
             block("process_fluid_input", () -> new ProcessPortBlock(solid(), ProcessPortBlock.Kind.FLUID_INPUT));
@@ -83,11 +86,11 @@ public final class ModProcessing {
     }
 
     public static DeferredHolder<Block, ProcessControllerBlock> controllerFor(ProcessSpec spec) {
-        return REFINERY_CONTROLLER;
+        return spec == ProcessSpec.REFINERY ? REFINERY_CONTROLLER : ASU_CONTROLLER;
     }
 
     public static DeferredHolder<Block, Block> casing(ProcessSpec spec) {
-        return REFINERY_CASING;
+        return spec == ProcessSpec.REFINERY ? REFINERY_CASING : ASU_CASING;
     }
 
     public static void register(IEventBus bus) {
