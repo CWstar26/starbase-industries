@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "spacexworks:block/process_fluid_output"
+    }
+  }
+}
