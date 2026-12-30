@@ -27,6 +27,12 @@ class FallbackRecipeTest {
     private static final Path RECIPES = Path.of("src", "main", "resources", "data", "spacexworks", "recipe");
     private static final Path FALLBACK = RECIPES.resolve("fallback");
 
+    /**
+     * Deliberate exceptions (Chaz, Dec 29): the removed fallback crafted a Falcon 9 outside the Giga Bay, where these
+     * packs now use the ungated Giga Bay recipes.
+     */
+    private static final java.util.Set<String> NO_FALLBACK = java.util.Set.of("falcon_vehicle");
+
     @Test
     void everyModGatedRecipeHasAnExactlyOppositeFallback() throws IOException {
         List<Path> gated = new ArrayList<>();
@@ -40,6 +46,10 @@ class FallbackRecipeTest {
             String name = original.getFileName().toString().replace(".json", "");
             Path fallback = FALLBACK.resolve(name + ".json");
             if (!Files.exists(fallback)) fallback = FALLBACK.resolve(name + "_bucket.json");
+            if (NO_FALLBACK.contains(name)) {
+                assertFalse(Files.exists(fallback), "removed fallback is back: " + fallback);
+                continue;
+            }
             assertTrue(Files.exists(fallback), "no fallback for " + name);
             TreeSet<String> mods = mods(read(original).getAsJsonArray("neoforge:conditions"));
             JsonArray fb = read(fallback).getAsJsonArray("neoforge:conditions");

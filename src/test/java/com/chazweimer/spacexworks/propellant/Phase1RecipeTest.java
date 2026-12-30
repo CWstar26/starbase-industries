@@ -74,4 +74,22 @@ class Phase1RecipeTest {
         }
         assertEquals(1, wrenchRecipes, "the old iron recipe is replaced");
     }
+
+    @Test
+    void falconVanillaFallbackIsRemovedAndGigaBayRemains() throws Exception {
+        assertFalse(Files.exists(RECIPES.resolve("fallback/falcon_vehicle.json")));
+        assertEquals("spacexworks:giga_bay", read("falcon_vehicle_giga_bay.json").get("type").getAsString());
+        assertEquals("spacexworks:giga_bay", read("falcon_vehicle_expendable_giga_bay.json").get("type").getAsString());
+        List<String> outside = new ArrayList<>();
+        for (var e : all().entrySet()) {
+            JsonObject r = e.getValue();
+            if (outputs(r).contains("spacexworks:falcon_vehicle")
+                    && !"spacexworks:giga_bay".equals(r.get("type").getAsString())) {
+                outside.add(Path.of(e.getKey()).toString().replace('\\', '/'));
+            }
+        }
+        // The Create + Mekanism crafting recipe predates this change and is kept, pending Chaz's decision.
+        assertEquals(List.of("src/main/resources/data/spacexworks/recipe/falcon_vehicle.json"), outside);
+    }
+
 }
