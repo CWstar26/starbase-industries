@@ -66,12 +66,8 @@ public final class ConsoleLink {
         return Result.LINKED;
     }
 
-    /**
-     * Landing zone range: the existing limit, not a new one. A landing zone block right-clicked by hand already binds
-     * to the nearest loaded console within 64 blocks (LandingZoneBlock, ConsoleIndex.nearest, block distance); the
-     * wrench assignment reuses the same 64. Recovery itself has no range limit.
-     */
-    public static final int LANDING_ZONE_RANGE = 64;
+    /** Landing zone wrench assignment range (Chaz, Dec 29). Recovery itself has no range limit. */
+    public static final int LANDING_ZONE_RANGE = 128;
 
     public static boolean zoneInRange(int dx, int dy, int dz) {
         return (long) dx * dx + (long) dy * dy + (long) dz * dz <= (long) LANDING_ZONE_RANGE * LANDING_ZONE_RANGE;

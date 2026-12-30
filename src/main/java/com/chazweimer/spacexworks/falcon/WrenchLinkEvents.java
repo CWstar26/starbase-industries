@@ -20,7 +20,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
  * Sneak + wrench is not intercepted (unchanged behaviour).
  *
  * <p>Landing zones: a console click with no strongback selection selects that console instead (console_selection);
- * then a landing zone click assigns that zone to it (within ConsoleLink.LANDING_ZONE_RANGE, the existing 64).
+ * then a landing zone click assigns that zone to it (within ConsoleLink.LANDING_ZONE_RANGE, 128 blocks).
  */
 public final class WrenchLinkEvents {
     private WrenchLinkEvents() {}

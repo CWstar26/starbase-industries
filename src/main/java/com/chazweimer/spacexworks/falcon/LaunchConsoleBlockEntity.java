@@ -81,7 +81,7 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
     private int recovery;
     private int orbit;
     @Nullable
-    /** Assigned landing zone (wrench, or the existing hand click on a landing zone); validated on use. */
+    /** Assigned landing zone (wrench only; earlier hand-click assignments in saves are kept); validated on use. */
     private final ConsoleLink.Link landingZone = new ConsoleLink.Link();
     @Nullable
     private BlockPos padPos;

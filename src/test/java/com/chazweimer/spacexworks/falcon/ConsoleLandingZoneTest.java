@@ -17,9 +17,9 @@ class ConsoleLandingZoneTest {
     void selectConsoleThenAssignZone() throws Exception {
         assertEquals(ConsoleLink.Result.CONSOLE_SELECTED, ConsoleLink.consoleClick(false), "no strongback selection: select console");
         assertEquals(ConsoleLink.Result.ZONE_ASSIGNED, ConsoleLink.assign(true, true, true, 10, 0, -20));
-        assertEquals(ConsoleLink.Result.ZONE_ASSIGNED, ConsoleLink.assign(true, true, true, 64, 0, 0));
-        assertEquals(ConsoleLink.Result.ZONE_TOO_FAR, ConsoleLink.assign(true, true, true, 65, 0, 0));
-        assertEquals(ConsoleLink.Result.ZONE_TOO_FAR, ConsoleLink.assign(true, true, true, 46, 0, 46), "Euclidean");
+        assertEquals(ConsoleLink.Result.ZONE_ASSIGNED, ConsoleLink.assign(true, true, true, 128, 0, 0));
+        assertEquals(ConsoleLink.Result.ZONE_TOO_FAR, ConsoleLink.assign(true, true, true, 129, 0, 0));
+        assertEquals(ConsoleLink.Result.ZONE_TOO_FAR, ConsoleLink.assign(true, true, true, 91, 0, 91), "Euclidean");
         assertEquals(ConsoleLink.Result.NO_CONSOLE_SELECTION, ConsoleLink.assign(false, false, false, 0, 0, 0));
         assertEquals(ConsoleLink.Result.CONSOLE_OTHER_DIMENSION, ConsoleLink.assign(true, false, true, 0, 0, 0));
         assertEquals(ConsoleLink.Result.CONSOLE_MISSING, ConsoleLink.assign(true, true, false, 0, 0, 0));
@@ -31,10 +31,38 @@ class ConsoleLandingZoneTest {
     }
 
     @Test
-    void rangeReusesTheExisting64BlockLimit() throws Exception {
-        assertEquals(64, ConsoleLink.LANDING_ZONE_RANGE);
-        assertTrue(src("falcon/LandingZoneBlock.java").contains("ConsoleIndex.nearest(server, pos, ConsoleLink.LANDING_ZONE_RANGE)"),
-                "hand click on a landing zone still binds the nearest console within the same 64");
+    void wrenchAssignsAt128AndRefusesAt129() {
+        assertEquals(128, ConsoleLink.LANDING_ZONE_RANGE);
+        assertEquals(ConsoleLink.Result.ZONE_ASSIGNED, ConsoleLink.assign(true, true, true, 65, 0, 0)); // beyond the old 64
+        assertEquals(ConsoleLink.Result.ZONE_ASSIGNED, ConsoleLink.assign(true, true, true, 128, 0, 0));
+        assertEquals(ConsoleLink.Result.ZONE_ASSIGNED, ConsoleLink.assign(true, true, true, 0, -128, 0));
+        assertEquals(ConsoleLink.Result.ZONE_ASSIGNED, ConsoleLink.assign(true, true, true, 0, 0, -128));
+        assertEquals(ConsoleLink.Result.ZONE_TOO_FAR, ConsoleLink.assign(true, true, true, 129, 0, 0));
+        assertEquals(ConsoleLink.Result.ZONE_TOO_FAR, ConsoleLink.assign(true, true, true, 0, 0, -129));
+        assertEquals(ConsoleLink.Result.ZONE_TOO_FAR, ConsoleLink.assign(true, true, true, 128, 1, 0));
+    }
+
+    @Test
+    void emptyHandClickDoesNothing() throws Exception {
+        String zone = src("falcon/LandingZoneBlock.java");
+        assertFalse(zone.contains("setLandingZone"));
+        assertFalse(zone.contains("ConsoleIndex"));
+        for (String interaction : new String[] {"useWithoutItem", "useItemOn", "attack(", "stepOn(", "entityInside("}) {
+            assertFalse(zone.contains(interaction), "landing zone must not override " + interaction);
+        }
+        assertEquals(1, zone.split("@Override", -1).length - 1, "only codec() is overridden");
+
+        Path root = Path.of("src/main/java/com/chazweimer/spacexworks");
+        try (var files = Files.walk(root)) {
+            for (Path file : files.filter(x -> x.toString().endsWith(".java")).toList()) {
+                String text = Files.readString(file);
+                if (text.contains(".setLandingZone(")) {
+                    assertEquals("WrenchLinkEvents.java", file.getFileName().toString(), "only the wrench assigns a landing zone");
+                }
+            }
+        }
+        assertTrue(src("falcon/WrenchLinkEvents.java").contains(
+                "if (!stack.is(ModTags.WRENCHES) || player.isShiftKeyDown()) {\n            return;"));
     }
 
     @Test
