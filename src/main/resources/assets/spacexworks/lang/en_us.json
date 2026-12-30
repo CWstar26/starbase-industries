@@ -181,5 +181,13 @@
   "message.spacexworks.wrench.console_missing": "The selected launch console at %s is gone. Select a console again.",
   "message.spacexworks.wrench.zone_too_far": "This landing zone is %s blocks from the selected console; a landing zone is assigned within %s blocks.",
   "screen.spacexworks.console.landing_zone": "Landing zone: %s",
-  "screen.spacexworks.console.landing_zone_auto": "Landing zone: auto"
+  "screen.spacexworks.console.landing_zone_auto": "Landing zone: auto",
+  "item.spacexworks.steel_plate": "Steel Plate",
+  "item.spacexworks.steel_gear": "Steel Gear",
+  "item.spacexworks.steel_rod": "Steel Rod",
+  "item.spacexworks.copper_plate": "Copper Plate",
+  "item.spacexworks.circuit_board": "Circuit Board",
+  "item.spacexworks.wiring_harness": "Wiring Harness",
+  "item.spacexworks.valve": "Valve",
+  "item.spacexworks.cryo_seal": "Cryo Seal"
 }
