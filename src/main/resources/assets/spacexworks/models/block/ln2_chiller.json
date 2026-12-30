@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "spacexworks:block/ln2_chiller_top",
+    "bottom": "spacexworks:block/ln2_chiller_top",
+    "side": "spacexworks:block/ln2_chiller"
+  }
+}
