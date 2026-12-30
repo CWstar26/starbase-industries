@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " C ",
+    "PGP",
+    " R "
+  ],
+  "key": {
+    "C": {
+      "item": "spacexworks:circuit_board"
+    },
+    "P": {
+      "tag": "c:plates/copper"
+    },
+    "G": {
+      "item": "minecraft:glass"
+    },
+    "R": {
+      "tag": "c:rods/steel"
+    }
+  },
+  "result": {
+    "id": "spacexworks:oil_survey_tool",
+    "count": 1
+  }
+}

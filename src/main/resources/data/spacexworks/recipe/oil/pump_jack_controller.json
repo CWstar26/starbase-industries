@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "VGV",
+    "WCW",
+    "PPP"
+  ],
+  "key": {
+    "V": {
+      "item": "spacexworks:valve"
+    },
+    "G": {
+      "tag": "c:gears/steel"
+    },
+    "W": {
+      "item": "spacexworks:wiring_harness"
+    },
+    "C": {
+      "item": "spacexworks:circuit_board"
+    },
+    "P": {
+      "tag": "c:plates/steel"
+    }
+  },
+  "result": {
+    "id": "spacexworks:pump_jack_controller",
+    "count": 1
+  }
+}

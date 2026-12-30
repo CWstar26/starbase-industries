@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SCS",
+    "VBV",
+    "SPS"
+  ],
+  "key": {
+    "S": {
+      "item": "spacexworks:cryo_seal"
+    },
+    "C": {
+      "tag": "c:plates/copper"
+    },
+    "V": {
+      "item": "spacexworks:valve"
+    },
+    "B": {
+      "item": "spacexworks:circuit_board"
+    },
+    "P": {
+      "tag": "c:plates/steel"
+    }
+  },
+  "result": {
+    "id": "spacexworks:ln2_chiller",
+    "count": 1
+  }
+}
