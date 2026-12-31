@@ -149,6 +149,28 @@ public final class PadLayout {
     }
 
     /**
+     * Air volume inside the trench pit (everything within the 27x27 walls, above the floor and below grade, that is
+     * not a lining voxel). Cleared of diggable terrain when the trench pit is built, checked by validation.
+     */
+    public static List<int[]> pitAir() {
+        java.util.Set<Long> solid = new java.util.HashSet<>();
+        for (Voxel v : voxels(Segment.TRENCH_PIT)) solid.add(key(v.x(), v.y(), v.z()));
+        List<int[]> out = new ArrayList<>();
+        for (int y = TRENCH_BOTTOM + 1; y < 0; y++) {
+            for (int x = -PAD_HALF; x <= PAD_HALF; x++) {
+                for (int z = -PAD_HALF; z <= PAD_HALF; z++) {
+                    if (!solid.contains(key(x, y, z))) out.add(new int[] {x, y, z});
+                }
+            }
+        }
+        return out;
+    }
+
+    private static long key(int x, int y, int z) {
+        return ((long) (x + 512) << 40) | ((long) (y + 512) << 20) | (z + 512);
+    }
+
+    /**
      * Locked 9:12 PM: pyramidal OLM. 27x27 at the base (Y 0), sloped sides, four corner legs.
      * Top deck stays at +20 and stays wide enough for the bore lining and the 20 clamp sockets.
      * My choice, not locked: the top deck half-extent is 8 (17x17), slope linear from 13 at Y 0.

@@ -161,42 +161,89 @@ public final class PadFabricatorBlockEntity extends BlockEntity {
         return "Construction cancelled. Refunded " + refund + " steel ingots.";
     }
 
-    /** Terrain the exit trench may dig through. Anything else in the trench volume fails validation. */
+    /**
+     * Natural terrain the fabricator may dig through, including the pit and every segment voxel.
+     * Dirt, stone, sand, gravel, terracotta, snow, replaceables, plus natural ores, clay and salt that sit in
+     * normal underground terrain. Never block entities, unbreakable blocks, or player-placed non-terrain.
+     */
     private boolean canDig(BlockState s, BlockPos p) {
         if (s.hasBlockEntity() || s.getDestroySpeed(level, p) < 0) return false;
-        return s.is(net.minecraft.tags.BlockTags.DIRT) || s.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD)
+        if (s.is(net.minecraft.tags.BlockTags.DIRT) || s.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD)
                 || s.is(net.minecraft.tags.BlockTags.SAND) || s.is(net.minecraft.tags.BlockTags.TERRACOTTA)
                 || s.is(net.minecraft.world.level.block.Blocks.GRAVEL) || s.is(net.minecraft.world.level.block.Blocks.GRASS_BLOCK)
-                || s.is(net.minecraft.tags.BlockTags.SNOW) || s.canBeReplaced();
+                || s.is(net.minecraft.tags.BlockTags.SNOW) || s.canBeReplaced()) return true;
+        if (s.is(net.neoforged.neoforge.common.Tags.Blocks.ORES) || s.is(net.minecraft.world.level.block.Blocks.CLAY)) return true;
+        // Surface plants on natural ground: flowers, saplings, and the replaceable tag (tall grass, ferns, seagrass).
+        if (s.is(net.minecraft.tags.BlockTags.FLOWERS) || s.is(net.minecraft.tags.BlockTags.SAPLINGS)
+                || s.is(net.minecraft.tags.BlockTags.REPLACEABLE)) return true;
+        var id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(s.getBlock());
+        if (id == null) return false;
+        if (id.getPath().equals("block_salt")) return true;
+        // Create natural stone layers found in normal overworld terrain (not the crafted pillars).
+        return id.getNamespace().equals("create") && switch (id.getPath()) {
+            case "crimsite", "limestone", "ochrum", "veridium", "asurine", "scoria", "scorchia" -> true;
+            default -> false;
+        };
     }
 
-    /** Static validation: every voxel of the next segment must be air (or replaceable), except the carriage. */
+    /** Lowest layout Y the trench pit uses (pit floor). */
+    private static final int PIT_FLOOR_Y = PadLayout.TRENCH_BOTTOM;
+
+    /**
+     * Positions of {@code next} that must be clear: its own voxels, plus, for the trench pit, the pit interior and the
+     * exit trench air. Diggable natural terrain there is allowed and is cleared when the segment is placed.
+     */
+    private List<BlockPos> clearPositions(PadLayout.Segment next) {
+        List<BlockPos> out = new ArrayList<>();
+        for (PadLayout.Voxel v : PadLayout.voxels(next)) out.add(world(v.x(), v.y(), v.z()));
+        if (next == PadLayout.Segment.TRENCH_PIT) {
+            for (int[] a : PadLayout.pitAir()) out.add(world(a[0], a[1], a[2]));
+            for (int[] a : PadLayout.flameTrenchAir()) out.add(world(a[0], a[1], a[2]));
+        }
+        return out;
+    }
+
+    private boolean clearable(BlockState s, BlockPos p) {
+        return s.isAir() || s.getBlock() instanceof PadFrameBlock || s.canBeReplaced() || canDig(s, p);
+    }
+
+    /**
+     * Static validation: every voxel of the next segment (and the pit and exit trench air) must be air, replaceable,
+     * or diggable natural terrain. If the pit would reach below the world bottom or bedrock, the pad must go higher.
+     */
     public String validate() {
         if (level == null || built >= PadLayout.ORDER.size()) return null;
         PadLayout.Segment next = PadLayout.ORDER.get(built);
+        if (next == PadLayout.Segment.TRENCH_PIT && origin().getY() + PIT_FLOOR_Y < level.getMinBuildHeight()) {
+            return "the trench pit would go below the bottom of the world (pit floor Y "
+                    + (origin().getY() + PIT_FLOOR_Y) + ", world bottom Y " + level.getMinBuildHeight()
+                    + "). Build the fabricator higher.";
+        }
         int blocked = 0;
         BlockPos first = null;
-        for (PadLayout.Voxel v : PadLayout.voxels(next)) {
-            BlockPos p = world(v.x(), v.y(), v.z());
+        BlockPos bedrock = null;
+        for (BlockPos p : clearPositions(next)) {
             if (!level.isLoaded(p)) return "segment " + next.id + " is not loaded";
             BlockState s = level.getBlockState(p);
-            if (!s.isAir() && !(s.getBlock() instanceof PadFrameBlock) && !s.canBeReplaced()) {
-                blocked++;
-                if (first == null) first = p;
-            }
+            if (clearable(s, p)) continue;
+            if (s.getDestroySpeed(level, p) < 0 && bedrock == null) bedrock = p;
+            blocked++;
+            if (first == null) first = p;
         }
-        if (next == PadLayout.Segment.TRENCH_PIT) {
-            for (int[] a : PadLayout.flameTrenchAir()) {
-                BlockPos p = world(a[0], a[1], a[2]);
-                if (!level.isLoaded(p)) return "segment " + next.id + " is not loaded";
-                BlockState s = level.getBlockState(p);
-                if (!s.isAir() && !(s.getBlock() instanceof PadFrameBlock) && !canDig(s, p)) {
-                    blocked++;
-                    if (first == null) first = p;
-                }
-            }
+        if (bedrock != null) {
+            return "the " + next.id + " would hit bedrock or another unbreakable block at " + bedrock.toShortString()
+                    + ". Build the fabricator higher.";
         }
         return blocked == 0 ? null : blocked + " blocks in the way of " + next.id + ", first at " + first.toShortString();
+    }
+
+    /** Removes diggable natural terrain at {@code p}; validation has already refused anything else. */
+    private void digTerrain(BlockPos p) {
+        if (level == null || !level.isLoaded(p)) return;
+        BlockState s = level.getBlockState(p);
+        if (!s.isAir() && !(s.getBlock() instanceof PadFrameBlock) && canDig(s, p)) {
+            level.setBlock(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+        }
     }
 
     /** Checks formed segments still match their manifests. */
@@ -220,16 +267,15 @@ public final class PadFabricatorBlockEntity extends BlockEntity {
 
     private void placeSegment(PadLayout.Segment s) {
         if (level == null) return;
-        for (PadLayout.Voxel v : PadLayout.voxels(s)) {
-            level.setBlock(world(v.x(), v.y(), v.z()), ModStarship.PAD_FRAME.get().defaultBlockState(), 2);
-        }
         if (s == PadLayout.Segment.TRENCH_PIT) {
-            // Open the exit trench to the sky, including through terrain.
-            for (int[] a : PadLayout.flameTrenchAir()) {
-                BlockPos p = world(a[0], a[1], a[2]);
-                BlockState st = level.getBlockState(p);
-                if (!st.isAir() && canDig(st, p)) level.setBlock(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
-            }
+            // Dig the pit interior and open the exit trench to the sky, including through terrain.
+            for (int[] a : PadLayout.pitAir()) digTerrain(world(a[0], a[1], a[2]));
+            for (int[] a : PadLayout.flameTrenchAir()) digTerrain(world(a[0], a[1], a[2]));
+        }
+        for (PadLayout.Voxel v : PadLayout.voxels(s)) {
+            BlockPos p = world(v.x(), v.y(), v.z());
+            digTerrain(p);
+            level.setBlock(p, ModStarship.PAD_FRAME.get().defaultBlockState(), 2);
         }
         if (s == PadLayout.Segment.OLM_MOUNT) {
             // Phase 3 deluge plate becomes the OLM top: centre of the bore at the deck top.
