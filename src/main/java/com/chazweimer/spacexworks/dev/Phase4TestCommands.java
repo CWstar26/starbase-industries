@@ -100,7 +100,7 @@ public final class Phase4TestCommands {
             int[] ys = {2, 5, 8};
             int[] zs = {0, 5, -5};
             String[] fluids = {"spacexworks:densified_lox_late", "spacexworks:liquid_methane", "spacexworks:liquid_nitrogen"};
-            int[] amounts = {1_000_000, 1_000_000, 200_000};
+            int[] amounts = {1_000_000, 1_000_000, 1_000_000}; // LN2 tank full: subcool needs 1 mB LN2 per 10 mB propellant (~640,000 mB)
             for (int i = 0; i < 3; i++) {
                 int y = ys[i];
                 int z = zs[i];
@@ -122,7 +122,8 @@ public final class Phase4TestCommands {
                 if (i < 2) {
                     BlockPos c0 = f.world(PadLayout.PAD_HALF + 5, baseY, z);
                     pipe(level, c0.north(2));
-                    pipe(level, c0.west().north(2)); // corner: joins the north spine to the line at the tank row
+                    pipe(level, c0.west().north());
+                    pipe(level, c0.west().north(2)); // corner pipes: join the north spine to the line at the tank row
                     for (int dx = 1; dx <= 3; dx++) pipe(level, c0.north(2).east(dx));
                 }
                 BlockPos ctrl = f.world(PadLayout.PAD_HALF + 5, baseY, z);
@@ -208,7 +209,9 @@ public final class Phase4TestCommands {
             BlockPos bp = f.boosterPos();
             StarshipFlightEntity e = new StarshipFlightEntity(level, bp,
                     booster ? StarshipFlightEntity.MODE_BOOSTER_RETURN : StarshipFlightEntity.MODE_SHIP_RETURN);
-            e.startReturn(booster ? bp.getY() : f.shipPos().getY());
+            // catch heights are absolute: booster top (OLM top + 72) and ship catch near +140 above the pad origin
+            int originY = f.origin().getY();
+            e.startReturn(originY + (booster ? PadLayout.boosterCatchY() : PadLayout.SHIP_CATCH_Y));
             level.addFreshEntity(e);
             return say(c.getSource(), (booster ? "booster" : "ship") + " returning to the tower");
         }))));
