@@ -114,10 +114,16 @@ public final class WorksScreen extends AbstractContainerScreen<WorksMenu> {
                     n(kind.rfPerTick)).getString()
                 : Component.translatable("screen.spacexworks.processing.power", n(menu.get(WorksBlockEntity.D_ENERGY)), n(cap),
                     n(kind.rfPerTick)).getString();
-        text(g, power, 23);
+        if (kind.role != WorksKind.Role.TANK) text(g, power, 23);
         if (kind.role == WorksKind.Role.GENERATOR) {
             text(g, Component.translatable("screen.spacexworks.works.burn", n(menu.get(WorksBlockEntity.D_BURN_LEFT) / 20)).getString(), 51);
             text(g, Component.translatable("screen.spacexworks.works.fuel_slot").getString(), 76);
+        } else if (kind.role == WorksKind.Role.TANK) {
+            boolean ln2 = kind == WorksKind.DELUGE_PRESSURIZER;
+            text(g, Component.translatable(ln2 ? "screen.spacexworks.works.deluge.ln2" : "screen.spacexworks.works.deluge.water",
+                    n(menu.extra()), n(menu.get(WorksBlockEntity.D_EXTRA2))).getString(), 51);
+            text(g, Component.translatable("screen.spacexworks.works.deluge.use",
+                    n(Phase3Tuning.DELUGE_WATER_PER_LAUNCH), n(Phase3Tuning.DELUGE_LN2_PER_LAUNCH)).getString(), 76);
         } else if (kind.role == WorksKind.Role.STATIC_FIRE) {
             int code = menu.get(WorksBlockEntity.D_EXTRA2);
             text(g, Component.translatable("screen.spacexworks.works.static_fire.result." + Math.max(0, Math.min(7, code))).getString(), 51);

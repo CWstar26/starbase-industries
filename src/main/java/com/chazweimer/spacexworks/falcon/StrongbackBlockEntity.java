@@ -278,9 +278,10 @@ public final class StrongbackBlockEntity extends BlockEntity implements net.mine
     public int recordPadFlight(net.minecraft.server.level.ServerLevel server, BlockPos padCenter) {
         BlockState center = server.getBlockState(padCenter);
         int existingSoot = center.getBlock() instanceof LaunchPadBlock ? center.getValue(LaunchPadBlock.SOOT) : 0;
+        boolean deluge = com.chazweimer.spacexworks.works.Deluge.tryFire(server, padCenter);
         padFlights = PadSoot.nextPadFlights(padFlights, existingSoot);
         setChanged();
-        int stage = PadSoot.stageForFlights(padFlights);
+        int stage = com.chazweimer.spacexworks.works.Phase3Tuning.delugeSootStage(PadSoot.stageForFlights(padFlights), deluge);
         LaunchPadBlock.applySoot(server, padCenter, stage);
         return stage;
     }

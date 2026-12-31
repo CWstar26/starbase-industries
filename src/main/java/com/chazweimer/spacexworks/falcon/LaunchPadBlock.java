@@ -19,7 +19,7 @@ import net.minecraft.world.level.block.state.properties.IntegerProperty;
  * A3: launch pad tile. The variant (center / grate / edge) follows the surrounding pad (LaunchStructure.padPart).
  * Phase 0: carries persistent soot stage 0..4 (driven by flights from that pad via PadSoot).
  */
-public final class LaunchPadBlock extends Block {
+public class LaunchPadBlock extends Block {
     public static final MapCodec<LaunchPadBlock> CODEC = simpleCodec(LaunchPadBlock::new);
 
     public enum Variant implements StringRepresentable {

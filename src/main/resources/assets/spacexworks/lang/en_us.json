@@ -352,5 +352,15 @@
   "block.spacexworks.mission_control_display_casing": "Mission Control Display Casing",
   "tooltip.spacexworks.works.mission_control_display": "Wall from 3x1x2 up to 7x1x4. Link it to a launch console with a wrench, up to 128 blocks. Uses 20 RF/t.",
   "screen.spacexworks.works.display.linked": "Console: linked",
-  "screen.spacexworks.works.display.unlinked": "Console: not linked. Wrench the console, then this display."
+  "screen.spacexworks.works.display.unlinked": "Console: not linked. Wrench the console, then this display.",
+  "block.spacexworks.deluge_water_tank_controller": "Deluge Water Tank Controller",
+  "block.spacexworks.deluge_water_tank_casing": "Deluge Water Tank Casing",
+  "block.spacexworks.deluge_pressurizer": "Deluge Pressurizer (Modified Raptor)",
+  "block.spacexworks.deluge_plate": "Deluge Plate",
+  "tooltip.spacexworks.deluge_plate": "Replaces the launch pad centre. With 2 deluge water tanks and a pressurizer nearby, each launch uses 50,000 mB water and 5,000 mB LN2, and pad soot builds one stage slower.",
+  "tooltip.spacexworks.works.deluge_water_tank": "3 wide, 3 deep, 4 tall. Holds 100,000 mB of water for the deluge.",
+  "tooltip.spacexworks.works.deluge_pressurizer": "Modified Raptor. Turns liquid nitrogen into gas that pushes deluge water out. Holds 20,000 mB LN2.",
+  "screen.spacexworks.works.deluge.water": "Water: %s / %s mB",
+  "screen.spacexworks.works.deluge.ln2": "Liquid nitrogen: %s / %s mB",
+  "screen.spacexworks.works.deluge.use": "Per launch: %s mB water and %s mB LN2"
 }

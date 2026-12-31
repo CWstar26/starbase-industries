@@ -20,7 +20,8 @@ public enum WorksKind {
     PAYLOAD_BAY("payload_bay", 5, 5, 5, Phase3Tuning.PAYLOAD_RF_PER_TICK, Role.PROCESS),
     STATIC_FIRE_SITE("static_fire_site", 7, 7, 1, 0, Role.STATIC_FIRE),
     MISSION_CONTROL("mission_control_display", 3, 1, 2, Phase3Tuning.MISSION_CONTROL_RF_PER_TICK, Role.DISPLAY),
-    DELUGE_TANK("deluge_water_tank", 3, 3, 4, 0, Role.TANK);
+    DELUGE_TANK("deluge_water_tank", 3, 3, 4, 0, Role.TANK),
+    DELUGE_PRESSURIZER("deluge_pressurizer", 1, 1, 1, 0, Role.TANK);
 
     public enum Role { PROCESS, GENERATOR, STANDBY, TELEMETRY, STATIC_FIRE, DISPLAY, TANK }
 

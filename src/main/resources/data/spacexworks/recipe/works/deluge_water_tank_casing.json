@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SPS",
+    "PBP",
+    "SPS"
+  ],
+  "key": {
+    "S": { "tag": "c:plates/steel" },
+    "P": { "item": "minecraft:polished_andesite" },
+    "B": { "item": "minecraft:water_bucket" }
+  },
+  "result": { "id": "spacexworks:deluge_water_tank_casing", "count": 8 }
+}

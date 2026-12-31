@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SCS",
+    "VNV",
+    "SPS"
+  ],
+  "key": {
+    "S": { "tag": "c:plates/steel" },
+    "C": { "item": "spacexworks:cooled_chamber" },
+    "V": { "item": "spacexworks:valve" },
+    "N": { "item": "spacexworks:nozzle_jacket" },
+    "P": { "item": "spacexworks:cryo_seal" }
+  },
+  "result": { "id": "spacexworks:deluge_pressurizer", "count": 1 }
+}

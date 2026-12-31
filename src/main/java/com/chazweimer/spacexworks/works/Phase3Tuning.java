@@ -77,6 +77,11 @@ public final class Phase3Tuning {
     public static final int DELUGE_WATER_PER_LAUNCH = 50_000;
     public static final int DELUGE_LN2_PER_LAUNCH = 5_000;
 
+    /** Soot stage after a launch: one stage lower when the deluge fired (locked 24d). */
+    public static int delugeSootStage(int stage, boolean delugeFired) {
+        return delugeFired ? Math.max(0, stage - 1) : stage;
+    }
+
     // ---- My choice, not locked: buffers ----
     /** Same 20,000 RF buffer as the Refinery, ASU, pump jack and chiller. */
     public static final int ENERGY_CAPACITY = 20_000;

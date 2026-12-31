@@ -1,0 +1,49 @@
+{
+  "variants": {
+    "variant=center,soot=0": {
+      "model": "spacexworks:block/deluge_plate"
+    },
+    "variant=center,soot=1": {
+      "model": "spacexworks:block/deluge_plate_soot1"
+    },
+    "variant=center,soot=2": {
+      "model": "spacexworks:block/deluge_plate_soot2"
+    },
+    "variant=center,soot=3": {
+      "model": "spacexworks:block/deluge_plate_soot3"
+    },
+    "variant=center,soot=4": {
+      "model": "spacexworks:block/deluge_plate_soot4"
+    },
+    "variant=grate,soot=0": {
+      "model": "spacexworks:block/deluge_plate"
+    },
+    "variant=grate,soot=1": {
+      "model": "spacexworks:block/deluge_plate_soot1"
+    },
+    "variant=grate,soot=2": {
+      "model": "spacexworks:block/deluge_plate_soot2"
+    },
+    "variant=grate,soot=3": {
+      "model": "spacexworks:block/deluge_plate_soot3"
+    },
+    "variant=grate,soot=4": {
+      "model": "spacexworks:block/deluge_plate_soot4"
+    },
+    "variant=edge,soot=0": {
+      "model": "spacexworks:block/deluge_plate"
+    },
+    "variant=edge,soot=1": {
+      "model": "spacexworks:block/deluge_plate_soot1"
+    },
+    "variant=edge,soot=2": {
+      "model": "spacexworks:block/deluge_plate_soot2"
+    },
+    "variant=edge,soot=3": {
+      "model": "spacexworks:block/deluge_plate_soot3"
+    },
+    "variant=edge,soot=4": {
+      "model": "spacexworks:block/deluge_plate_soot4"
+    }
+  }
+}

@@ -68,6 +68,18 @@ public class WorksBlock extends BaseEntityBlock {
     }
 
     @Override
+    protected net.minecraft.world.ItemInteractionResult useItemOn(ItemStack stack, BlockState s, Level level, BlockPos pos,
+            Player player, net.minecraft.world.InteractionHand hand, BlockHitResult hit) {
+        if (kind.role == WorksKind.Role.TANK && net.neoforged.neoforge.fluids.FluidUtil.getFluidHandler(stack).isPresent()
+                && level.getBlockEntity(pos) instanceof DelugeTankBlockEntity tank) {
+            if (level.isClientSide()) return net.minecraft.world.ItemInteractionResult.SUCCESS;
+            net.neoforged.neoforge.fluids.FluidUtil.interactWithFluidHandler(player, hand, tank.delugeFluid());
+            return net.minecraft.world.ItemInteractionResult.CONSUME;
+        }
+        return net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+    }
+
+    @Override
     protected InteractionResult useWithoutItem(BlockState s, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         return open(level, pos, player);
     }

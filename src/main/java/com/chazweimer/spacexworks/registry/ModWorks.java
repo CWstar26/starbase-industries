@@ -44,7 +44,7 @@ public final class ModWorks {
     public static final Map<WorksKind, DeferredBlock<WorksCasingBlock>> CASINGS = new EnumMap<>(WorksKind.class);
 
     /** Machines built so far, in build order. */
-    public static final java.util.List<WorksKind> ENABLED = java.util.List.of(WorksKind.STEEL_FORGE, WorksKind.ROLLING_MILL, WorksKind.GENERATOR, WorksKind.MACHINING_CENTER, WorksKind.ENGINE_BAY, WorksKind.PRINTER_3D, WorksKind.CHEM_LAB, WorksKind.RECOVERY_STATION, WorksKind.FAIRING_STATION, WorksKind.AVIONICS_BENCH, WorksKind.TELEMETRY, WorksKind.PAYLOAD_BAY, WorksKind.STATIC_FIRE_SITE, WorksKind.MISSION_CONTROL);
+    public static final java.util.List<WorksKind> ENABLED = java.util.List.of(WorksKind.STEEL_FORGE, WorksKind.ROLLING_MILL, WorksKind.GENERATOR, WorksKind.MACHINING_CENTER, WorksKind.ENGINE_BAY, WorksKind.PRINTER_3D, WorksKind.CHEM_LAB, WorksKind.RECOVERY_STATION, WorksKind.FAIRING_STATION, WorksKind.AVIONICS_BENCH, WorksKind.TELEMETRY, WorksKind.PAYLOAD_BAY, WorksKind.STATIC_FIRE_SITE, WorksKind.MISSION_CONTROL, WorksKind.DELUGE_TANK, WorksKind.DELUGE_PRESSURIZER);
 
     static {
         for (WorksKind kind : ENABLED) {
@@ -57,12 +57,15 @@ public final class ModWorks {
             () -> new Item(new Item.Properties()));
     public static final DeferredItem<Item> PRINT_TEMPLATE = ITEMS.register("print_template",
             () -> new Item(new Item.Properties().stacksTo(1)));
+    public static final DeferredBlock<com.chazweimer.spacexworks.works.DelugePlateBlock> DELUGE_PLATE =
+            block("deluge_plate", () -> new com.chazweimer.spacexworks.works.DelugePlateBlock());
     public static final DeferredItem<Item> STEEL_INGOT = ITEMS.register("steel_ingot", () -> new Item(new Item.Properties()));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<WorksBlockEntity>> WORKS_BE =
             BLOCK_ENTITIES.register("works_machine", () -> {
                 Block[] blocks = CONTROLLERS.values().stream().map(DeferredBlock::get).toArray(Block[]::new);
-                return BlockEntityType.Builder.<WorksBlockEntity>of(WorksBlockEntity::new, blocks).build(null);
+                return BlockEntityType.Builder.<WorksBlockEntity>of((pos, state) ->
+                        createBlockEntity(((WorksBlock) state.getBlock()).kind(), pos, state), blocks).build(null);
             });
     public static final DeferredHolder<MenuType<?>, MenuType<WorksMenu>> WORKS_MENU =
             MENUS.register("works_machine", () -> IMenuTypeExtension.create(WorksMenu::fromNetwork));
@@ -70,6 +73,7 @@ public final class ModWorks {
     private ModWorks() {}
 
     public static WorksBlockEntity createBlockEntity(WorksKind kind, BlockPos pos, BlockState state) {
+        if (kind.role == WorksKind.Role.TANK) return new com.chazweimer.spacexworks.works.DelugeTankBlockEntity(pos, state);
         return new WorksBlockEntity(pos, state);
     }
 

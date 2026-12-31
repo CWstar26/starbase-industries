@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "VSV",
+    "SCS",
+    "VSV"
+  ],
+  "key": {
+    "V": { "item": "spacexworks:valve" },
+    "S": { "tag": "c:plates/steel" },
+    "C": { "item": "spacexworks:deluge_water_tank_casing" }
+  },
+  "result": { "id": "spacexworks:deluge_water_tank_controller", "count": 1 }
+}

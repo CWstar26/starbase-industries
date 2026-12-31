@@ -137,4 +137,41 @@ class Phase3Test {
         assertEquals(9, WorksBlockEntity.INPUT_SLOTS);
         assertTrue(Files.exists(RES.resolve("assets/spacexworks/textures/item/raptor_placeholder.png")));
     }
+
+    @Test
+    void lockedDelugeNumbersAndSootOneStageSlower() {
+        assertEquals(100_000, Phase3Tuning.DELUGE_TANK_CAPACITY);
+        assertEquals(50_000, Phase3Tuning.DELUGE_WATER_PER_LAUNCH);
+        assertEquals(5_000, Phase3Tuning.DELUGE_LN2_PER_LAUNCH);
+        assertEquals(3, WorksKind.DELUGE_TANK.width);
+        assertEquals(4, WorksKind.DELUGE_TANK.height);
+        for (int stage = 0; stage <= 4; stage++) {
+            assertEquals(Math.max(0, stage - 1), Phase3Tuning.delugeSootStage(stage, true));
+            assertEquals(stage, Phase3Tuning.delugeSootStage(stage, false));
+        }
+    }
+
+    @Test
+    void lockedSizesOfTheRest() {
+        assertEquals(60, Phase3Tuning.FAIRING_SECONDS);
+        assertEquals(150, Phase3Tuning.FAIRING_RF_PER_TICK);
+        assertEquals(30, Phase3Tuning.AVIONICS_SECONDS);
+        assertEquals(80, Phase3Tuning.AVIONICS_RF_PER_TICK);
+        assertEquals(512, Phase3Tuning.TELEMETRY_RANGE);
+        assertEquals(60, Phase3Tuning.TELEMETRY_RF_PER_TICK);
+        assertEquals(42, WorksLayout.staticFireTowerHeight());
+        assertTrue(WorksLayout.missionControlSizeOk(3, 2));
+        assertTrue(WorksLayout.missionControlSizeOk(7, 4));
+        assertFalse(WorksLayout.missionControlSizeOk(2, 2));
+        assertFalse(WorksLayout.missionControlSizeOk(7, 5));
+        assertEquals(128, Phase3Tuning.MISSION_CONTROL_LINK_RANGE);
+        assertEquals(20, Phase3Tuning.MISSION_CONTROL_RF_PER_TICK);
+        assertEquals(50, Phase3Tuning.RECOVERY_RF_PER_TICK);
+        assertEquals(30, Phase3Tuning.PRINTER_SECONDS);
+        assertEquals(200, Phase3Tuning.PRINTER_RF_PER_TICK);
+        assertEquals(20, Phase3Tuning.CHEM_LAB_SECONDS);
+        assertEquals(120, Phase3Tuning.CHEM_LAB_RF_PER_TICK);
+        assertEquals(30, Phase3Tuning.PAYLOAD_SECONDS);
+        assertEquals(200, Phase3Tuning.PAYLOAD_RF_PER_TICK);
+    }
 }

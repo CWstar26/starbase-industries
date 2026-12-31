@@ -1002,7 +1002,9 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
         } else {
             BlockState cs = server.getBlockState(padCenter);
             int cur = cs.getBlock() instanceof LaunchPadBlock ? cs.getValue(LaunchPadBlock.SOOT) : 0;
-            LaunchPadBlock.applySoot(server, padCenter, PadSoot.stageForFlights(PadSoot.nextPadFlights(0, cur)));
+            boolean deluge = com.chazweimer.spacexworks.works.Deluge.tryFire(server, padCenter);
+            LaunchPadBlock.applySoot(server, padCenter, com.chazweimer.spacexworks.works.Phase3Tuning.delugeSootStage(
+                    PadSoot.stageForFlights(PadSoot.nextPadFlights(0, cur)), deluge));
         }
         FalconMessages.actionBar(server, worldPosition, FalconMessages.LIFTOFF_AUTHORIZED);
         setChanged();
