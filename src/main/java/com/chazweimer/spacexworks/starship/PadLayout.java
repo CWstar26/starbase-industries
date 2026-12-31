@@ -73,6 +73,21 @@ public final class PadLayout {
     private static boolean inPad(int x, int z) { return Math.abs(x) <= PAD_HALF && Math.abs(z) <= PAD_HALF; }
     public static boolean inBore(int x, int z) { return Math.abs(x) <= BORE_HALF && Math.abs(z) <= BORE_HALF; }
 
+    /** Locked 9:12 PM: open flame trench, 11 wide, runs this many blocks south out of the pit (away from the tower). */
+    public static final int FLAME_TRENCH_LENGTH = 30;
+    public static final int FLAME_TRENCH_START_Z = PAD_HALF + 1;
+    public static final int FLAME_TRENCH_END_Z = PAD_HALF + FLAME_TRENCH_LENGTH;
+
+    /** Floor block Y of the exit trench at distance i (0 = first block south of the pit, 29 = far end). */
+    public static int flameTrenchFloorY(int i) {
+        // Pit floor is Y -14. Far end floor is Y -1, whose top face is grade Y 0.
+        return TRENCH_BOTTOM + (int) Math.round(i * 13.0 / (FLAME_TRENCH_LENGTH - 1));
+    }
+
+    private static boolean flameTrenchMouth(int x, int z) {
+        return z == PAD_HALF && Math.abs(x) <= BORE_HALF;
+    }
+
     private static void trench(List<Voxel> out) {
         for (int y = TRENCH_BOTTOM; y < 0; y++) {
             for (int x = -PAD_HALF; x <= PAD_HALF; x++) {
@@ -81,6 +96,8 @@ public final class PadLayout {
                     if (y == TRENCH_BOTTOM) {
                         // floor: flame diverter under the bore, lining elsewhere
                         out.add(new Voxel(x, y, z, inBore(x, z) ? Role.FLAME_DIVERTER : Role.TRENCH_LINING));
+                    } else if (flameTrenchMouth(x, z)) {
+                        // south wall opens into the exit trench, 11 wide
                     } else if (edge) {
                         out.add(new Voxel(x, y, z, Role.SUPPORT_PERIMETER));
                     } else if (Math.abs(x) == BORE_HALF + 1 && Math.abs(z) <= BORE_HALF + 1
@@ -90,17 +107,76 @@ public final class PadLayout {
                 }
             }
         }
+        flameTrench(out);
+    }
+
+    /** Exit trench south of the pit: floor slopes up to grade, walls lined, open to the sky. */
+    private static void flameTrench(List<Voxel> out) {
+        for (int i = 0; i < FLAME_TRENCH_LENGTH; i++) {
+            int z = FLAME_TRENCH_START_Z + i;
+            int floor = flameTrenchFloorY(i);
+            for (int x = -BORE_HALF; x <= BORE_HALF; x++) {
+                out.add(new Voxel(x, floor, z, Role.FLAME_DIVERTER));
+            }
+            for (int y = floor; y < 0; y++) {
+                out.add(new Voxel(-BORE_HALF - 1, y, z, Role.TRENCH_LINING));
+                out.add(new Voxel(BORE_HALF + 1, y, z, Role.TRENCH_LINING));
+            }
+        }
+        // far end wall, so the slope stops at grade
+        int endFloor = flameTrenchFloorY(FLAME_TRENCH_LENGTH - 1);
+        for (int x = -BORE_HALF; x <= BORE_HALF; x++) {
+            for (int y = endFloor + 1; y < 0; y++) {
+                out.add(new Voxel(x, y, FLAME_TRENCH_END_Z + 1, Role.TRENCH_LINING));
+            }
+        }
+    }
+
+    /** Air volume of the exit trench and the pit mouth: cleared when the trench pit is built, checked by validation. */
+    public static List<int[]> flameTrenchAir() {
+        List<int[]> out = new ArrayList<>();
+        for (int y = TRENCH_BOTTOM + 1; y < 0; y++) {
+            for (int x = -BORE_HALF; x <= BORE_HALF; x++) out.add(new int[] {x, y, PAD_HALF});
+        }
+        for (int i = 0; i < FLAME_TRENCH_LENGTH; i++) {
+            int z = FLAME_TRENCH_START_Z + i;
+            int floor = flameTrenchFloorY(i);
+            for (int y = floor + 1; y < 0; y++) {
+                for (int x = -BORE_HALF; x <= BORE_HALF; x++) out.add(new int[] {x, y, z});
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Locked 9:12 PM: pyramidal OLM. 27x27 at the base (Y 0), sloped sides, four corner legs.
+     * Top deck stays at +20 and stays wide enough for the bore lining and the 20 clamp sockets.
+     * My choice, not locked: the top deck half-extent is 8 (17x17), slope linear from 13 at Y 0.
+     */
+    public static final int OLM_TOP_HALF = 8;
+
+    public static int olmHalfAt(int y) {
+        return PAD_HALF - (int) Math.round(y * (PAD_HALF - OLM_TOP_HALF) / (double) (OLM_TOP - 1));
+    }
+
+    private static boolean cornerLeg(int x, int z, int half) {
+        return Math.abs(x) >= half - 1 && Math.abs(z) >= half - 1 && Math.abs(x) <= PAD_HALF && Math.abs(z) <= PAD_HALF;
     }
 
     private static void olm(List<Voxel> out) {
-        // Deck: Y 0..+19 solid frame, top surface at +20 where the booster stands. Bore 11x11 open.
         for (int y = 0; y < OLM_TOP; y++) {
+            int half = olmHalfAt(y);
             for (int x = -PAD_HALF; x <= PAD_HALF; x++) {
                 for (int z = -PAD_HALF; z <= PAD_HALF; z++) {
                     if (inBore(x, z)) continue;
                     boolean boreEdge = (Math.abs(x) == BORE_HALF + 1 && Math.abs(z) <= BORE_HALF + 1)
                             || (Math.abs(z) == BORE_HALF + 1 && Math.abs(x) <= BORE_HALF + 1);
-                    out.add(new Voxel(x, y, z, boreEdge ? Role.BORE_LINING : Role.MOUNT_DECK_FRAME));
+                    boolean deck = y == OLM_TOP - 1 && Math.abs(x) <= half && Math.abs(z) <= half;
+                    boolean shell = Math.abs(x) <= half && Math.abs(z) <= half
+                            && (Math.abs(x) == half || Math.abs(z) == half);
+                    boolean leg = cornerLeg(x, z, PAD_HALF);
+                    if (boreEdge) out.add(new Voxel(x, y, z, Role.BORE_LINING));
+                    else if (deck || shell || leg) out.add(new Voxel(x, y, z, Role.MOUNT_DECK_FRAME));
                 }
             }
         }

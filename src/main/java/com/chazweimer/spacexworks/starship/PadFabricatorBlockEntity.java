@@ -153,6 +153,15 @@ public final class PadFabricatorBlockEntity extends BlockEntity {
         return "Construction cancelled. Refunded " + refund + " steel ingots.";
     }
 
+    /** Terrain the exit trench may dig through. Anything else in the trench volume fails validation. */
+    private boolean canDig(BlockState s, BlockPos p) {
+        if (s.hasBlockEntity() || s.getDestroySpeed(level, p) < 0) return false;
+        return s.is(net.minecraft.tags.BlockTags.DIRT) || s.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD)
+                || s.is(net.minecraft.tags.BlockTags.SAND) || s.is(net.minecraft.tags.BlockTags.TERRACOTTA)
+                || s.is(net.minecraft.world.level.block.Blocks.GRAVEL) || s.is(net.minecraft.world.level.block.Blocks.GRASS_BLOCK)
+                || s.is(net.minecraft.tags.BlockTags.SNOW) || s.canBeReplaced();
+    }
+
     /** Static validation: every voxel of the next segment must be air (or replaceable), except the carriage. */
     public String validate() {
         if (level == null || built >= PadLayout.ORDER.size()) return null;
@@ -166,6 +175,17 @@ public final class PadFabricatorBlockEntity extends BlockEntity {
             if (!s.isAir() && !(s.getBlock() instanceof PadFrameBlock) && !s.canBeReplaced()) {
                 blocked++;
                 if (first == null) first = p;
+            }
+        }
+        if (next == PadLayout.Segment.TRENCH_PIT) {
+            for (int[] a : PadLayout.flameTrenchAir()) {
+                BlockPos p = world(a[0], a[1], a[2]);
+                if (!level.isLoaded(p)) return "segment " + next.id + " is not loaded";
+                BlockState s = level.getBlockState(p);
+                if (!s.isAir() && !(s.getBlock() instanceof PadFrameBlock) && !canDig(s, p)) {
+                    blocked++;
+                    if (first == null) first = p;
+                }
             }
         }
         return blocked == 0 ? null : blocked + " blocks in the way of " + next.id + ", first at " + first.toShortString();
@@ -194,6 +214,14 @@ public final class PadFabricatorBlockEntity extends BlockEntity {
         if (level == null) return;
         for (PadLayout.Voxel v : PadLayout.voxels(s)) {
             level.setBlock(world(v.x(), v.y(), v.z()), ModStarship.PAD_FRAME.get().defaultBlockState(), 2);
+        }
+        if (s == PadLayout.Segment.TRENCH_PIT) {
+            // Open the exit trench to the sky, including through terrain.
+            for (int[] a : PadLayout.flameTrenchAir()) {
+                BlockPos p = world(a[0], a[1], a[2]);
+                BlockState st = level.getBlockState(p);
+                if (!st.isAir() && canDig(st, p)) level.setBlock(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+            }
         }
         if (s == PadLayout.Segment.OLM_MOUNT) {
             // Phase 3 deluge plate becomes the OLM top: centre of the bore at the deck top.
