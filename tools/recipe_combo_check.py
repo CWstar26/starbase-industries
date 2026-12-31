@@ -355,8 +355,12 @@ def check(name, mods, fe=None, supply=()):
         merlin_parts = {"spacexworks:turbopump_assembly", "spacexworks:injector_faceplate", "spacexworks:cooled_chamber",
                         "spacexworks:nozzle_jacket", "spacexworks:engine_controller", "spacexworks:thrust_gimbal",
                         "spacexworks:wiring_harness", "spacexworks:cryo_seal"}
-        if fe and bay <= have and merlin_parts <= have and "spacexworks:raptor_placeholder" not in have:
-            have.add("spacexworks:raptor_placeholder"); how["spacexworks:raptor_placeholder"] = "Engine Assembly Bay"; changed = True
+        if fe and bay <= have and merlin_parts <= have and "spacexworks:untested_raptor" not in have:
+            have.add("spacexworks:untested_raptor"); how["spacexworks:untested_raptor"] = "Engine Assembly Bay"; changed = True
+        # Phase 4: the engine test stand turns an untested Raptor into a Raptor engine (on methalox).
+        stands = [i for i in have if i.startswith("spacexworks:") and "test_stand" in i and not i.endswith("controller")]
+        if stands and "spacexworks:untested_raptor" in have and "spacexworks:raptor_engine" not in have:
+            have.add("spacexworks:raptor_engine"); how["spacexworks:raptor_engine"] = "engine test stand"; changed = True
         # test stands turn untested Merlins into engines (buckets pour straight into the stand)
         for t in ("sea-level", "mvac"):
             e, u = f"spacexworks:merlin_engine{{{t}}}", f"spacexworks:untested_merlin{{{t}}}"

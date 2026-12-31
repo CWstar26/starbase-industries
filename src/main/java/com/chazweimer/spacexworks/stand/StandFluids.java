@@ -24,7 +24,8 @@ public final class StandFluids implements IFluidHandler {
 
     public StandFluids(Runnable onChange) {
         this.lox = new Notifying(LOX_CAPACITY, s -> kind(s) == Boolean.TRUE, onChange);
-        this.rp1 = new Notifying(RP1_CAPACITY, s -> kind(s) == Boolean.FALSE, onChange);
+        // Phase 4: the fuel tank also takes liquid methane, the Raptor's fuel (a tank holds one fluid at a time).
+        this.rp1 = new Notifying(RP1_CAPACITY, s -> kind(s) == Boolean.FALSE || isMethane(s), onChange);
     }
 
     public FluidTank lox() {
@@ -48,8 +49,20 @@ public final class StandFluids implements IFluidHandler {
         return id.name().contains("LOX");
     }
 
+    /** Phase 4: liquid methane. */
+    public static boolean isMethane(FluidStack stack) {
+        if (stack == null || stack.isEmpty()) {
+            return false;
+        }
+        PropellantId id = PropellantId.fromFluid(stack.getFluid());
+        return id != null && id.isMethane();
+    }
+
     @Nullable
     private FluidTank route(FluidStack stack) {
+        if (isMethane(stack)) {
+            return rp1;
+        }
         Boolean k = kind(stack);
         return k == null ? null : k ? lox : rp1;
     }

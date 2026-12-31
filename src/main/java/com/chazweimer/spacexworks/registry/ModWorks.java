@@ -53,8 +53,6 @@ public final class ModWorks {
         }
     }
 
-    public static final DeferredItem<Item> RAPTOR_PLACEHOLDER = ITEMS.register("raptor_placeholder",
-            () -> new Item(new Item.Properties()));
     public static final DeferredItem<Item> PRINT_TEMPLATE = ITEMS.register("print_template",
             () -> new Item(new Item.Properties().stacksTo(1)));
     public static final DeferredBlock<com.chazweimer.spacexworks.works.DelugePlateBlock> DELUGE_PLATE =
@@ -105,7 +103,6 @@ public final class ModWorks {
     public static void addCreative(CreativeModeTab.Output output) {
         BLOCK_ITEMS.values().forEach(i -> output.accept(i.get()));
         output.accept(STEEL_INGOT.get());
-        output.accept(RAPTOR_PLACEHOLDER.get());
         output.accept(PRINT_TEMPLATE.get());
     }
 }

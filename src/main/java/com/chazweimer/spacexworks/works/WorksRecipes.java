@@ -92,8 +92,8 @@ public final class WorksRecipes {
         add(WorksKind.ENGINE_BAY, "merlin_mvac", Phase3Tuning.ENGINE_BAY_MERLIN_SECONDS, "spacexworks:untested_merlin", 1,
                 "mvac", false, merlinSeaLevel(), item("spacexworks:nozzle_extension", 1), tag("c:plates/steel", 1),
                 item("spacexworks:cryo_seal", 1));
-        // Raptor: placeholder item until Phase 4. My choice, not locked: inputs.
-        add(WorksKind.ENGINE_BAY, "raptor", Phase3Tuning.ENGINE_BAY_RAPTOR_SECONDS, "spacexworks:raptor_placeholder", 1,
+        // Raptor (Phase 4): an untested Raptor, tested on the engine test stand on methalox. My choice, not locked: inputs (unchanged from Phase 3).
+        add(WorksKind.ENGINE_BAY, "raptor", Phase3Tuning.ENGINE_BAY_RAPTOR_SECONDS, "spacexworks:untested_raptor", 1,
                 null, false, item("spacexworks:turbopump_assembly", 2), item("spacexworks:injector_faceplate", 1),
                 item("spacexworks:cooled_chamber", 2), item("spacexworks:nozzle_jacket", 1),
                 item("spacexworks:engine_controller", 1), item("spacexworks:thrust_gimbal", 1),

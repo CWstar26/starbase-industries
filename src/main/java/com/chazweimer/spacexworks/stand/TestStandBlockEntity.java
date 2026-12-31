@@ -183,7 +183,7 @@ public class TestStandBlockEntity extends BlockEntity implements Container, Menu
         for (IFluidHandler h : sources) {
             for (int t = 0; t < h.getTanks() && (loxLeft > 0 || rp1Left > 0); t++) {
                 FluidStack in = h.getFluidInTank(t);
-                Boolean lox = loxKind(in);
+                Boolean lox = fuelSide(in);
                 if (lox == null) {
                     continue;
                 }
@@ -225,12 +225,12 @@ public class TestStandBlockEntity extends BlockEntity implements Container, Menu
     }
 
     /** {LOX mB, RP-1 mB} across all sources. */
-    private static long[] availablePropellant(java.util.List<IFluidHandler> sources) {
+    private long[] availablePropellant(java.util.List<IFluidHandler> sources) {
         long[] a = new long[2];
         for (IFluidHandler h : sources) {
             for (int t = 0; t < h.getTanks(); t++) {
                 FluidStack in = h.getFluidInTank(t);
-                Boolean lox = loxKind(in);
+                Boolean lox = fuelSide(in);
                 if (lox != null) {
                     a[lox ? 0 : 1] += in.getAmount();
                 }
@@ -261,7 +261,26 @@ public class TestStandBlockEntity extends BlockEntity implements Container, Menu
 
     /** Engines the stand accepts: untested Merlins and already-tested engines (question 19). */
     public static boolean acceptsEngine(ItemStack stack) {
-        return MerlinData.isUntested(stack) || MerlinData.isEngine(stack);
+        return MerlinData.isUntested(stack) || MerlinData.isEngine(stack)
+                || com.chazweimer.spacexworks.starship.RaptorData.isRaptor(stack);
+    }
+
+    /** Phase 4: a Raptor on the stand runs on methalox (LOX + liquid methane) instead of LOX + RP-1. */
+    public boolean raptorTest() {
+        return com.chazweimer.spacexworks.starship.RaptorData.isRaptor(items.get(SLOT_ENGINE));
+    }
+
+    /** Fuel side of a source tank: RP-1 for Merlin, liquid methane for Raptor. Null if neither. */
+    @Nullable
+    private Boolean fuelSide(FluidStack in) {
+        Boolean lox = loxKind(in);
+        if (lox != null) {
+            return lox;
+        }
+        if (raptorTest() && StandFluids.isMethane(in)) {
+            return Boolean.FALSE;
+        }
+        return null;
     }
 
     /** Any engine a controller can test: untested or already tested. */
@@ -272,6 +291,9 @@ public class TestStandBlockEntity extends BlockEntity implements Container, Menu
     /** Current efficiency of an already-tested engine on the stand, or -1 if it is untested or absent. */
     public int testedEngineEfficiency() {
         ItemStack engine = items.get(SLOT_ENGINE);
+        if (com.chazweimer.spacexworks.starship.RaptorData.isTested(engine)) {
+            return com.chazweimer.spacexworks.starship.RaptorData.efficiency(engine);
+        }
         return MerlinData.isEngine(engine) ? MerlinData.efficiency(engine) : -1;
     }
 
@@ -379,9 +401,9 @@ public class TestStandBlockEntity extends BlockEntity implements Container, Menu
     private void finish() {
         shrink(SLOT_IGNITER);
         ItemStack engine = items.get(SLOT_ENGINE);
-        boolean tested = MerlinData.isEngine(engine);
+        boolean tested = MerlinData.isEngine(engine) || com.chazweimer.spacexworks.starship.RaptorData.isTested(engine);
         lastStatus = StandaloneCycle.resultStatus(tested);
-        lastEfficiency = tested ? MerlinData.efficiency(engine) : 0;
+        lastEfficiency = tested ? Math.max(0, testedEngineEfficiency()) : 0;
         items.set(SLOT_OUTPUT, engine.copy());
         items.set(SLOT_ENGINE, ItemStack.EMPTY);
         announce(tested
@@ -416,6 +438,21 @@ public class TestStandBlockEntity extends BlockEntity implements Container, Menu
     /** Shared static-fire outcome: consumes the engine, then either a tested engine in the output or an explosion. */
     private int resolveEngine() {
         ItemStack engine = items.get(SLOT_ENGINE);
+        if (com.chazweimer.spacexworks.starship.RaptorData.isRaptor(engine)) {
+            // Phase 4 (locked item 11): same outcome rules as Merlin, on methalox.
+            boolean raptorExplode = level.random.nextInt(100) < EXPLOSION_PERCENT;
+            shrink(SLOT_ENGINE);
+            if (!raptorExplode) {
+                ItemStack result = new ItemStack(com.chazweimer.spacexworks.registry.ModStarship.RAPTOR_ENGINE.get());
+                int efficiency = MerlinRolls.rollFreshEfficiency(level.random::nextInt);
+                com.chazweimer.spacexworks.starship.RaptorData.writeTested(result, efficiency, 0);
+                items.set(SLOT_OUTPUT, result);
+                announce(Component.translatable("message.spacexworks.static_fire_complete", efficiency));
+                return efficiency;
+            }
+            explodeRaptor();
+            return -1;
+        }
         MerlinType type = MerlinData.typeOf(engine);
         boolean explode = level.random.nextInt(100) < EXPLOSION_PERCENT;
         shrink(SLOT_ENGINE);
@@ -436,6 +473,17 @@ public class TestStandBlockEntity extends BlockEntity implements Container, Menu
         }
         announce(Component.translatable("message.spacexworks.static_fire_lost"));
         return -1;
+    }
+
+    private void explodeRaptor() {
+        if (level instanceof ServerLevel server) {
+            double x = worldPosition.getX() + 0.5D;
+            double y = worldPosition.getY() + 0.8D;
+            double z = worldPosition.getZ() + 0.5D;
+            server.sendParticles(ParticleTypes.EXPLOSION, x, y, z, 1, 0.0D, 0.0D, 0.0D, 0.0D);
+            server.playSound(null, worldPosition, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 0.7F, 1.1F);
+        }
+        announce(Component.translatable("message.spacexworks.static_fire_lost"));
     }
 
     private void announce(Component message) {

@@ -30,6 +30,7 @@ public final class ModCreativeTabs {
                         ModOil.addCreative(output);
                         ModFueling.addCreative(output);
                         com.chazweimer.spacexworks.registry.ModWorks.addCreative(output);
+                        com.chazweimer.spacexworks.registry.ModStarship.addCreative(output);
                         output.accept(ModFluids.CRUDE_OIL.bucket().get());
                     })
                     .build());

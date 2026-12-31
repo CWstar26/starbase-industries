@@ -132,10 +132,10 @@ class Phase3Test {
         assertEquals(60, bay.get(0).seconds());
         assertEquals(60, bay.get(1).seconds());
         assertEquals(120, bay.get(2).seconds());
-        assertEquals("spacexworks:raptor_placeholder", bay.get(2).output());
+        assertEquals("spacexworks:untested_raptor", bay.get(2).output());
         assertEquals(9, bay.get(0).inputs().size());
         assertEquals(9, WorksBlockEntity.INPUT_SLOTS);
-        assertTrue(Files.exists(RES.resolve("assets/spacexworks/textures/item/raptor_placeholder.png")));
+        assertTrue(Files.exists(RES.resolve("assets/spacexworks/textures/item/untested_raptor.png")));
     }
 
     @Test
