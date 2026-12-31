@@ -320,7 +320,7 @@
   "tooltip.spacexworks.works.recovery_station": "5 wide, 5 deep, 3 tall. Holds a recovered Falcon 9 booster on standby at 50 RF/t. Refurbishment stays in the Giga Bay.",
   "screen.spacexworks.works.recovery.empty": "Booster: none",
   "screen.spacexworks.works.recovery.unflown": "Booster: stored, has not flown",
-  "screen.spacexworks.works.recovery.held": "Recovered booster stored, flights: %s. Refurbish it in the Giga Bay.",
+  "screen.spacexworks.works.recovery.held": "Recovered booster, flights: %s",
   "screen.spacexworks.works.recovery.slot": "Booster slot below",
   "block.spacexworks.fairing_station_controller": "Fairing Station Controller",
   "block.spacexworks.fairing_station_casing": "Fairing Station Casing",
@@ -339,7 +339,7 @@
   "block.spacexworks.static_fire_site_casing": "Static Fire Site Casing",
   "tooltip.spacexworks.works.static_fire_site": "7x7 base with a 42-block tower at the back. Put a fuelled Falcon 9 on the centre and a TEA-TEB in the slot, then press Static Fire.",
   "screen.spacexworks.works.static_fire.button": "Static Fire",
-  "screen.spacexworks.works.static_fire.slot": "TEA-TEB slot below left",
+  "screen.spacexworks.works.static_fire.slot": "TEA-TEB slot below",
   "screen.spacexworks.works.static_fire.result.0": "Result: none yet",
   "screen.spacexworks.works.static_fire.result.1": "Result: static fire complete",
   "screen.spacexworks.works.static_fire.result.2": "Result: failed, engine failure",
@@ -362,5 +362,5 @@
   "tooltip.spacexworks.works.deluge_pressurizer": "Modified Raptor. Turns liquid nitrogen into gas that pushes deluge water out. Holds 20,000 mB LN2.",
   "screen.spacexworks.works.deluge.water": "Water: %s / %s mB",
   "screen.spacexworks.works.deluge.ln2": "Liquid nitrogen: %s / %s mB",
-  "screen.spacexworks.works.deluge.use": "Each launch: %s mB water, %s mB LN2"
+  "screen.spacexworks.works.deluge.use": "Launch: %s water, %s LN2 (mB)"
 }
