@@ -51,7 +51,7 @@ public final class StarshipFueling {
     }
 
     private BlockPos portStart(int y) {
-        return pad.world(0, y, PadLayout.PAD_HALF + 1);
+        return pad.world(PadLayout.PAD_HALF + 1, y, 0);
     }
 
     public FuelingNetwork.Line loxLine(Level l) { return FuelingNetwork.traceFrom(l, portStart(2)); }

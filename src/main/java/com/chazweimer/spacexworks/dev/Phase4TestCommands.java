@@ -1,6 +1,8 @@
 package com.chazweimer.spacexworks.dev;
 
 import com.chazweimer.spacexworks.starship.PadFabricatorBlockEntity;
+import com.chazweimer.spacexworks.starship.PadLayout;
+import net.minecraft.world.level.block.state.BlockState;
 import com.chazweimer.spacexworks.starship.StarshipFlightEntity;
 import com.chazweimer.spacexworks.starship.StarshipSpec;
 import com.chazweimer.spacexworks.starship.StarshipStageBlockEntity;
@@ -31,6 +33,27 @@ public final class Phase4TestCommands {
         return be instanceof PadFabricatorBlockEntity f ? f : null;
     }
 
+    private static void pipe(ServerLevel level, BlockPos p) {
+        level.setBlock(p, com.chazweimer.spacexworks.registry.ModFueling.CRYO_PIPE.get().defaultBlockState(), 3);
+    }
+
+    private static void pump(ServerLevel level, BlockPos p) {
+        level.setBlock(p, com.chazweimer.spacexworks.registry.ModFueling.FUELING_PUMP.get().defaultBlockState(), 3);
+    }
+
+    /** Tank facing west: controller on its west face, body extending east. */
+    private static void tank(ServerLevel level, BlockPos controller) {
+        var facing = net.minecraft.core.Direction.WEST;
+        for (int y = 0; y < 4; y++) for (int z = 0; z < 3; z++) for (int x = 0; x < 3; x++) {
+            BlockPos p = com.chazweimer.spacexworks.fueling.TankFarmBlockEntity.world(controller, facing, x, y, z);
+            BlockState s = com.chazweimer.spacexworks.registry.ModFueling.TANK_CASING.get().defaultBlockState();
+            if (x == 1 && z == 1 && y > 0 && y < 3) s = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+            else if (p.equals(controller)) s = com.chazweimer.spacexworks.registry.ModFueling.TANK_CONTROLLER.get().defaultBlockState()
+                    .setValue(com.chazweimer.spacexworks.fueling.TankFarmControllerBlock.FACING, facing);
+            level.setBlock(p, s, 3);
+        }
+    }
+
     private static void register(net.neoforged.neoforge.event.RegisterCommandsEvent event) {
         var root = Commands.literal("spacexworks_phase4_test").requires(s -> s.hasPermission(2));
 
@@ -38,9 +61,7 @@ public final class Phase4TestCommands {
             ServerLevel level = c.getSource().getLevel();
             PadFabricatorBlockEntity f = pad(level, BlockPosArgument.getLoadedBlockPos(c, "fab"));
             if (f == null) return say(c.getSource(), "no fabricator");
-            var player = c.getSource().getPlayerOrException();
-            boolean was = player.getAbilities().instabuild;
-            player.getAbilities().instabuild = true;
+            net.minecraft.world.entity.player.Player player = c.getSource().getPlayer();
             String last = "";
             for (int i = 0; i < 20 && !f.complete(); i++) {
                 last = f.buildNext(player);
@@ -48,7 +69,6 @@ public final class Phase4TestCommands {
                     PadFabricatorBlockEntity.serverTick(level, f.getBlockPos(), f.getBlockState(), f);
                 }
             }
-            player.getAbilities().instabuild = was;
             return say(c.getSource(), last + " | " + f.status());
         })));
 
@@ -71,6 +91,67 @@ public final class Phase4TestCommands {
             f.addEnergy(IntegerArgumentType.getInteger(c, "rf") - f.energy());
             return say(c.getSource(), "power " + f.energy());
         }))));
+
+        // Tank farm east of the OLM: LOX, CH4 and LN2 tanks, each with a pump and cryo pipes to its port.
+        root.then(Commands.literal("farm").then(Commands.argument("fab", BlockPosArgument.blockPos()).executes(c -> {
+            ServerLevel level = c.getSource().getLevel();
+            PadFabricatorBlockEntity f = pad(level, BlockPosArgument.getLoadedBlockPos(c, "fab"));
+            if (f == null) return say(c.getSource(), "no fabricator");
+            int[] ys = {2, 5, 8};
+            int[] zs = {0, 5, -5};
+            String[] fluids = {"spacexworks:densified_lox_late", "spacexworks:liquid_methane", "spacexworks:liquid_nitrogen"};
+            int[] amounts = {1_000_000, 1_000_000, 200_000};
+            for (int i = 0; i < 3; i++) {
+                int y = ys[i];
+                int z = zs[i];
+                BlockPos start = f.world(PadLayout.PAD_HALF + 1, y, z == 0 ? 0 : 0);
+                // port start is at x = PAD_HALF+1, z 0; branch sideways to the tank row
+                BlockPos port = f.world(PadLayout.PAD_HALF + 1, y, 0);
+                pipe(level, port);
+                if (z != 0) {
+                    int step = z > 0 ? 1 : -1;
+                    for (int k = 1; k <= Math.abs(z); k++) pipe(level, f.world(PadLayout.PAD_HALF + 1, y, k * step));
+                    for (int yy = y - 1; yy >= 2; yy--) pipe(level, f.world(PadLayout.PAD_HALF + 1, yy, z));
+                } else {
+                    // drop to y+2 level if needed
+                }
+                int baseY = 2;
+                pipe(level, f.world(PadLayout.PAD_HALF + 2, baseY, z));
+                pump(level, f.world(PadLayout.PAD_HALF + 3, baseY, z));
+                pipe(level, f.world(PadLayout.PAD_HALF + 4, baseY, z));
+                if (i < 2) {
+                    BlockPos c0 = f.world(PadLayout.PAD_HALF + 5, baseY, z);
+                    pipe(level, c0.north(2));
+                    pipe(level, c0.west().north(2)); // corner: joins the north spine to the line at the tank row
+                    for (int dx = 1; dx <= 3; dx++) pipe(level, c0.north(2).east(dx));
+                }
+                BlockPos ctrl = f.world(PadLayout.PAD_HALF + 5, baseY, z);
+                tank(level, ctrl);
+                if (level.getBlockEntity(ctrl) instanceof com.chazweimer.spacexworks.fueling.TankFarmBlockEntity t) {
+                    t.revalidate();
+                    var id = net.minecraft.resources.ResourceLocation.parse(fluids[i]);
+                    t.insert(new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.core.registries.BuiltInRegistries.FLUID.get(id), amounts[i]), true);
+                }
+                // Each tank holds 1,000,000 mB; LOX and CH4 lines get 4 tanks each, chained east.
+                if (i < 2) {
+                    for (int k = 1; k < 4; k++) {
+                        BlockPos extra = ctrl.relative(net.minecraft.core.Direction.EAST, 3 * k);
+                        // pipe spine on the north side of the tank row, joining the extra tanks to the line
+                        for (int dx = 0; dx < 3; dx++) pipe(level, extra.relative(net.minecraft.core.Direction.EAST, dx).north(2));
+                        tank(level, extra);
+                        if (level.getBlockEntity(extra) instanceof com.chazweimer.spacexworks.fueling.TankFarmBlockEntity t) {
+                            t.revalidate();
+                            var id = net.minecraft.resources.ResourceLocation.parse(fluids[i]);
+                            t.insert(new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.core.registries.BuiltInRegistries.FLUID.get(id), 1_000_000), true);
+                        }
+                    }
+                }
+                if (level.getBlockEntity(f.world(PadLayout.PAD_HALF + 3, baseY, z)) instanceof com.chazweimer.spacexworks.fueling.FuelingPumpBlockEntity pump) {
+                    pump.testFillPumpPower();
+                }
+            }
+            return say(c.getSource(), "tank farm built east of the OLM; " + f.fueling.lines(level));
+        })));
 
         root.then(Commands.literal("fuel").then(Commands.argument("fab", BlockPosArgument.blockPos()).executes(c -> {
             ServerLevel level = c.getSource().getLevel();

@@ -11,6 +11,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
+import org.jetbrains.annotations.Nullable;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -112,7 +113,7 @@ public final class PadFabricatorBlockEntity extends BlockEntity {
         }
     }
 
-    public String buildNext(Player player) {
+    public String buildNext(@Nullable Player player) {
         if (building >= 0) {
             return "Building " + PadLayout.ORDER.get(building).id + ": " + (progress * 100 / TICKS_PER_SEGMENT) + "%. " + status();
         }
@@ -123,7 +124,7 @@ public final class PadFabricatorBlockEntity extends BlockEntity {
         if (next == PadLayout.Segment.CHOPSTICK_CARRIAGE && built < PadLayout.Segment.TOWER_MODULE_8.ordinal() + 1) {
             return "The carriage needs all 8 tower modules first.";
         }
-        if (!player.getAbilities().instabuild) {
+        if (player != null && !player.getAbilities().instabuild) {
             if (countSteel(player) < STEEL_PER_SEGMENT) {
                 return "Need " + STEEL_PER_SEGMENT + " steel ingots for " + next.id + " (have " + countSteel(player) + ").";
             }
@@ -136,7 +137,7 @@ public final class PadFabricatorBlockEntity extends BlockEntity {
         return "Design " + DESIGN_ID + ": building " + next.id + " bottom-up (" + STEEL_PER_SEGMENT + " steel).";
     }
 
-    public String cancel(Player player) {
+    public String cancel(@Nullable Player player) {
         if (built == 0 && building < 0) return "Nothing to cancel.";
         int refund = steelPaid;
         for (int i = 0; i < built; i++) removeSegment(PadLayout.ORDER.get(i));
@@ -144,7 +145,7 @@ public final class PadFabricatorBlockEntity extends BlockEntity {
         building = -1;
         progress = 0;
         steelPaid = 0;
-        if (!player.getAbilities().instabuild && refund > 0) {
+        if (player != null && !player.getAbilities().instabuild && refund > 0) {
             ItemStack give = new ItemStack(ModWorks.STEEL_INGOT.get(), refund);
             if (!player.getInventory().add(give)) player.drop(give, false);
         }
