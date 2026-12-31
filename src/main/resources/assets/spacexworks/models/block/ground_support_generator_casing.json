@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "spacexworks:block/ground_support_generator_casing"
+  }
+}

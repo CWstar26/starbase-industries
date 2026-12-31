@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=north,formed=false": {
+      "model": "spacexworks:block/ground_support_generator_controller"
+    },
+    "facing=north,formed=true": {
+      "model": "spacexworks:block/ground_support_generator_controller"
+    },
+    "facing=east,formed=false": {
+      "model": "spacexworks:block/ground_support_generator_controller",
+      "y": 90
+    },
+    "facing=east,formed=true": {
+      "model": "spacexworks:block/ground_support_generator_controller",
+      "y": 90
+    },
+    "facing=south,formed=false": {
+      "model": "spacexworks:block/ground_support_generator_controller",
+      "y": 180
+    },
+    "facing=south,formed=true": {
+      "model": "spacexworks:block/ground_support_generator_controller",
+      "y": 180
+    },
+    "facing=west,formed=false": {
+      "model": "spacexworks:block/ground_support_generator_controller",
+      "y": 270
+    },
+    "facing=west,formed=true": {
+      "model": "spacexworks:block/ground_support_generator_controller",
+      "y": 270
+    }
+  }
+}

@@ -52,9 +52,9 @@ VANILLA_COMMON = {"c:ingots/iron": "minecraft:iron_ingot", "c:ingots/copper": "m
 FLUID_TAG_PROVIDERS = {"c:oxygen": {"mekanism"}, "spacexworks:rp1_feedstock": {"oritech"}}
 TANK_MODS = {"create", "mekanism"}      # something that can hold a fluid and fill a bucket from it
 FE_MODS = {"mekanism", "oritech"}       # an FE generator for the Giga Bay
-# Vanilla fix: the mod ships no FE generator, and Chaz won't play packs without one (Dec 29 lock 3), so FE is
-# assumed available in every combo, including plain vanilla. Pass --strict-fe to count only combos with an FE mod.
-ASSUME_FE = "--strict-fe" not in sys.argv
+# Phase 3: plain vanilla gets its FE from the Ground Support Generator (spacexworks), so the check no longer
+# assumes outside FE. FE counts as available when the combo has an FE mod or the generator can be crafted.
+# Pass --assume-fe to restore the old behaviour (FE assumed everywhere).
 
 # ---------------------------------------------------------------- vanilla data
 zf = zipfile.ZipFile(JAR)
@@ -86,7 +86,10 @@ for p in re.findall(r'^\s+[A-Z0-9_]+\("([a-z0-9_]+)", Role\.', open(os.path.join
     items.add(p + "_bucket")
 for _reg in ("registry/ModProcessing.java", "registry/ModOil.java", "registry/ModFueling.java"):
     items |= set(re.findall(r'\bblock\("([a-z0-9_]+)"', open(os.path.join(JAVA, _reg)).read()))
-items |= set(re.findall(r'\bblock\("([a-z0-9_]+)"', open(os.path.join(JAVA, "registry/ModWorks.java")).read()))
+# Phase 3 blocks are registered by kind name (controller + casing), so take them from the works recipes' results.
+for _f in glob.glob(os.path.join(RES, "spacexworks/recipe/works/*.json")):
+    _r = json.load(open(_f)).get("result", {}).get("id", "")
+    if _r.startswith("spacexworks:"): items.add(_r.split(":")[1])
 items |= set(re.findall(r'ITEMS\.register\("([a-z0-9_]+)"', open(os.path.join(JAVA, "registry/ModWorks.java")).read()))
 items |= {"liquid_nitrogen_bucket", "crude_oil_bucket"}  # registered through a shared helper
 for _spec in re.findall(r'^\s+[A-Z_]+\("([a-z0-9_]+)", \d+, \d+, \d+, \d+\);?', 
@@ -250,7 +253,11 @@ def feedstock_available(fl, mods):
     return False
 
 def check(name, mods, fe=None, supply=()):
-    fe = (ASSUME_FE or bool(FE_MODS & mods)) if fe is None else fe
+    if fe is None:
+        fe = bool(FE_MODS & mods) or "--assume-fe" in sys.argv
+        if not fe:
+            base = set(check(name, mods, fe=False)[1])
+            fe = {"spacexworks:ground_support_generator_controller", "spacexworks:ground_support_generator_casing"} <= base
     act = [r for r in RECIPES if r.active(mods)]
     problems = []
     seed_tags = set()
@@ -405,11 +412,12 @@ for name, mods in COMBOS.items():
     act, have, missing, problems, dups, how = check(name, mods)
     cols = collisions(act, mods)
     print(f"== {name}: {len(act)} spacexworks recipes active; {len(TARGETS & have)}/{len(TARGETS)} items obtainable"
-          + ("" if (FE_MODS & mods or ASSUME_FE) else "  [no FE source: Giga Bay recipes not counted]"))
+          + ("" if (FE_MODS & mods or "--assume-fe" in sys.argv or
+                    {"spacexworks:ground_support_generator_controller", "spacexworks:ground_support_generator_casing"}
+                    <= set(check(name, mods, fe=False)[1])) else "  [no FE source: Giga Bay recipes not counted]"))
     for p in problems: print("   " + p); ok = False
     crude = ("spacexworks:crude_oil", "spacexworks:crude_oil_bucket")
     with_fe = set(check(name, mods, fe=True)[1])
-    if ASSUME_FE: missing = sorted(TARGETS - with_fe)
     with_crude = set(check(name, mods, fe=True, supply=crude)[1])
     tiers = ("spacexworks:densified_rp1_mid_bucket", "spacexworks:densified_rp1_late_bucket")
     with_tiers = set(check(name, mods, fe=True, supply=crude + tiers)[1])

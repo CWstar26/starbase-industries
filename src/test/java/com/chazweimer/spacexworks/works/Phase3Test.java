@@ -101,4 +101,18 @@ class Phase3Test {
         assertTrue(Files.exists(RES.resolve("assets/spacexworks/blockstates/rolling_mill_controller.json")));
         assertTrue(Files.exists(RES.resolve("data/spacexworks/recipe/works/rolling_mill_controller.json")));
     }
+
+    @Test
+    void lockedGeneratorNumbersAndComboCheckUsesItForVanillaPower() throws Exception {
+        assertEquals(3, WorksKind.GENERATOR.width);
+        assertEquals(3, WorksKind.GENERATOR.depth);
+        assertEquals(3, WorksKind.GENERATOR.height);
+        assertEquals(400, Phase3Tuning.GENERATOR_RF_PER_TICK);
+        String combo = Files.readString(Path.of("tools/recipe_combo_check.py"));
+        assertFalse(combo.contains("ASSUME_FE ="), "combo check must not assume outside FE any more");
+        assertTrue(combo.contains("<= base"), "combo check treats the generator as the vanilla FE source");
+        assertTrue(combo.contains("<= base"), "combo check treats the generator as the vanilla FE source");
+        assertTrue(Files.exists(RES.resolve("data/spacexworks/recipe/works/ground_support_generator_controller.json")));
+        assertTrue(Files.exists(RES.resolve("assets/spacexworks/blockstates/ground_support_generator_controller.json")));
+    }
 }

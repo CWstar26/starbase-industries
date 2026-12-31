@@ -293,5 +293,8 @@
   "screen.spacexworks.works.mode.rods": "Mode: Rods",
   "tooltip.spacexworks.works.rolling_mill": "3 wide, 2 deep, 2 tall. Rolls ingots into plates or rods in 5 s at 80 RF/t.",
   "block.spacexworks.rolling_mill_controller": "Rolling Mill Controller",
-  "block.spacexworks.rolling_mill_casing": "Rolling Mill Casing"
+  "block.spacexworks.rolling_mill_casing": "Rolling Mill Casing",
+  "block.spacexworks.ground_support_generator_controller": "Ground Support Generator Controller",
+  "block.spacexworks.ground_support_generator_casing": "Ground Support Generator Casing",
+  "tooltip.spacexworks.works.ground_support_generator": "3 wide, 3 deep, 3 tall. Burns coal or any furnace fuel to make 400 RF/t. Sends power to adjacent machines, cables and ports."
 }

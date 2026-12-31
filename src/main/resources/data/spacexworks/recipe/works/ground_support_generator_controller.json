@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CCC",
+    "GFG",
+    "SWS"
+  ],
+  "key": {
+    "C": { "tag": "c:plates/copper" },
+    "G": { "item": "spacexworks:steel_gear" },
+    "F": { "item": "spacexworks:ground_support_generator_casing" },
+    "S": { "tag": "c:plates/steel" },
+    "W": { "item": "spacexworks:wiring_harness" }
+  },
+  "result": { "id": "spacexworks:ground_support_generator_controller", "count": 1 }
+}
