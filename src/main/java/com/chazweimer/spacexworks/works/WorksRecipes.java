@@ -51,6 +51,16 @@ public final class WorksRecipes {
     }
 
     static {
+        // Fairing station (locked: 1 pair per 60 s, 150 RF/t). My choice, not locked: inputs are the vanilla-fallback
+        // payload fairing inputs.
+        add(WorksKind.FAIRING_STATION, "payload_fairing", Phase3Tuning.FAIRING_SECONDS, "spacexworks:payload_fairing", 1,
+                null, false, tag("c:plates/steel", 3), tag("c:rods/steel", 2), tag("c:gears/steel", 1));
+        // Avionics bench (locked: 1 per 30 s, 80 RF/t). My choice, not locked: makes an engine controller from the
+        // vanilla-fallback inputs.
+        add(WorksKind.AVIONICS_BENCH, "engine_controller", Phase3Tuning.AVIONICS_SECONDS, "spacexworks:engine_controller", 1,
+                null, false, item("spacexworks:wiring_harness", 2), item("spacexworks:circuit_board", 3),
+                tag("c:gears/steel", 1));
+
         // Ignition Chemistry Lab (locked: 1 TEA-TEB per 20 s, 120 RF/t). My choice, not locked: inputs are the
         // vanilla-fallback TEA-TEB inputs.
         add(WorksKind.CHEM_LAB, "tea_teb", Phase3Tuning.CHEM_LAB_SECONDS, "spacexworks:tea_teb", 1, null, false,

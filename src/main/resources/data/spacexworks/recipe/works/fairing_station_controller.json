@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "WSW",
+    "GCG",
+    "SSS"
+  ],
+  "key": {
+    "W": { "item": "minecraft:white_wool" },
+    "S": { "tag": "c:plates/steel" },
+    "G": { "item": "spacexworks:steel_gear" },
+    "C": { "item": "spacexworks:fairing_station_casing" }
+  },
+  "result": { "id": "spacexworks:fairing_station_controller", "count": 1 }
+}

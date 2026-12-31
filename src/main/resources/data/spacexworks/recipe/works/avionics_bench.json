@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BBB",
+    "WCW",
+    "SSS"
+  ],
+  "key": {
+    "B": { "item": "spacexworks:circuit_board" },
+    "W": { "item": "spacexworks:wiring_harness" },
+    "C": { "item": "minecraft:crafting_table" },
+    "S": { "tag": "c:plates/steel" }
+  },
+  "result": { "id": "spacexworks:avionics_bench", "count": 1 }
+}

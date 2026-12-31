@@ -321,5 +321,10 @@
   "screen.spacexworks.works.recovery.empty": "Booster: none",
   "screen.spacexworks.works.recovery.unflown": "Booster: stored, has not flown",
   "screen.spacexworks.works.recovery.held": "Recovered booster stored, flights: %s. Refurbish it in the Giga Bay.",
-  "screen.spacexworks.works.recovery.slot": "Booster slot below"
+  "screen.spacexworks.works.recovery.slot": "Booster slot below",
+  "block.spacexworks.fairing_station_controller": "Fairing Station Controller",
+  "block.spacexworks.fairing_station_casing": "Fairing Station Casing",
+  "block.spacexworks.avionics_bench": "Avionics Bench",
+  "tooltip.spacexworks.works.fairing_station": "3 wide, 3 deep, 2 tall. Lays up 1 payload fairing pair in 60 s at 150 RF/t.",
+  "tooltip.spacexworks.works.avionics_bench": "Single block. Builds 1 engine controller in 30 s at 80 RF/t."
 }
