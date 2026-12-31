@@ -20,6 +20,7 @@ public final class WorksMenu extends AbstractContainerMenu {
     public static final int SLOT_Y = 92;
     public static final int INV_X = 39, INV_Y = 140, HOTBAR_Y = 198;
     public static final int BUTTON_MODE = 0;
+    public static final int BUTTON_STATIC_FIRE = 1;
 
     @Nullable private final WorksBlockEntity machine;
     private final ContainerData data;
@@ -57,13 +58,13 @@ public final class WorksMenu extends AbstractContainerMenu {
 
     private void addMachineSlots(ItemStackHandler items) {
         boolean usesItems = kind.role == WorksKind.Role.PROCESS || kind.role == WorksKind.Role.GENERATOR
-                || kind.role == WorksKind.Role.STANDBY;
+                || kind.role == WorksKind.Role.STANDBY || kind.role == WorksKind.Role.STATIC_FIRE;
         if (!usesItems) return;
         if (kind.role == WorksKind.Role.GENERATOR) {
             addSlot(new SlotItemHandler(items, 0, 111, SLOT_Y));
             return;
         }
-        if (kind.role == WorksKind.Role.STANDBY) {
+        if (kind.role == WorksKind.Role.STANDBY || kind.role == WorksKind.Role.STATIC_FIRE) {
             addSlot(new SlotItemHandler(items, 0, 111, SLOT_Y));
             return;
         }
@@ -97,6 +98,10 @@ public final class WorksMenu extends AbstractContainerMenu {
     public boolean clickMenuButton(Player player, int id) {
         if (id == BUTTON_MODE && machine != null && (machine.kind() == WorksKind.ROLLING_MILL || machine.kind() == WorksKind.ENGINE_BAY)) {
             machine.cycleMode();
+            return true;
+        }
+        if (id == BUTTON_STATIC_FIRE && machine != null && machine.kind() == WorksKind.STATIC_FIRE_SITE) {
+            machine.startSiteStaticFire();
             return true;
         }
         return false;

@@ -29,10 +29,17 @@ public final class WorksScreen extends AbstractContainerScreen<WorksMenu> {
         return menu.kind() == WorksKind.ROLLING_MILL || menu.kind() == WorksKind.ENGINE_BAY;
     }
 
+    private static final int SF_X = 150, SF_Y = 72, SF_W = 80, SF_H = 16;
+
     private static final int BTN_X = 104, BTN_Y = 76, BTN_W = 62, BTN_H = 12;
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
+        if (menu.kind() == WorksKind.STATIC_FIRE_SITE && button == 0
+                && mx >= leftPos + SF_X && mx < leftPos + SF_X + SF_W && my >= topPos + SF_Y && my < topPos + SF_Y + SF_H) {
+            minecraft.gameMode.handleInventoryButtonClick(menu.containerId, WorksMenu.BUTTON_STATIC_FIRE);
+            return true;
+        }
         if (hasModeButton() && button == 0
                 && mx >= leftPos + BTN_X && mx < leftPos + BTN_X + BTN_W && my >= topPos + BTN_Y && my < topPos + BTN_Y + BTN_H) {
             minecraft.gameMode.handleInventoryButtonClick(menu.containerId, WorksMenu.BUTTON_MODE);
@@ -78,6 +85,12 @@ public final class WorksScreen extends AbstractContainerScreen<WorksMenu> {
             String label = Component.translatable(key).getString();
             g.drawString(font, label, x + BTN_X + (BTN_W - font.width(label)) / 2, y + BTN_Y + 2, 0xFFFFFFFF, false);
         }
+        if (menu.kind() == WorksKind.STATIC_FIRE_SITE) {
+            g.fill(x + SF_X, y + SF_Y, x + SF_X + SF_W, y + SF_Y + SF_H, 0xFF30363D);
+            g.fill(x + SF_X + 1, y + SF_Y + 1, x + SF_X + SF_W - 1, y + SF_Y + SF_H - 1, 0xFFB04A2A);
+            String label = Component.translatable("screen.spacexworks.works.static_fire.button").getString();
+            g.drawString(font, label, x + SF_X + (SF_W - font.width(label)) / 2, y + SF_Y + 4, 0xFFFFFFFF, false);
+        }
         for (int i = menu.slots.size() - 36; i < menu.slots.size(); i++) {
             var slot = menu.slots.get(i);
             g.fill(x + slot.x - 1, y + slot.y - 1, x + slot.x + 17, y + slot.y + 17, 0xFF8B949E);
@@ -105,6 +118,10 @@ public final class WorksScreen extends AbstractContainerScreen<WorksMenu> {
         if (kind.role == WorksKind.Role.GENERATOR) {
             text(g, Component.translatable("screen.spacexworks.works.burn", n(menu.get(WorksBlockEntity.D_BURN_LEFT) / 20)).getString(), 51);
             text(g, Component.translatable("screen.spacexworks.works.fuel_slot").getString(), 76);
+        } else if (kind.role == WorksKind.Role.STATIC_FIRE) {
+            int code = menu.get(WorksBlockEntity.D_EXTRA2);
+            text(g, Component.translatable("screen.spacexworks.works.static_fire.result." + Math.max(0, Math.min(7, code))).getString(), 51);
+            text(g, Component.translatable("screen.spacexworks.works.static_fire.slot").getString(), 76);
         } else if (kind.role == WorksKind.Role.TELEMETRY) {
             text(g, Component.translatable("screen.spacexworks.works.telemetry.consoles", n(menu.extra()),
                     n(menu.get(WorksBlockEntity.D_MODE)), n(Phase3Tuning.TELEMETRY_RANGE)).getString(), 51);

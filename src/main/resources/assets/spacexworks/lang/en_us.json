@@ -334,5 +334,18 @@
   "screen.spacexworks.works.telemetry.flight": "Nearest flight: altitude %s, speed %s m/s",
   "block.spacexworks.payload_bay_controller": "Payload Integration Bay Controller",
   "block.spacexworks.payload_bay_casing": "Payload Integration Bay Casing",
-  "tooltip.spacexworks.works.payload_bay": "5 wide, 5 deep, 5 tall. Integrates a payload fairing with a mission patch in 30 s at 200 RF/t. The patch is not used up."
+  "tooltip.spacexworks.works.payload_bay": "5 wide, 5 deep, 5 tall. Integrates a payload fairing with a mission patch in 30 s at 200 RF/t. The patch is not used up.",
+  "block.spacexworks.static_fire_site_controller": "Static Fire Site Controller",
+  "block.spacexworks.static_fire_site_casing": "Static Fire Site Casing",
+  "tooltip.spacexworks.works.static_fire_site": "7x7 base with a 42-block tower at the back. Put a fuelled Falcon 9 on the centre and a TEA-TEB in the slot, then press Static Fire.",
+  "screen.spacexworks.works.static_fire.button": "Static Fire",
+  "screen.spacexworks.works.static_fire.slot": "TEA-TEB slot below left",
+  "screen.spacexworks.works.static_fire.result.0": "Result: none yet",
+  "screen.spacexworks.works.static_fire.result.1": "Result: static fire complete",
+  "screen.spacexworks.works.static_fire.result.2": "Result: failed, engine failure",
+  "screen.spacexworks.works.static_fire.result.3": "Result: no Falcon 9 on the centre",
+  "screen.spacexworks.works.static_fire.result.4": "Result: engines missing or failed",
+  "screen.spacexworks.works.static_fire.result.5": "Result: no TEA-TEB",
+  "screen.spacexworks.works.static_fire.result.6": "Result: needs 12,015 mB on board",
+  "screen.spacexworks.works.static_fire.result.7": "Result: static fire running"
 }

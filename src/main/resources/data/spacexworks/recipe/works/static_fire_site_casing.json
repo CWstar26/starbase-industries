@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SCS",
+    "CPC",
+    "SCS"
+  ],
+  "key": {
+    "S": { "tag": "c:plates/steel" },
+    "C": { "item": "minecraft:gray_concrete" },
+    "P": { "item": "minecraft:polished_andesite" }
+  },
+  "result": { "id": "spacexworks:static_fire_site_casing", "count": 8 }
+}

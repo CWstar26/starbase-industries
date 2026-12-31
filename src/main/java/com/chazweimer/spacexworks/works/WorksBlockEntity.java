@@ -63,6 +63,7 @@ public class WorksBlockEntity extends BlockEntity implements MenuProvider, Machi
             if (slot == SLOT_OUTPUT) return false;
             if (kind.role == WorksKind.Role.GENERATOR) return slot == 0 && isFuel(stack);
             if (slot == SLOT_TEMPLATE) return kind == WorksKind.PRINTER_3D && isTemplate(stack);
+            if (kind.role == WorksKind.Role.STATIC_FIRE) return slot == 0 && stack.is(com.chazweimer.spacexworks.registry.ModMerlin.TEA_TEB.get());
             if (kind.role == WorksKind.Role.STANDBY) return slot == 0 && stack.is(com.chazweimer.spacexworks.registry.ModFalcon.VEHICLE_ITEM.get());
             return slot < INPUT_SLOTS;
         }
@@ -124,6 +125,7 @@ public class WorksBlockEntity extends BlockEntity implements MenuProvider, Machi
             case GENERATOR -> tickGenerator();
             case STANDBY -> tickStandby();
             case TELEMETRY -> tickTelemetry();
+            case STATIC_FIRE -> tickStaticFireSite();
             default -> status = formed ? Status.IDLE : Status.UNFORMED;
         }
     }
@@ -227,6 +229,82 @@ public class WorksBlockEntity extends BlockEntity implements MenuProvider, Machi
         ItemStack s = items.getStackInSlot(0);
         return s.is(com.chazweimer.spacexworks.registry.ModFalcon.VEHICLE_ITEM.get())
                 && com.chazweimer.spacexworks.falcon.BoosterHistory.flights(s) > 0;
+    }
+
+    // ---------------------------------------------------------------- static fire site
+
+    private int siteFireTicks = -1;
+    protected String siteResult = "";
+    protected int siteResultCode;
+
+    /** Booster spot: centre of the 7x7 base, one block above it. */
+    public BlockPos boosterSpot() { return world(3, 1, 3); }
+
+    private void tickStaticFireSite() {
+        if (!formed) { status = Status.UNFORMED; return; }
+        if (siteFireTicks >= 0) {
+            siteFireTicks++;
+            status = Status.RUNNING;
+            if (siteFireTicks >= com.chazweimer.spacexworks.falcon.StaticFire.TICKS) {
+                siteFireTicks = -1;
+                siteResultCode = 1;
+                setChanged();
+            }
+            return;
+        }
+        status = Status.IDLE;
+    }
+
+    /**
+     * Runs the locked booster static fire (5 s, 12,015 mB, one TEA-TEB, locked engine failure check) on a Falcon 9
+     * standing on the centre of the site. My choice, not locked: the TEA-TEB goes in the site's slot, and no RF is
+     * needed.
+     */
+    public String startSiteStaticFire() {
+        if (!(level instanceof net.minecraft.server.level.ServerLevel server)) return "no level";
+        revalidate();
+        if (!formed) return "site not formed";
+        if (siteFireTicks >= 0) return "static fire already running";
+        BlockPos spot = boosterSpot();
+        if (!(level.getBlockEntity(spot) instanceof com.chazweimer.spacexworks.falcon.FalconVehicleBlockEntity vehicle)) {
+            siteResultCode = 3;
+            return "no Falcon 9 on the centre of the site";
+        }
+        int[] efficiency = new int[10];
+        boolean[] present = new boolean[10];
+        for (int i = 0; i < com.chazweimer.spacexworks.falcon.StaticFire.ENGINES; i++) {
+            ItemStack stack = vehicle.getItem(i);
+            if (com.chazweimer.spacexworks.merlin.MerlinData.isFailed(stack)) { siteResultCode = 4; return "engine " + (i + 1) + " is failed"; }
+            present[i] = com.chazweimer.spacexworks.merlin.MerlinData.isEngine(stack)
+                    && com.chazweimer.spacexworks.merlin.MerlinData.typeOf(stack) == com.chazweimer.spacexworks.merlin.MerlinType.SEA_LEVEL;
+            if (!present[i]) { siteResultCode = 4; return "engine " + (i + 1) + " missing"; }
+            efficiency[i] = com.chazweimer.spacexworks.merlin.MerlinData.efficiency(stack);
+        }
+        ItemStack tea = items.getStackInSlot(0);
+        if (!tea.is(com.chazweimer.spacexworks.registry.ModMerlin.TEA_TEB.get())) { siteResultCode = 5; return "no TEA-TEB in the site"; }
+        var draw = com.chazweimer.spacexworks.falcon.StaticFire.draw(vehicle.loxAmount(), vehicle.rp1Amount());
+        if (draw == null) { siteResultCode = 6; return "needs " + com.chazweimer.spacexworks.falcon.StaticFire.PROPELLANT_MB + " mB on board"; }
+        tea.shrink(1);
+        items.setStackInSlot(0, tea.isEmpty() ? ItemStack.EMPTY : tea);
+        vehicle.restorePropellant(vehicle.loxAmount() - draw.lox, vehicle.rp1Amount() - draw.rp1,
+                vehicle.loxTier(), vehicle.rp1Tier());
+        boolean[] failed = com.chazweimer.spacexworks.falcon.StaticFire.check().failed(efficiency, present, server.random::nextInt);
+        if (failed != null) {
+            for (int i = 0; i < com.chazweimer.spacexworks.falcon.StaticFire.ENGINES && i < failed.length; i++) {
+                if (failed[i]) {
+                    ItemStack stack = vehicle.getItem(i).copy();
+                    com.chazweimer.spacexworks.merlin.MerlinData.setFailed(stack, true);
+                    vehicle.giveEngine(i, stack);
+                }
+            }
+            siteResultCode = 2;
+            setChanged();
+            return "static fire failed: engine failure";
+        }
+        siteFireTicks = 0;
+        siteResultCode = 7;
+        setChanged();
+        return "static fire started";
     }
 
     // ---------------------------------------------------------------- telemetry
@@ -342,6 +420,8 @@ public class WorksBlockEntity extends BlockEntity implements MenuProvider, Machi
     public void revalidate() {
         if (level == null || level.isClientSide()) return;
         if (kind.singleBlock()) { formed = true; return; }
+        if (kind == WorksKind.STATIC_FIRE_SITE) { revalidateStaticFire(); return; }
+        if (kind == WorksKind.MISSION_CONTROL) { revalidateMissionControl(); return; }
         List<BlockPos> found = new ArrayList<>();
         boolean ok = true;
         problem = "";
@@ -385,6 +465,108 @@ public class WorksBlockEntity extends BlockEntity implements MenuProvider, Machi
             if (s.hasProperty(WorksBlock.FORMED)) level.setBlock(worldPosition, s.setValue(WorksBlock.FORMED, ok), 3);
         }
         if (!formed) status = Status.UNFORMED;
+    }
+
+    private boolean shellOk(BlockPos p, List<BlockPos> found) {
+        WorksLayout.Cell cell = cellAt(p);
+        if (cell == WorksLayout.Cell.ENERGY_PORT || cell == WorksLayout.Cell.FLUID_PORT) {
+            found.add(p);
+            if (level.getBlockEntity(p) instanceof ProcessPortBlockEntity portBe) {
+                MachineHost other = portBe.host();
+                if (other != null && other != this) return false;
+            }
+            return true;
+        }
+        return cell == WorksLayout.Cell.CASING;
+    }
+
+    private void finishFormation(boolean ok, List<BlockPos> found) {
+        if (!ok) found.clear();
+        for (BlockPos old : ports) {
+            if (!found.contains(old) && level.isLoaded(old)
+                    && level.getBlockEntity(old) instanceof ProcessPortBlockEntity port) port.unlink(worldPosition);
+        }
+        ports.clear();
+        ports.addAll(found);
+        for (BlockPos p : found) {
+            if (level.getBlockEntity(p) instanceof ProcessPortBlockEntity port) port.link(worldPosition);
+        }
+        if (formed != ok) {
+            formed = ok;
+            setChanged();
+            BlockState s = getBlockState();
+            if (s.hasProperty(WorksBlock.FORMED)) level.setBlock(worldPosition, s.setValue(WorksBlock.FORMED, ok), 3);
+        }
+        if (!formed) status = Status.UNFORMED;
+    }
+
+    /**
+     * Static fire site: 7x7 base of casing (controller at the bottom centre of the front), plus a 1-block tower at
+     * the back centre rising booster height + 3 = 42 blocks above the base. My choice, not locked: tower position
+     * and thickness.
+     */
+    private void revalidateStaticFire() {
+        List<BlockPos> found = new ArrayList<>();
+        boolean ok = true;
+        problem = "";
+        outer:
+        for (int z = 0; z < 7; z++) {
+            for (int x = 0; x < 7; x++) {
+                BlockPos p = world(x, 0, z);
+                if (!level.isLoaded(p)) { ok = false; problem = "unloaded"; break outer; }
+                if (p.equals(worldPosition)) {
+                    if (cellAt(p) != WorksLayout.Cell.CONTROLLER) { ok = false; problem = p.toShortString(); break outer; }
+                    continue;
+                }
+                if (!shellOk(p, found)) { ok = false; problem = p.getX() + " " + p.getY() + " " + p.getZ(); break outer; }
+            }
+        }
+        if (ok) {
+            for (int y = 1; y <= Phase3Tuning.STATIC_FIRE_TOWER_HEIGHT; y++) {
+                BlockPos p = world(3, y, 6);
+                if (!level.isLoaded(p)) { ok = false; problem = "unloaded"; break; }
+                if (!shellOk(p, found)) { ok = false; problem = p.getX() + " " + p.getY() + " " + p.getZ(); break; }
+            }
+        }
+        finishFormation(ok, found);
+    }
+
+    /** Mission control display: flat wall, depth 1, 3..7 wide and 2..4 tall, controller bottom centre-left of front. */
+    private void revalidateMissionControl() {
+        List<BlockPos> found = new ArrayList<>();
+        boolean ok = false;
+        problem = "";
+        int bestW = 0, bestH = 0;
+        // Try every allowed size; the controller may sit at any bottom-row position of the wall.
+        for (int w = Phase3Tuning.MISSION_CONTROL_MAX_WIDTH; w >= Phase3Tuning.MISSION_CONTROL_MIN_WIDTH && !ok; w--) {
+            for (int h = Phase3Tuning.MISSION_CONTROL_MAX_HEIGHT; h >= Phase3Tuning.MISSION_CONTROL_MIN_HEIGHT && !ok; h--) {
+                for (int cx = 0; cx < w && !ok; cx++) {
+                    List<BlockPos> trial = new ArrayList<>();
+                    boolean good = true;
+                    for (int y = 0; y < h && good; y++) {
+                        for (int x = 0; x < w && good; x++) {
+                            BlockPos p = wallPos(cx, x, y);
+                            if (!level.isLoaded(p)) { good = false; break; }
+                            if (x == cx && y == 0) {
+                                if (!p.equals(worldPosition)) good = false;
+                            } else if (p.equals(worldPosition) || !shellOk(p, trial)) {
+                                good = false;
+                            }
+                        }
+                    }
+                    if (good) { ok = true; found = trial; bestW = w; bestH = h; }
+                }
+            }
+        }
+        if (!ok) problem = "needs a 3x1x2 to 7x1x4 wall of display casing";
+        detectedWidth = bestW;
+        detectedHeight = bestH;
+        finishFormation(ok, found);
+    }
+
+    private BlockPos wallPos(int cx, int x, int y) {
+        Direction facing = facing();
+        return worldPosition.relative(facing.getClockWise(), x - cx).above(y);
     }
 
     void removed() {
@@ -512,8 +694,12 @@ public class WorksBlockEntity extends BlockEntity implements MenuProvider, Machi
         loadExtra(tag, registries);
     }
 
-    protected void saveExtra(CompoundTag tag, HolderLookup.Provider registries) {}
-    protected void loadExtra(CompoundTag tag, HolderLookup.Provider registries) {}
+    protected void saveExtra(CompoundTag tag, HolderLookup.Provider registries) {
+        if (siteResultCode != 0) tag.putInt("SiteResult", siteResultCode);
+    }
+    protected void loadExtra(CompoundTag tag, HolderLookup.Provider registries) {
+        siteResultCode = tag.getInt("SiteResult");
+    }
 
     public static final int D_ENERGY = 0, D_PROGRESS = 1, D_TOTAL = 2, D_STATUS = 3, D_KIND = 4, D_MODE = 5,
             D_BURN_LEFT = 6, D_BURN_TOTAL = 7, D_EXTRA_LO = 8, D_EXTRA_HI = 9, D_EXTRA2 = 10, D_FORMED = 11, D_COUNT = 12;
@@ -551,7 +737,10 @@ public class WorksBlockEntity extends BlockEntity implements MenuProvider, Machi
         }
         return 0;
     }
+    public int siteResultCode() { return siteResultCode; }
+
     protected int extra2() {
+        if (kind == WorksKind.STATIC_FIRE_SITE) return siteResultCode;
         if (kind.role == WorksKind.Role.TELEMETRY || kind.role == WorksKind.Role.DISPLAY) return trackedAltitude;
         return 0;
     }
