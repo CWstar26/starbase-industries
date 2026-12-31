@@ -44,6 +44,9 @@ public final class PadFabricatorBlockEntity extends BlockEntity {
     private final int[] arm = {0, 0}; // 0 OPEN, 1 PARTIAL, 2 CLOSED
     public final StarshipFueling fueling = new StarshipFueling(this);
     private int launchCountdown = -1;
+    /** Display only (Starship console): last tower catch results since the last liftoff. 0 none, 1 caught, 2 missed. */
+    private int boosterCatch;
+    private int shipCatch;
     private final CarriageSequence carriageSeq = new CarriageSequence();
 
     public PadFabricatorBlockEntity(BlockPos pos, BlockState state) {
@@ -298,6 +301,16 @@ public final class PadFabricatorBlockEntity extends BlockEntity {
         setChanged();
     }
 
+    public int launchCountdown() { return launchCountdown; }
+    public int boosterCatch() { return boosterCatch; }
+    public int shipCatch() { return shipCatch; }
+
+    /** Display only: records the tower catch result for the Starship console. */
+    public void recordCatch(boolean booster, boolean caught) {
+        if (booster) boosterCatch = caught ? 1 : 2; else shipCatch = caught ? 1 : 2;
+        setChanged();
+    }
+
     public boolean carriageAutoMoving() { return carriageSeq.moving(); }
 
     private void tickCarriage() {
@@ -356,6 +369,8 @@ public final class PadFabricatorBlockEntity extends BlockEntity {
             return "Launch refused: needs " + StarshipSpec.LAUNCH_RF + " RF, has " + energy + " RF.";
         }
         launchCountdown = 10 * 20;
+        boosterCatch = 0;
+        shipCatch = 0;
         return "Go for launch: 10 s countdown.";
     }
 
@@ -415,6 +430,8 @@ public final class PadFabricatorBlockEntity extends BlockEntity {
         tag.putInt("Arm0", arm[0]);
         tag.putInt("Arm1", arm[1]);
         tag.putInt("Countdown", launchCountdown);
+        tag.putInt("BoosterCatch", boosterCatch);
+        tag.putInt("ShipCatch", shipCatch);
         carriageSeq.save(tag);
         fueling.save(tag);
     }
@@ -431,6 +448,8 @@ public final class PadFabricatorBlockEntity extends BlockEntity {
         arm[0] = tag.getInt("Arm0");
         arm[1] = tag.getInt("Arm1");
         launchCountdown = tag.contains("Countdown") ? tag.getInt("Countdown") : -1;
+        boosterCatch = tag.getInt("BoosterCatch");
+        shipCatch = tag.getInt("ShipCatch");
         fueling.load(tag);
         carriageSeq.load(tag);
     }

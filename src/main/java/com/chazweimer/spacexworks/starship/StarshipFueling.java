@@ -25,6 +25,8 @@ public final class StarshipFueling {
     private int subcoolProp;
     private int subcoolUsed;
     private String scrub = "";
+    /** Step ordinal that was running when the last scrub happened (0 = none). Display only, for the console checklist. */
+    private int scrubStep;
 
     public StarshipFueling(PadFabricatorBlockEntity pad) {
         this.pad = pad;
@@ -43,7 +45,12 @@ public final class StarshipFueling {
         step = FuelingSequence.Step.IDLE;
         ticks = 0;
         scrub = "";
+        scrubStep = 0;
     }
+
+    public int ticks() { return ticks; }
+    public String scrubReason() { return scrub; }
+    public int scrubStep() { return scrubStep; }
 
     public String describe() {
         String s = step.label() + (step.active() ? " " + FuelingSequence.secondsLeft(step, ticks) + " s left" : "");
@@ -77,11 +84,13 @@ public final class StarshipFueling {
         ticks = 0;
         ln2Used = 0;
         scrub = "";
+        scrubStep = 0;
         return "Starship fueling started: purge.";
     }
 
     private void scrub(String reason) {
         scrub = reason;
+        scrubStep = step.ordinal();
         step = FuelingSequence.Step.IDLE;
         pad.announce("Scrub: " + reason + ". Propellant kept loaded.");
     }
@@ -223,6 +232,8 @@ public final class StarshipFueling {
         CompoundTag t = new CompoundTag();
         t.putString("Step", step.name());
         t.putInt("Ticks", ticks);
+        t.putString("Scrub", scrub);
+        t.putInt("ScrubStep", scrubStep);
         tag.put("StarshipFueling", t);
     }
 
@@ -235,5 +246,7 @@ public final class StarshipFueling {
             step = FuelingSequence.Step.IDLE;
         }
         ticks = t.getInt("Ticks");
+        scrub = t.getString("Scrub");
+        scrubStep = t.getInt("ScrubStep");
     }
 }

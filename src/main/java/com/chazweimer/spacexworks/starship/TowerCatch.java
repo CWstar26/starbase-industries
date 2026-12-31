@@ -30,6 +30,12 @@ public final class TowerCatch implements StarshipCatch.Handler {
     public boolean tryCatch(ServerLevel level, StarshipFlightEntity vehicle, boolean booster) {
         PadFabricatorBlockEntity pad = findPad(level, vehicle.pad());
         if (pad == null || !pad.towerReady()) return false;
+        boolean caught = tryCatchAt(pad, level, booster);
+        pad.recordCatch(booster, caught);
+        return caught;
+    }
+
+    private boolean tryCatchAt(PadFabricatorBlockEntity pad, ServerLevel level, boolean booster) {
         int want = booster ? PadLayout.boosterCatchY() : PadLayout.SHIP_CATCH_Y;
         if (Math.abs(pad.carriageY() - want) > 4) {
             pad.announce("Catch missed: carriage at Y+" + pad.carriageY() + ", needs Y+" + want + ".");

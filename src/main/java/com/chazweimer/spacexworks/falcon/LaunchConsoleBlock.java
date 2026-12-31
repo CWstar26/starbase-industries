@@ -266,6 +266,25 @@ public final class LaunchConsoleBlock extends BaseEntityBlock {
             // Sneak + right-click (empty hand) opens the item-slot screen; plain right-click keeps the launch-button screen.
             if (player.isShiftKeyDown()) {
                 server.openMenu(console.slotsProvider(), buf -> buf.writeBlockPos(main));
+            } else if (!console.linked()
+                    && com.chazweimer.spacexworks.starship.StarshipConsoleMenu.findPad(level, main) instanceof com.chazweimer.spacexworks.starship.PadFabricatorBlockEntity pad) {
+                // Starship console: an unlinked launch console within 128 blocks of a Pad B fabricator shows the Starship screen.
+                BlockPos padPos = pad.getBlockPos();
+                server.openMenu(new net.minecraft.world.MenuProvider() {
+                    @Override
+                    public net.minecraft.network.chat.Component getDisplayName() {
+                        return net.minecraft.network.chat.Component.literal("Starship Launch Console");
+                    }
+
+                    @Override
+                    public net.minecraft.world.inventory.AbstractContainerMenu createMenu(int id, net.minecraft.world.entity.player.Inventory inv,
+                                                                                        net.minecraft.world.entity.player.Player p) {
+                        return new com.chazweimer.spacexworks.starship.StarshipConsoleMenu(id, inv, console, pad);
+                    }
+                }, buf -> {
+                    buf.writeBlockPos(main);
+                    buf.writeBlockPos(padPos);
+                });
             } else {
                 server.openMenu(console, buf -> buf.writeBlockPos(main));
             }

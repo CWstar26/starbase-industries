@@ -82,6 +82,11 @@ public final class ModFalcon {
     public static final DeferredHolder<MenuType<?>, MenuType<LaunchConsoleMenu>> CONSOLE_MENU =
             MENUS.register("launch_console", () -> IMenuTypeExtension.create(LaunchConsoleMenu::fromNetwork));
 
+    /** Starship launch console (opened from an unlinked launch console near a Pad B fabricator). */
+    public static final DeferredHolder<MenuType<?>, MenuType<com.chazweimer.spacexworks.starship.StarshipConsoleMenu>> STARSHIP_CONSOLE_MENU =
+            MENUS.register("starship_console", () -> net.neoforged.neoforge.common.extensions.IMenuTypeExtension.create(
+                    com.chazweimer.spacexworks.starship.StarshipConsoleMenu::fromNetwork));
+
     public static final DeferredHolder<MenuType<?>, MenuType<com.chazweimer.spacexworks.falcon.LaunchConsoleSlotsMenu>> CONSOLE_SLOTS_MENU =
             MENUS.register("launch_console_slots", () -> IMenuTypeExtension.create(com.chazweimer.spacexworks.falcon.LaunchConsoleSlotsMenu::fromNetwork));
 
