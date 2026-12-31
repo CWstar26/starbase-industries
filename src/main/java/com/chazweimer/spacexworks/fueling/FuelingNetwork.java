@@ -153,6 +153,52 @@ public final class FuelingNetwork {
         return line;
     }
 
+    /** Phase 4: traces a line from an explicit start block (the Starship test mount's ports). Same rules as the strongback. */
+    public static Line traceFrom(Level level, BlockPos start) {
+        Line line = new Line();
+        if (!level.isLoaded(start)) return line;
+        Set<Long> seen = new HashSet<>();
+        Set<BlockPos> tanks = new HashSet<>();
+        ArrayDeque<BlockPos> queue = new ArrayDeque<>();
+        Map<Long, Integer> dist = new HashMap<>();
+        TankFarmBlockEntity direct = tankAt(level, start);
+        if (direct != null) {
+            line.connected = true;
+            line.tanks.add(direct);
+            return line;
+        }
+        if (!conduit(level, start)) return line;
+        queue.add(start);
+        dist.put(start.asLong(), 1);
+        seen.add(start.asLong());
+        while (!queue.isEmpty()) {
+            BlockPos p = queue.poll();
+            int d = dist.get(p.asLong());
+            line.connected = true;
+            if (level.getBlockEntity(p) instanceof FuelingPumpBlockEntity pump) line.pumps.add(pump);
+            for (Direction dir : Direction.values()) {
+                BlockPos n = p.relative(dir);
+                if (!level.isLoaded(n) || seen.contains(n.asLong())) continue;
+                TankFarmBlockEntity tank = tankAt(level, n);
+                if (tank != null) {
+                    seen.add(n.asLong());
+                    if (tanks.add(tank.getBlockPos())) line.tanks.add(tank);
+                    continue;
+                }
+                if (d + 1 > Phase2Tuning.PIPE_RANGE_BLOCKS) continue;
+                if (!conduit(level, n)) continue;
+                seen.add(n.asLong());
+                dist.put(n.asLong(), d + 1);
+                queue.add(n);
+            }
+        }
+        return line;
+    }
+
+    public static boolean isMethaneTank(TankFarmBlockEntity t) {
+        return t.isMethane();
+    }
+
     public static Line loxLine(Level level, BlockPos base) { return trace(level, base, StrongbackPorts.Port.LOX); }
     public static Line rp1Line(Level level, BlockPos base) { return trace(level, base, StrongbackPorts.Port.RP1); }
 
