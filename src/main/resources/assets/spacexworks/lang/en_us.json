@@ -331,5 +331,8 @@
   "block.spacexworks.telemetry_station_casing": "Telemetry Station Casing",
   "tooltip.spacexworks.works.telemetry_station": "2 wide, 2 deep, 4 tall. Tracks launch consoles within 512 blocks at 60 RF/t.",
   "screen.spacexworks.works.telemetry.consoles": "Consoles in range: %s, in flight: %s (range %s blocks)",
-  "screen.spacexworks.works.telemetry.flight": "Nearest flight: altitude %s, speed %s m/s"
+  "screen.spacexworks.works.telemetry.flight": "Nearest flight: altitude %s, speed %s m/s",
+  "block.spacexworks.payload_bay_controller": "Payload Integration Bay Controller",
+  "block.spacexworks.payload_bay_casing": "Payload Integration Bay Casing",
+  "tooltip.spacexworks.works.payload_bay": "5 wide, 5 deep, 5 tall. Integrates a payload fairing with a mission patch in 30 s at 200 RF/t. The patch is not used up."
 }

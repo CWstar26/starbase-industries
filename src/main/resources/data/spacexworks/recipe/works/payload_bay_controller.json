@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "WBW",
+    "SCS",
+    "RGR"
+  ],
+  "key": {
+    "W": { "item": "spacexworks:wiring_harness" },
+    "B": { "item": "spacexworks:circuit_board" },
+    "S": { "tag": "c:plates/steel" },
+    "C": { "item": "spacexworks:payload_bay_casing" },
+    "R": { "tag": "c:rods/steel" },
+    "G": { "item": "minecraft:glass" }
+  },
+  "result": { "id": "spacexworks:payload_bay_controller", "count": 1 }
+}

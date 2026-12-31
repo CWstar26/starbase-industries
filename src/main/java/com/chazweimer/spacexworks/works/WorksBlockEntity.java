@@ -197,6 +197,7 @@ public class WorksBlockEntity extends BlockEntity implements MenuProvider, Machi
 
     private void consume(WorksRecipes.Recipe recipe) {
         for (WorksRecipes.Ing ing : recipe.inputs()) {
+            if (recipe.catalyst() && ing.id().equals("spacexworks:mission_patch")) continue;
             int need = ing.count();
             for (int i = 0; i < INPUT_SLOTS && need > 0; i++) {
                 ItemStack s = items.getStackInSlot(i);

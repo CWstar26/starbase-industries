@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "spacexworks:block/payload_bay_casing"
+    }
+  }
+}
