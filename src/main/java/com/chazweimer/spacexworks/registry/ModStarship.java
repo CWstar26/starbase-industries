@@ -48,7 +48,7 @@ public final class ModStarship {
     public static final DeferredBlock<com.chazweimer.spacexworks.starship.PadFrameBlock> PAD_FRAME =
             BLOCKS.register("pad_frame", () -> new com.chazweimer.spacexworks.starship.PadFrameBlock());
     public static final DeferredItem<BlockItem> FABRICATOR_ITEM = ITEMS.register("pad_fabricator",
-            () -> new BlockItem(FABRICATOR.get(), new Item.Properties()));
+            () -> new com.chazweimer.spacexworks.starship.PadFabricatorItem(FABRICATOR.get(), new Item.Properties()));
     public static final DeferredItem<BlockItem> PAD_FRAME_ITEM = ITEMS.register("pad_frame",
             () -> new BlockItem(PAD_FRAME.get(), new Item.Properties()));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.chazweimer.spacexworks.starship.PadFabricatorBlockEntity>> FABRICATOR_BE =

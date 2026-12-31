@@ -314,6 +314,7 @@
   "block.spacexworks.pad_fabricator": "Pad Fabricator",
   "block.spacexworks.pad_frame": "Pad B Frame",
   "item.spacexworks.pad_fabricator": "Pad Fabricator",
+  "tooltip.spacexworks.pad_fabricator": "Place it on the west side of the pad, facing the direction the tower should be. The pad builds to its left. Do not place it on the south side: the flame trench runs out there.",
   "item.spacexworks.pad_frame": "Pad B Frame",
   "block.spacexworks.super_heavy": "Super Heavy Booster",
   "block.spacexworks.starship_ship": "Starship Ship",

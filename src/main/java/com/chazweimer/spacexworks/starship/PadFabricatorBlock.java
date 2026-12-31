@@ -25,8 +25,8 @@ import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * pad_fabricator builder block. It stands on the pad perimeter; the origin (bore centre at grade) is
- * {@link PadFabricatorBlockEntity#ORIGIN_DISTANCE} blocks in front of it.
+ * pad_fabricator builder block. It stands on the west side of the pad perimeter; the origin (bore centre at grade) is
+ * {@link PadFabricatorBlockEntity#ORIGIN_DISTANCE} blocks to its left. The south side is left clear for the flame trench.
  * Right-click: build the next segment (needs steel in the inventory, or creative). Sneak-right-click: cancel and refund.
  */
 public final class PadFabricatorBlock extends BaseEntityBlock {

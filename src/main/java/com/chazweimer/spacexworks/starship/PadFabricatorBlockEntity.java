@@ -24,7 +24,10 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
  * carriage Y and per-arm states, launch power, and the Starship fueling/launch logic.
  */
 public final class PadFabricatorBlockEntity extends BlockEntity {
-    /** My choice, not locked: origin (bore centre) is this many blocks in front of the fabricator, just outside the 27x27 pad. */
+    /**
+     * My choice, not locked: origin (bore centre) is this many blocks to the fabricator's left, just outside the 27x27 pad.
+     * The fabricator stands on the west side of the pad (layout X -14), not on the south side where the flame trench runs out.
+     */
     public static final int ORIGIN_DISTANCE = PadLayout.PAD_HALF + 1;
     /** My choice, not locked: steel ingots per segment. */
     public static final int STEEL_PER_SEGMENT = 32;
@@ -53,7 +56,7 @@ public final class PadFabricatorBlockEntity extends BlockEntity {
 
     /** Bore centre at pad grade. The fabricator faces the pad. */
     public BlockPos origin() {
-        return worldPosition.relative(facing(), ORIGIN_DISTANCE);
+        return worldPosition.relative(facing().getClockWise(), ORIGIN_DISTANCE);
     }
 
     /** Relative layout coords to world. Layout is authored with the tower on the north; rotate by fabricator facing. */
