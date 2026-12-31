@@ -288,5 +288,10 @@
   "screen.spacexworks.works.status.output_full": "Output full",
   "screen.spacexworks.works.status.no_fuel": "Needs fuel",
   "screen.spacexworks.works.status.standby": "Standby",
-  "screen.spacexworks.works.status.no_link": "Not linked"
+  "screen.spacexworks.works.status.no_link": "Not linked",
+  "screen.spacexworks.works.mode.plates": "Mode: Plates",
+  "screen.spacexworks.works.mode.rods": "Mode: Rods",
+  "tooltip.spacexworks.works.rolling_mill": "3 wide, 2 deep, 2 tall. Rolls ingots into plates or rods in 5 s at 80 RF/t.",
+  "block.spacexworks.rolling_mill_controller": "Rolling Mill Controller",
+  "block.spacexworks.rolling_mill_casing": "Rolling Mill Casing"
 }

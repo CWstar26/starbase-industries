@@ -81,6 +81,9 @@ public class WorksBlockEntity extends BlockEntity implements MenuProvider, Machi
     public ItemStackHandler items() { return items; }
     public int mode() { return mode; }
 
+    /** Rolling Mill: 0 = steel plates, 1 = steel rods (copper ingots always make copper plates). */
+    public void cycleMode() { mode = (mode + 1) % 2; progress = 0; setChanged(); }
+
     protected Direction facing() {
         BlockState s = getBlockState();
         return s.hasProperty(WorksBlock.FACING) ? s.getValue(WorksBlock.FACING) : Direction.NORTH;
@@ -132,7 +135,13 @@ public class WorksBlockEntity extends BlockEntity implements MenuProvider, Machi
     @Nullable
     protected WorksRecipes.Recipe currentRecipe() {
         List<ItemStack> in = inputStacks();
-        for (WorksRecipes.Recipe r : WorksRecipes.forKind(kind)) {
+        List<WorksRecipes.Recipe> options = WorksRecipes.forKind(kind);
+        if (kind == WorksKind.ROLLING_MILL && mode == 1) {
+            // Rod mode: prefer the rod recipe when the inputs allow it.
+            for (WorksRecipes.Recipe r : options) if (r.name().equals("steel_rod") && WorksRecipes.hasInputs(r, in)) return r;
+        }
+        for (WorksRecipes.Recipe r : options) {
+            if (kind == WorksKind.ROLLING_MILL && mode == 0 && r.name().equals("steel_rod")) continue;
             if (WorksRecipes.hasInputs(r, in)) return r;
         }
         return null;

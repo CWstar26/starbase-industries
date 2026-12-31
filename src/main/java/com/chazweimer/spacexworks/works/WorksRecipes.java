@@ -43,6 +43,14 @@ public final class WorksRecipes {
         // Steel Forge (locked): 2 iron + 1 coal -> 1 steel ingot, 10 s.
         add(WorksKind.STEEL_FORGE, "steel_ingot", Phase3Tuning.STEEL_FORGE_SECONDS, "spacexworks:steel_ingot", 1, null,
                 false, tag("c:ingots/iron", 2), item("minecraft:coal", 1));
+        // Rolling Mill (locked: 5 s, 80 RF/t, ingots -> plates/rods). My choice, not locked: yields.
+        // 1 steel ingot -> 2 steel plates; 1 steel ingot -> 4 steel rods; 1 copper ingot -> 1 copper plate.
+        add(WorksKind.ROLLING_MILL, "steel_plate", Phase3Tuning.ROLLING_MILL_SECONDS, "spacexworks:steel_plate", 2, null,
+                false, tag("c:ingots/steel", 1));
+        add(WorksKind.ROLLING_MILL, "steel_rod", Phase3Tuning.ROLLING_MILL_SECONDS, "spacexworks:steel_rod", 4, null,
+                false, tag("c:ingots/steel", 1));
+        add(WorksKind.ROLLING_MILL, "copper_plate", Phase3Tuning.ROLLING_MILL_SECONDS, "spacexworks:copper_plate", 1, null,
+                false, tag("c:ingots/copper", 1));
     }
 
     public static List<Recipe> all() { return List.copyOf(ALL); }

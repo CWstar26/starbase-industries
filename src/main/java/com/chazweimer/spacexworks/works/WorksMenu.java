@@ -87,6 +87,15 @@ public final class WorksMenu extends AbstractContainerMenu {
     public int get(int index) { return data.get(index); }
     public int extra() { return (get(WorksBlockEntity.D_EXTRA_HI) << 15) | (get(WorksBlockEntity.D_EXTRA_LO) & 0x7FFF); }
 
+    @Override
+    public boolean clickMenuButton(Player player, int id) {
+        if (id == BUTTON_MODE && machine != null && machine.kind() == WorksKind.ROLLING_MILL) {
+            machine.cycleMode();
+            return true;
+        }
+        return false;
+    }
+
     @Override public boolean stillValid(Player player) {
         if (machine == null) return true;
         if (machine.isRemoved()) return false;

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SSS",
+    "GCG",
+    "RRR"
+  ],
+  "key": {
+    "S": { "tag": "c:plates/steel" },
+    "G": { "item": "spacexworks:steel_gear" },
+    "C": { "item": "spacexworks:rolling_mill_casing" },
+    "R": { "tag": "c:rods/steel" }
+  },
+  "result": { "id": "spacexworks:rolling_mill_controller", "count": 1 }
+}

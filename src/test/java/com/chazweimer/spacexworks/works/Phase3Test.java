@@ -82,4 +82,23 @@ class Phase3Test {
             assertTrue(Files.exists(RES.resolve(p)), p);
         }
     }
+
+    @Test
+    void lockedRollingMillNumbersAndRecipes() {
+        assertEquals(3, WorksKind.ROLLING_MILL.width);
+        assertEquals(2, WorksKind.ROLLING_MILL.depth);
+        assertEquals(2, WorksKind.ROLLING_MILL.height);
+        assertEquals(80, Phase3Tuning.ROLLING_MILL_RF_PER_TICK);
+        assertEquals(5, Phase3Tuning.ROLLING_MILL_SECONDS);
+        var recipes = WorksRecipes.forKind(WorksKind.ROLLING_MILL);
+        assertEquals(3, recipes.size());
+        assertEquals("spacexworks:steel_plate", recipes.get(0).output());
+        assertEquals(2, recipes.get(0).outputCount());
+        assertEquals("spacexworks:steel_rod", recipes.get(1).output());
+        assertEquals(4, recipes.get(1).outputCount());
+        assertEquals("spacexworks:copper_plate", recipes.get(2).output());
+        for (var r : recipes) assertEquals(5, r.seconds());
+        assertTrue(Files.exists(RES.resolve("assets/spacexworks/blockstates/rolling_mill_controller.json")));
+        assertTrue(Files.exists(RES.resolve("data/spacexworks/recipe/works/rolling_mill_controller.json")));
+    }
 }

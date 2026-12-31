@@ -327,6 +327,11 @@ def check(name, mods, fe=None, supply=()):
         if fe and {"spacexworks:steel_forge_controller", "spacexworks:steel_forge_casing"} <= have \
                 and "spacexworks:steel_ingot" not in have:
             have.add("spacexworks:steel_ingot"); how["spacexworks:steel_ingot"] = "Steel Forge"; changed = True
+        # Phase 3: the Rolling Mill rolls steel ingots into steel plates and rods (needs FE).
+        mill = {"spacexworks:rolling_mill_controller", "spacexworks:rolling_mill_casing"}
+        if fe and mill <= have and "spacexworks:steel_ingot" in have:
+            for part in ("spacexworks:steel_plate", "spacexworks:steel_rod"):
+                if part not in have: have.add(part); how[part] = "Rolling Mill"; changed = True
         # test stands turn untested Merlins into engines (buckets pour straight into the stand)
         for t in ("sea-level", "mvac"):
             e, u = f"spacexworks:merlin_engine{{{t}}}", f"spacexworks:untested_merlin{{{t}}}"

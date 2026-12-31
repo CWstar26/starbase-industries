@@ -25,6 +25,18 @@ public final class WorksScreen extends AbstractContainerScreen<WorksMenu> {
 
     private static String n(int value) { return String.format(Locale.ROOT, "%,d", value); }
 
+    private static final int BTN_X = 104, BTN_Y = 76, BTN_W = 62, BTN_H = 12;
+
+    @Override
+    public boolean mouseClicked(double mx, double my, int button) {
+        if (menu.kind() == WorksKind.ROLLING_MILL && button == 0
+                && mx >= leftPos + BTN_X && mx < leftPos + BTN_X + BTN_W && my >= topPos + BTN_Y && my < topPos + BTN_Y + BTN_H) {
+            minecraft.gameMode.handleInventoryButtonClick(menu.containerId, WorksMenu.BUTTON_MODE);
+            return true;
+        }
+        return super.mouseClicked(mx, my, button);
+    }
+
     @Override public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         super.render(g, mouseX, mouseY, partialTick);
         renderTooltip(g, mouseX, mouseY);
@@ -50,6 +62,13 @@ public final class WorksScreen extends AbstractContainerScreen<WorksMenu> {
             var slot = menu.slots.get(i);
             g.fill(x + slot.x - 1, y + slot.y - 1, x + slot.x + 17, y + slot.y + 17, 0xFF6D7780);
             g.fill(x + slot.x, y + slot.y, x + slot.x + 16, y + slot.y + 16, 0xFF8B949E);
+        }
+        if (menu.kind() == WorksKind.ROLLING_MILL) {
+            g.fill(x + BTN_X, y + BTN_Y, x + BTN_X + BTN_W, y + BTN_Y + BTN_H, 0xFF30363D);
+            g.fill(x + BTN_X + 1, y + BTN_Y + 1, x + BTN_X + BTN_W - 1, y + BTN_Y + BTN_H - 1, 0xFF5A6670);
+            String label = Component.translatable(menu.get(WorksBlockEntity.D_MODE) == 1
+                    ? "screen.spacexworks.works.mode.rods" : "screen.spacexworks.works.mode.plates").getString();
+            g.drawString(font, label, x + BTN_X + (BTN_W - font.width(label)) / 2, y + BTN_Y + 2, 0xFFFFFFFF, false);
         }
         for (int i = menu.slots.size() - 36; i < menu.slots.size(); i++) {
             var slot = menu.slots.get(i);
