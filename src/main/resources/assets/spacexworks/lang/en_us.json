@@ -314,5 +314,12 @@
   "tooltip.spacexworks.print_template": "Reusable. Goes in the 3D Printer template slot.",
   "block.spacexworks.ignition_chem_lab_controller": "Ignition Chemistry Lab Controller",
   "block.spacexworks.ignition_chem_lab_casing": "Ignition Chemistry Lab Casing",
-  "tooltip.spacexworks.works.ignition_chem_lab": "2 wide, 2 deep, 2 tall. Makes 1 TEA-TEB from a TEA-TEB charge, a ghast tear and a steel rod in 20 s at 120 RF/t."
+  "tooltip.spacexworks.works.ignition_chem_lab": "2 wide, 2 deep, 2 tall. Makes 1 TEA-TEB from a TEA-TEB charge, a ghast tear and a steel rod in 20 s at 120 RF/t.",
+  "block.spacexworks.recovery_station_controller": "Recovery Station Controller",
+  "block.spacexworks.recovery_station_casing": "Recovery Station Casing",
+  "tooltip.spacexworks.works.recovery_station": "5 wide, 5 deep, 3 tall. Holds a recovered Falcon 9 booster on standby at 50 RF/t. Refurbishment stays in the Giga Bay.",
+  "screen.spacexworks.works.recovery.empty": "Booster: none",
+  "screen.spacexworks.works.recovery.unflown": "Booster: stored, has not flown",
+  "screen.spacexworks.works.recovery.held": "Recovered booster stored, flights: %s. Refurbish it in the Giga Bay.",
+  "screen.spacexworks.works.recovery.slot": "Booster slot below"
 }

@@ -105,6 +105,13 @@ public final class WorksScreen extends AbstractContainerScreen<WorksMenu> {
         if (kind.role == WorksKind.Role.GENERATOR) {
             text(g, Component.translatable("screen.spacexworks.works.burn", n(menu.get(WorksBlockEntity.D_BURN_LEFT) / 20)).getString(), 51);
             text(g, Component.translatable("screen.spacexworks.works.fuel_slot").getString(), 76);
+        } else if (kind.role == WorksKind.Role.STANDBY) {
+            int e = menu.extra();
+            String line = e == 0 ? Component.translatable("screen.spacexworks.works.recovery.empty").getString()
+                    : e == 1 ? Component.translatable("screen.spacexworks.works.recovery.unflown").getString()
+                    : Component.translatable("screen.spacexworks.works.recovery.held", n(e - 1)).getString();
+            text(g, line, 51);
+            text(g, Component.translatable("screen.spacexworks.works.recovery.slot").getString(), 76);
         } else if (kind.role == WorksKind.Role.PROCESS) {
             int total = menu.get(WorksBlockEntity.D_TOTAL);
             int pct = total <= 0 ? 0 : menu.get(WorksBlockEntity.D_PROGRESS) * 100 / total;

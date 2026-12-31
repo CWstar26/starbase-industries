@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "WBW",
+    "RCR",
+    "SSS"
+  ],
+  "key": {
+    "W": { "item": "spacexworks:wiring_harness" },
+    "B": { "item": "spacexworks:circuit_board" },
+    "R": { "tag": "c:rods/steel" },
+    "C": { "item": "spacexworks:recovery_station_casing" },
+    "S": { "tag": "c:plates/steel" }
+  },
+  "result": { "id": "spacexworks:recovery_station_controller", "count": 1 }
+}

@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SPS",
+    "PLP",
+    "SPS"
+  ],
+  "key": {
+    "S": { "tag": "c:plates/steel" },
+    "P": { "item": "minecraft:polished_andesite" },
+    "L": { "item": "spacexworks:landing_legs" }
+  },
+  "result": { "id": "spacexworks:recovery_station_casing", "count": 8 }
+}

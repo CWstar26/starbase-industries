@@ -63,6 +63,7 @@ public class WorksBlockEntity extends BlockEntity implements MenuProvider, Machi
             if (slot == SLOT_OUTPUT) return false;
             if (kind.role == WorksKind.Role.GENERATOR) return slot == 0 && isFuel(stack);
             if (slot == SLOT_TEMPLATE) return kind == WorksKind.PRINTER_3D && isTemplate(stack);
+            if (kind.role == WorksKind.Role.STANDBY) return slot == 0 && stack.is(com.chazweimer.spacexworks.registry.ModFalcon.VEHICLE_ITEM.get());
             return slot < INPUT_SLOTS;
         }
     };
@@ -121,6 +122,7 @@ public class WorksBlockEntity extends BlockEntity implements MenuProvider, Machi
         switch (kind.role) {
             case PROCESS -> tickProcess();
             case GENERATOR -> tickGenerator();
+            case STANDBY -> tickStandby();
             default -> status = formed ? Status.IDLE : Status.UNFORMED;
         }
     }
@@ -204,6 +206,25 @@ public class WorksBlockEntity extends BlockEntity implements MenuProvider, Machi
                 items.setStackInSlot(i, s.isEmpty() ? ItemStack.EMPTY : s);
             }
         }
+    }
+
+    // ---------------------------------------------------------------- recovery station
+
+    /**
+     * Recovery station (locked: 50 RF/t standby). My choice, not locked: while powered it holds one recovered
+     * Falcon 9 booster in its slot and shows its flight count. Refurbishment stays in the Giga Bay.
+     */
+    private void tickStandby() {
+        if (!formed) { status = Status.UNFORMED; return; }
+        if (energy < kind.rfPerTick) { status = Status.NO_POWER; return; }
+        energy -= kind.rfPerTick;
+        status = Status.STANDBY;
+    }
+
+    public boolean holdsRecoveredBooster() {
+        ItemStack s = items.getStackInSlot(0);
+        return s.is(com.chazweimer.spacexworks.registry.ModFalcon.VEHICLE_ITEM.get())
+                && com.chazweimer.spacexworks.falcon.BoosterHistory.flights(s) > 0;
     }
 
     // ---------------------------------------------------------------- generator
@@ -479,7 +500,14 @@ public class WorksBlockEntity extends BlockEntity implements MenuProvider, Machi
         @Override public int getCount() { return D_COUNT; }
     };
 
-    protected int extra() { return 0; }
+    protected int extra() {
+        if (kind.role == WorksKind.Role.STANDBY) {
+            ItemStack s = items.getStackInSlot(0);
+            if (!s.is(com.chazweimer.spacexworks.registry.ModFalcon.VEHICLE_ITEM.get())) return 0;
+            return 1 + Math.min(30000, com.chazweimer.spacexworks.falcon.BoosterHistory.flights(s));
+        }
+        return 0;
+    }
     protected int extra2() { return 0; }
 
     @Override public Component getDisplayName() {
