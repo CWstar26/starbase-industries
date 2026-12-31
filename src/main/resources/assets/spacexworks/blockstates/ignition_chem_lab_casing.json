@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "spacexworks:block/ignition_chem_lab_casing"
+    }
+  }
+}

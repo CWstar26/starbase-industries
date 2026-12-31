@@ -51,6 +51,11 @@ public final class WorksRecipes {
     }
 
     static {
+        // Ignition Chemistry Lab (locked: 1 TEA-TEB per 20 s, 120 RF/t). My choice, not locked: inputs are the
+        // vanilla-fallback TEA-TEB inputs.
+        add(WorksKind.CHEM_LAB, "tea_teb", Phase3Tuning.CHEM_LAB_SECONDS, "spacexworks:tea_teb", 1, null, false,
+                item("spacexworks:tea_teb_charge", 1), item("minecraft:ghast_tear", 1), tag("c:rods/steel", 1));
+
         // 3D Printer (locked: 1 block, 30 s, 200 RF/t, reusable template). Locked list: injector faceplate, cooled
         // chamber, nozzle jacket, turbopump housing (turbopump assembly). My choice, not locked: ingot inputs.
         add(WorksKind.PRINTER_3D, "injector_faceplate", Phase3Tuning.PRINTER_SECONDS, "spacexworks:injector_faceplate", 1,

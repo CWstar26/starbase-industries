@@ -311,5 +311,8 @@
   "block.spacexworks.printer_3d": "3D Printer",
   "item.spacexworks.print_template": "Print Template",
   "tooltip.spacexworks.works.printer_3d": "Single block. Prints an injector faceplate, cooled chamber, nozzle jacket or turbopump assembly from ingots in 30 s at 200 RF/t. Needs a print template, which is not used up.",
-  "tooltip.spacexworks.print_template": "Reusable. Goes in the 3D Printer template slot."
+  "tooltip.spacexworks.print_template": "Reusable. Goes in the 3D Printer template slot.",
+  "block.spacexworks.ignition_chem_lab_controller": "Ignition Chemistry Lab Controller",
+  "block.spacexworks.ignition_chem_lab_casing": "Ignition Chemistry Lab Casing",
+  "tooltip.spacexworks.works.ignition_chem_lab": "2 wide, 2 deep, 2 tall. Makes 1 TEA-TEB from a TEA-TEB charge, a ghast tear and a steel rod in 20 s at 120 RF/t."
 }

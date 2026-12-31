@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GPG",
+    "PCP",
+    "GPG"
+  ],
+  "key": {
+    "G": { "item": "minecraft:glass" },
+    "P": { "tag": "c:plates/copper" },
+    "C": { "item": "spacexworks:cryo_seal" }
+  },
+  "result": { "id": "spacexworks:ignition_chem_lab_casing", "count": 4 }
+}

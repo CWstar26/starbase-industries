@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "VBV",
+    "GCG",
+    "SPS"
+  ],
+  "key": {
+    "V": { "item": "spacexworks:valve" },
+    "B": { "item": "minecraft:brewing_stand" },
+    "G": { "item": "minecraft:glass" },
+    "C": { "item": "spacexworks:ignition_chem_lab_casing" },
+    "S": { "tag": "c:plates/steel" },
+    "P": { "tag": "c:plates/copper" }
+  },
+  "result": { "id": "spacexworks:ignition_chem_lab_controller", "count": 1 }
+}
