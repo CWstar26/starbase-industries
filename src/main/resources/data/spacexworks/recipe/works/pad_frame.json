@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": ["SS", "SS"],
+  "key": {"S": {"item": "spacexworks:steel_ingot"}},
+  "result": { "id": "spacexworks:pad_frame", "count": 1 }
+}

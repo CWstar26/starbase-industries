@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [" S ", "SRS", "SSS"],
+  "key": {"S": {"item": "spacexworks:steel_ingot"}, "R": {"item": "spacexworks:raptor_engine"}},
+  "result": { "id": "spacexworks:super_heavy", "count": 1 }
+}

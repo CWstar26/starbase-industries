@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "spacexworks:block/pad_fabricator" },
+    "facing=south": { "model": "spacexworks:block/pad_fabricator", "y": 180 },
+    "facing=east": { "model": "spacexworks:block/pad_fabricator", "y": 90 },
+    "facing=west": { "model": "spacexworks:block/pad_fabricator", "y": 270 }
+  }
+}

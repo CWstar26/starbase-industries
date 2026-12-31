@@ -43,6 +43,18 @@ public final class ModStarship {
             BLOCK_ENTITIES.register("starship_stage", () -> BlockEntityType.Builder.of(StarshipStageBlockEntity::new,
                     SUPER_HEAVY.get(), STARSHIP_SHIP.get()).build(null));
 
+    public static final DeferredBlock<com.chazweimer.spacexworks.starship.PadFabricatorBlock> FABRICATOR =
+            BLOCKS.register("pad_fabricator", () -> new com.chazweimer.spacexworks.starship.PadFabricatorBlock());
+    public static final DeferredBlock<com.chazweimer.spacexworks.starship.PadFrameBlock> PAD_FRAME =
+            BLOCKS.register("pad_frame", () -> new com.chazweimer.spacexworks.starship.PadFrameBlock());
+    public static final DeferredItem<BlockItem> FABRICATOR_ITEM = ITEMS.register("pad_fabricator",
+            () -> new BlockItem(FABRICATOR.get(), new Item.Properties()));
+    public static final DeferredItem<BlockItem> PAD_FRAME_ITEM = ITEMS.register("pad_frame",
+            () -> new BlockItem(PAD_FRAME.get(), new Item.Properties()));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.chazweimer.spacexworks.starship.PadFabricatorBlockEntity>> FABRICATOR_BE =
+            BLOCK_ENTITIES.register("pad_fabricator", () -> BlockEntityType.Builder.of(
+                    com.chazweimer.spacexworks.starship.PadFabricatorBlockEntity::new, FABRICATOR.get()).build(null));
+
     public static final DeferredHolder<net.minecraft.world.entity.EntityType<?>,
             net.minecraft.world.entity.EntityType<com.chazweimer.spacexworks.starship.StarshipFlightEntity>> FLIGHT =
             ENTITIES.register("starship_flight", () -> net.minecraft.world.entity.EntityType.Builder
@@ -52,6 +64,11 @@ public final class ModStarship {
                     .sized(0.9F, 0.9F).clientTrackingRange(16).updateInterval(1).noSummon().build("starship_flight"));
 
     private ModStarship() {}
+
+    public static void registerCapabilities(net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent event) {
+        event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, FABRICATOR_BE.get(),
+                (be, side) -> be.energyStorage());
+    }
 
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
@@ -64,5 +81,7 @@ public final class ModStarship {
         output.accept(UNTESTED_RAPTOR.get());
         output.accept(SUPER_HEAVY_ITEM.get());
         output.accept(STARSHIP_SHIP_ITEM.get());
+        output.accept(FABRICATOR_ITEM.get());
+        output.accept(PAD_FRAME_ITEM.get());
     }
 }

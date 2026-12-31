@@ -112,6 +112,7 @@ public final class SpaceXWorksClient {
         event.registerBlockEntityRenderer(ModFalcon.VEHICLE_BE.get(), FalconVehicleRenderer::new);
         event.registerBlockEntityRenderer(com.chazweimer.spacexworks.registry.ModStarship.STAGE_BE.get(), StarshipStageRenderer::new);
         event.registerEntityRenderer(com.chazweimer.spacexworks.registry.ModStarship.FLIGHT.get(), StarshipFlightRenderer::new);
+        event.registerBlockEntityRenderer(com.chazweimer.spacexworks.registry.ModStarship.FABRICATOR_BE.get(), PadFabricatorRenderer::new);
         event.registerBlockEntityRenderer(ModFalcon.STRONGBACK_BE.get(), StrongbackRenderer::new);
         event.registerBlockEntityRenderer(ModMerlin.HORIZONTAL_TEST_STAND_BE.get(), HorizontalTestStandRenderer::new);
     }

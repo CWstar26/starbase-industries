@@ -1,0 +1,181 @@
+package com.chazweimer.spacexworks.starship;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Starbase Pad B / Mechazilla layout (Chaz, Dec 30, 8:12 PM, ref-starbase-padB-tower.md) with the 8:13 PM locks:
+ * trench and OLM 27x27 (X/Z -13..+13), chopstick arms 27 blocks, carriage range Y +85..+148.
+ * 1 block = 1 m. Coordinates are relative to the origin: pad grade at the bore centre.
+ *
+ * <p>My choice, not locked: the design centres both the tower (13x13) and the bore (11x11) on (0,0), which would put
+ * the tower inside the bore. The tower is placed on the north side of the OLM, its south face against the mount's
+ * north edge (tower centre Z = -20), so the 27-block arms reach south over the bore.
+ */
+public final class PadLayout {
+    private PadLayout() {}
+
+    public static final int PAD_HALF = 13;
+    public static final int BORE_HALF = 5;
+    public static final int TRENCH_BOTTOM = -14;
+    public static final int OLM_TOP = 20;
+    public static final int TOWER_HALF = 6;
+    public static final int TOWER_CENTER_Z = -(PAD_HALF + 1 + TOWER_HALF);
+    public static final int MODULE_HEIGHT = 16;
+    public static final int MODULES = 8;
+    public static final int TOWER_BOTTOM = 20;
+    public static final int TOWER_TOP = TOWER_BOTTOM + MODULES * MODULE_HEIGHT;
+    public static final int CROWN_TOP = 164;
+    public static final int MAST_TOP = 167;
+    public static final int CARRIAGE_MIN = 85;
+    public static final int CARRIAGE_MAX = 148;
+    public static final int ARM_LENGTH = 27;
+    public static final int CLAMP_SOCKETS = 20;
+    /** Booster top on the mount: OLM top + booster height. */
+    public static int boosterCatchY() { return OLM_TOP + StarshipSpec.BOOSTER_HEIGHT; }
+    /** Ship catch / stacking height: near +140 (locked "near +140"). */
+    public static final int SHIP_CATCH_Y = 140;
+
+    public enum Segment {
+        TRENCH_PIT("trench_pit"), OLM_MOUNT("olm_mount"),
+        TOWER_MODULE_1("tower_module_1"), TOWER_MODULE_2("tower_module_2"), TOWER_MODULE_3("tower_module_3"),
+        TOWER_MODULE_4("tower_module_4"), TOWER_MODULE_5("tower_module_5"), TOWER_MODULE_6("tower_module_6"),
+        TOWER_MODULE_7("tower_module_7"), TOWER_MODULE_8("tower_module_8"),
+        TOWER_CROWN("tower_crown"), LIGHTNING_MAST("lightning_mast"), CHOPSTICK_CARRIAGE("chopstick_carriage");
+
+        public final String id;
+        Segment(String id) { this.id = id; }
+    }
+
+    public enum Role { TRENCH_LINING, SUPPORT_PERIMETER, FLAME_DIVERTER, MOUNT_DECK_FRAME, CLAMP_SOCKET, BORE_LINING,
+        CORNER_COLUMN, GUIDE_RAIL, TRUSS_BRACE, CROWN_FASCIA, HOIST_FRAME, MAST_TIP, CARRIAGE, ARM }
+
+    public record Voxel(int x, int y, int z, Role role) {}
+
+    /** Bottom-up placement order. The carriage comes last, after the tower modules. */
+    public static final List<Segment> ORDER = List.of(Segment.values());
+
+    public static List<Voxel> voxels(Segment s) {
+        List<Voxel> out = new ArrayList<>();
+        switch (s) {
+            case TRENCH_PIT -> trench(out);
+            case OLM_MOUNT -> olm(out);
+            case TOWER_CROWN -> crown(out);
+            case LIGHTNING_MAST -> {
+                for (int y = CROWN_TOP; y < MAST_TOP; y++) out.add(new Voxel(0, y, TOWER_CENTER_Z, Role.MAST_TIP));
+            }
+            case CHOPSTICK_CARRIAGE -> { }
+            default -> module(out, s.ordinal() - Segment.TOWER_MODULE_1.ordinal());
+        }
+        return out;
+    }
+
+    private static boolean inPad(int x, int z) { return Math.abs(x) <= PAD_HALF && Math.abs(z) <= PAD_HALF; }
+    public static boolean inBore(int x, int z) { return Math.abs(x) <= BORE_HALF && Math.abs(z) <= BORE_HALF; }
+
+    private static void trench(List<Voxel> out) {
+        for (int y = TRENCH_BOTTOM; y < 0; y++) {
+            for (int x = -PAD_HALF; x <= PAD_HALF; x++) {
+                for (int z = -PAD_HALF; z <= PAD_HALF; z++) {
+                    boolean edge = Math.abs(x) == PAD_HALF || Math.abs(z) == PAD_HALF;
+                    if (y == TRENCH_BOTTOM) {
+                        // floor: flame diverter under the bore, lining elsewhere
+                        out.add(new Voxel(x, y, z, inBore(x, z) ? Role.FLAME_DIVERTER : Role.TRENCH_LINING));
+                    } else if (edge) {
+                        out.add(new Voxel(x, y, z, Role.SUPPORT_PERIMETER));
+                    } else if (Math.abs(x) == BORE_HALF + 1 && Math.abs(z) <= BORE_HALF + 1
+                            || Math.abs(z) == BORE_HALF + 1 && Math.abs(x) <= BORE_HALF + 1) {
+                        out.add(new Voxel(x, y, z, Role.TRENCH_LINING));
+                    }
+                }
+            }
+        }
+    }
+
+    private static void olm(List<Voxel> out) {
+        // Deck: Y 0..+19 solid frame, top surface at +20 where the booster stands. Bore 11x11 open.
+        for (int y = 0; y < OLM_TOP; y++) {
+            for (int x = -PAD_HALF; x <= PAD_HALF; x++) {
+                for (int z = -PAD_HALF; z <= PAD_HALF; z++) {
+                    if (inBore(x, z)) continue;
+                    boolean boreEdge = (Math.abs(x) == BORE_HALF + 1 && Math.abs(z) <= BORE_HALF + 1)
+                            || (Math.abs(z) == BORE_HALF + 1 && Math.abs(x) <= BORE_HALF + 1);
+                    out.add(new Voxel(x, y, z, boreEdge ? Role.BORE_LINING : Role.MOUNT_DECK_FRAME));
+                }
+            }
+        }
+        // 20 clamp sockets radial around the bore, on the top deck layer.
+        for (int[] c : clampSockets()) out.add(new Voxel(c[0], OLM_TOP - 1, c[1], Role.CLAMP_SOCKET));
+    }
+
+    /** 20 sockets around the 11x11 bore: 5 per side. */
+    public static List<int[]> clampSockets() {
+        List<int[]> out = new ArrayList<>();
+        int r = BORE_HALF + 1;
+        for (int i = -4; i <= 4; i += 2) {
+            out.add(new int[] {i, -r});
+            out.add(new int[] {i, r});
+            out.add(new int[] {-r, i});
+            out.add(new int[] {r, i});
+        }
+        return out;
+    }
+
+    private static boolean towerCorner(int x, int z) {
+        return Math.abs(x) == TOWER_HALF && Math.abs(z - TOWER_CENTER_Z) == TOWER_HALF;
+    }
+
+    private static void module(List<Voxel> out, int index) {
+        int y0 = TOWER_BOTTOM + index * MODULE_HEIGHT;
+        for (int y = y0; y < y0 + MODULE_HEIGHT; y++) {
+            for (int x = -TOWER_HALF; x <= TOWER_HALF; x++) {
+                for (int dz = -TOWER_HALF; dz <= TOWER_HALF; dz++) {
+                    int z = TOWER_CENTER_Z + dz;
+                    if (towerCorner(x, z)) {
+                        out.add(new Voxel(x, y, z, Role.CORNER_COLUMN));
+                    } else if ((Math.abs(x) == TOWER_HALF || Math.abs(dz) == TOWER_HALF)
+                            && (x == 0 || dz == 0)) {
+                        // guide rails in the middle of each of the 4 faces, continuous up the tower
+                        out.add(new Voxel(x, y, z, Role.GUIDE_RAIL));
+                    }
+                }
+            }
+            // truss braces: 3 bays per 16-block module, horizontal rings on the faces
+            int local = y - y0;
+            if (local == 0 || local == 5 || local == 10 || local == 15) {
+                for (int x = -TOWER_HALF; x <= TOWER_HALF; x++) {
+                    for (int dz = -TOWER_HALF; dz <= TOWER_HALF; dz++) {
+                        int z = TOWER_CENTER_Z + dz;
+                        boolean face = Math.abs(x) == TOWER_HALF || Math.abs(dz) == TOWER_HALF;
+                        if (face && !towerCorner(x, z) && !(x == 0 || dz == 0)) {
+                            out.add(new Voxel(x, y, z, Role.TRUSS_BRACE));
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private static void crown(List<Voxel> out) {
+        for (int y = TOWER_TOP; y < CROWN_TOP; y++) {
+            for (int x = -TOWER_HALF; x <= TOWER_HALF; x++) {
+                for (int dz = -TOWER_HALF; dz <= TOWER_HALF; dz++) {
+                    int z = TOWER_CENTER_Z + dz;
+                    boolean face = Math.abs(x) == TOWER_HALF || Math.abs(dz) == TOWER_HALF;
+                    if (y == TOWER_TOP || y == CROWN_TOP - 1) {
+                        // roof frame; hoist aperture: open central shaft (|x|<=2 and |dz|<=2) stays open
+                        if (!(Math.abs(x) <= 2 && Math.abs(dz) <= 2)) out.add(new Voxel(x, y, z, Role.HOIST_FRAME));
+                    } else if (face) {
+                        out.add(new Voxel(x, y, z, Role.CROWN_FASCIA));
+                    }
+                }
+            }
+        }
+        // cantilevered overhang on the pad side (south face), 4 blocks
+        for (int x = -TOWER_HALF; x <= TOWER_HALF; x++) {
+            for (int i = 1; i <= 4; i++) {
+                out.add(new Voxel(x, CROWN_TOP - 1, TOWER_CENTER_Z + TOWER_HALF + i, Role.CROWN_FASCIA));
+            }
+        }
+    }
+}

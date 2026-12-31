@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": ["SSS", "SCS", "SRS"],
+  "key": {"S": {"item": "spacexworks:steel_ingot"}, "C": {"item": "minecraft:crafting_table"}, "R": {"item": "minecraft:redstone"}},
+  "result": { "id": "spacexworks:pad_fabricator", "count": 1 }
+}
