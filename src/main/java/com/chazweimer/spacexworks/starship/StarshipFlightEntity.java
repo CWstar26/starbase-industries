@@ -37,6 +37,8 @@ public final class StarshipFlightEntity extends Entity {
     /** My choice, not locked: return starts this many blocks above the catch height. */
     public static final double RETURN_HEIGHT = 110.0D;
     public static final double DESCENT_SPEED = 0.45D;
+    /** My choice, not locked: ship waits this long after orbit before descending (60 s). */
+    public static final int SHIP_HOLD_TICKS = 1200;
 
     private static final EntityDataAccessor<Integer> MODE =
             SynchedEntityData.defineId(StarshipFlightEntity.class, EntityDataSerializers.INT);
@@ -53,6 +55,7 @@ public final class StarshipFlightEntity extends Entity {
     private double catchY;
     private boolean separated;
     private boolean orbitAnnounced;
+    private int holdTicks;
 
     public StarshipFlightEntity(EntityType<?> type, Level level) {
         super(type, level);
@@ -147,6 +150,7 @@ public final class StarshipFlightEntity extends Entity {
                 announce(server, "Starship reached orbit (" + (int) (posY - startY) + " blocks above the pad).");
                 // Ship return: comes back from orbit to the tower for the ship catch.
                 beginReturn(MODE_SHIP_RETURN, pad.getY() - PadLayout.OLM_TOP + PadLayout.SHIP_CATCH_Y);
+                holdTicks = SHIP_HOLD_TICKS;
                 announce(server, "Starship returning from orbit to the tower for the catch.");
                 return;
             }
@@ -160,6 +164,12 @@ public final class StarshipFlightEntity extends Entity {
             return;
         }
         // Returns: descend to the catch height, then hand over to the tower carriage.
+        if (mode == MODE_SHIP_RETURN && holdTicks > 0) {
+            // My choice, not locked: the ship stays up for 60 s after orbit so the booster can be caught first
+            // and the carriage moved to the ship catch height.
+            holdTicks--;
+            return;
+        }
         posY -= DESCENT_SPEED;
         setPos(anchorX, posY, anchorZ);
         server.sendParticles(ModGigaBay.ENGINE_FLAME.get(), anchorX, posY - 0.3D, anchorZ, 8, 1.2D, 0.4D, 1.2D, 0.06D);
@@ -204,6 +214,7 @@ public final class StarshipFlightEntity extends Entity {
         catchY = tag.getDouble("CatchY");
         separated = tag.getBoolean("Separated");
         orbitAnnounced = tag.getBoolean("Orbit");
+        holdTicks = tag.getInt("Hold");
         setMode(tag.getInt("Mode"));
     }
 
@@ -219,6 +230,7 @@ public final class StarshipFlightEntity extends Entity {
         tag.putDouble("CatchY", catchY);
         tag.putBoolean("Separated", separated);
         tag.putBoolean("Orbit", orbitAnnounced);
+        tag.putInt("Hold", holdTicks);
         tag.putInt("Mode", mode());
     }
 
