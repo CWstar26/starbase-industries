@@ -33,6 +33,14 @@ public final class Phase4TestCommands {
         return be instanceof PadFabricatorBlockEntity f ? f : null;
     }
 
+    private static String noFabricator(ServerLevel level, BlockPos pos) {
+        String where = "(" + pos.getX() + ", " + pos.getY() + ", " + pos.getZ() + ")";
+        if (!level.isLoaded(pos)) return "no fabricator at " + where + ": that position is not loaded";
+        var block = level.getBlockState(pos).getBlock();
+        var id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block);
+        return "no fabricator at " + where + ": found " + block.getName().getString() + " [" + id + "]";
+    }
+
     private static void pipe(ServerLevel level, BlockPos p) {
         level.setBlock(p, com.chazweimer.spacexworks.registry.ModFueling.CRYO_PIPE.get().defaultBlockState(), 3);
     }
@@ -60,7 +68,7 @@ public final class Phase4TestCommands {
         root.then(Commands.literal("buildall").then(Commands.argument("fab", BlockPosArgument.blockPos()).executes(c -> {
             ServerLevel level = c.getSource().getLevel();
             PadFabricatorBlockEntity f = pad(level, BlockPosArgument.getLoadedBlockPos(c, "fab"));
-            if (f == null) return say(c.getSource(), "no fabricator");
+            if (f == null) return say(c.getSource(), noFabricator(level, BlockPosArgument.getBlockPos(c, "fab")));
             net.minecraft.world.entity.player.Player player = c.getSource().getPlayer();
             String last = "";
             for (int i = 0; i < 20 && !f.complete(); i++) {
@@ -75,7 +83,7 @@ public final class Phase4TestCommands {
         root.then(Commands.literal("stack").then(Commands.argument("fab", BlockPosArgument.blockPos()).executes(c -> {
             ServerLevel level = c.getSource().getLevel();
             PadFabricatorBlockEntity f = pad(level, BlockPosArgument.getLoadedBlockPos(c, "fab"));
-            if (f == null) return say(c.getSource(), "no fabricator");
+            if (f == null) return say(c.getSource(), noFabricator(level, BlockPosArgument.getBlockPos(c, "fab")));
             level.setBlock(f.boosterPos(), com.chazweimer.spacexworks.registry.ModStarship.SUPER_HEAVY.get().defaultBlockState(), 3);
             level.setBlock(f.shipPos(), com.chazweimer.spacexworks.registry.ModStarship.STARSHIP_SHIP.get().defaultBlockState(), 3);
             if (f.booster() != null) f.booster().setEngines(StarshipSpec.BOOSTER_ENGINES);
@@ -87,7 +95,7 @@ public final class Phase4TestCommands {
                 .then(Commands.argument("rf", IntegerArgumentType.integer(0)).executes(c -> {
             ServerLevel level = c.getSource().getLevel();
             PadFabricatorBlockEntity f = pad(level, BlockPosArgument.getLoadedBlockPos(c, "fab"));
-            if (f == null) return say(c.getSource(), "no fabricator");
+            if (f == null) return say(c.getSource(), noFabricator(level, BlockPosArgument.getBlockPos(c, "fab")));
             f.addEnergy(IntegerArgumentType.getInteger(c, "rf") - f.energy());
             return say(c.getSource(), "power " + f.energy());
         }))));
@@ -96,7 +104,7 @@ public final class Phase4TestCommands {
         root.then(Commands.literal("farm").then(Commands.argument("fab", BlockPosArgument.blockPos()).executes(c -> {
             ServerLevel level = c.getSource().getLevel();
             PadFabricatorBlockEntity f = pad(level, BlockPosArgument.getLoadedBlockPos(c, "fab"));
-            if (f == null) return say(c.getSource(), "no fabricator");
+            if (f == null) return say(c.getSource(), noFabricator(level, BlockPosArgument.getBlockPos(c, "fab")));
             int[] ys = {2, 5, 8};
             int[] zs = {0, 5, -5};
             String[] fluids = {"spacexworks:densified_lox_late", "spacexworks:liquid_methane", "spacexworks:liquid_nitrogen"};
@@ -157,14 +165,14 @@ public final class Phase4TestCommands {
         root.then(Commands.literal("fuel").then(Commands.argument("fab", BlockPosArgument.blockPos()).executes(c -> {
             ServerLevel level = c.getSource().getLevel();
             PadFabricatorBlockEntity f = pad(level, BlockPosArgument.getLoadedBlockPos(c, "fab"));
-            if (f == null) return say(c.getSource(), "no fabricator");
+            if (f == null) return say(c.getSource(), noFabricator(level, BlockPosArgument.getBlockPos(c, "fab")));
             return say(c.getSource(), f.fueling.start() + "; " + f.fueling.lines(level));
         })));
 
         root.then(Commands.literal("fill").then(Commands.argument("fab", BlockPosArgument.blockPos()).executes(c -> {
             ServerLevel level = c.getSource().getLevel();
             PadFabricatorBlockEntity f = pad(level, BlockPosArgument.getLoadedBlockPos(c, "fab"));
-            if (f == null) return say(c.getSource(), "no fabricator");
+            if (f == null) return say(c.getSource(), noFabricator(level, BlockPosArgument.getBlockPos(c, "fab")));
             StarshipStageBlockEntity b = f.booster();
             StarshipStageBlockEntity s = f.ship();
             if (b != null) b.setLoad(b.loxNeeded(), b.ch4Needed());
@@ -176,14 +184,14 @@ public final class Phase4TestCommands {
         root.then(Commands.literal("launch").then(Commands.argument("fab", BlockPosArgument.blockPos()).executes(c -> {
             ServerLevel level = c.getSource().getLevel();
             PadFabricatorBlockEntity f = pad(level, BlockPosArgument.getLoadedBlockPos(c, "fab"));
-            if (f == null) return say(c.getSource(), "no fabricator");
+            if (f == null) return say(c.getSource(), noFabricator(level, BlockPosArgument.getBlockPos(c, "fab")));
             return say(c.getSource(), f.startLaunch());
         })));
 
         root.then(Commands.literal("status").then(Commands.argument("fab", BlockPosArgument.blockPos()).executes(c -> {
             ServerLevel level = c.getSource().getLevel();
             PadFabricatorBlockEntity f = pad(level, BlockPosArgument.getLoadedBlockPos(c, "fab"));
-            if (f == null) return say(c.getSource(), "no fabricator");
+            if (f == null) return say(c.getSource(), noFabricator(level, BlockPosArgument.getBlockPos(c, "fab")));
             return say(c.getSource(), f.status() + "; " + f.fueling.lines(level) + "; origin " + f.origin().toShortString());
         })));
 
@@ -193,7 +201,7 @@ public final class Phase4TestCommands {
                 .then(Commands.argument("arm1", IntegerArgumentType.integer(0, 2)).executes(c -> {
             ServerLevel level = c.getSource().getLevel();
             PadFabricatorBlockEntity f = pad(level, BlockPosArgument.getLoadedBlockPos(c, "fab"));
-            if (f == null) return say(c.getSource(), "no fabricator");
+            if (f == null) return say(c.getSource(), noFabricator(level, BlockPosArgument.getBlockPos(c, "fab")));
             f.setCarriageY(IntegerArgumentType.getInteger(c, "y"));
             f.setArm(0, IntegerArgumentType.getInteger(c, "arm0"));
             f.setArm(1, IntegerArgumentType.getInteger(c, "arm1"));
@@ -204,7 +212,7 @@ public final class Phase4TestCommands {
                 .then(Commands.argument("which", com.mojang.brigadier.arguments.StringArgumentType.word()).executes(c -> {
             ServerLevel level = c.getSource().getLevel();
             PadFabricatorBlockEntity f = pad(level, BlockPosArgument.getLoadedBlockPos(c, "fab"));
-            if (f == null) return say(c.getSource(), "no fabricator");
+            if (f == null) return say(c.getSource(), noFabricator(level, BlockPosArgument.getBlockPos(c, "fab")));
             boolean booster = com.mojang.brigadier.arguments.StringArgumentType.getString(c, "which").startsWith("b");
             BlockPos bp = f.boosterPos();
             StarshipFlightEntity e = new StarshipFlightEntity(level, bp,

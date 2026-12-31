@@ -166,6 +166,33 @@ public final class PadLayout {
         return out;
     }
 
+    /**
+     * Open space above grade that belongs to a segment: the inside of the OLM (including its bore) for the mount,
+     * and the space directly above the exit trench, up to the mount deck height, for the trench pit.
+     */
+    public static List<int[]> aboveGradeAir(Segment s) {
+        List<int[]> out = new ArrayList<>();
+        if (s == Segment.OLM_MOUNT) {
+            java.util.Set<Long> solid = new java.util.HashSet<>();
+            for (Voxel v : voxels(s)) solid.add(key(v.x(), v.y(), v.z()));
+            for (int y = 0; y < OLM_TOP; y++) {
+                int half = olmHalfAt(y);
+                for (int x = -half; x <= half; x++) {
+                    for (int z = -half; z <= half; z++) {
+                        if (!solid.contains(key(x, y, z))) out.add(new int[] {x, y, z});
+                    }
+                }
+            }
+        } else if (s == Segment.TRENCH_PIT) {
+            for (int z = FLAME_TRENCH_START_Z; z <= FLAME_TRENCH_END_Z; z++) {
+                for (int x = -BORE_HALF; x <= BORE_HALF; x++) {
+                    for (int y = 0; y < OLM_TOP; y++) out.add(new int[] {x, y, z});
+                }
+            }
+        }
+        return out;
+    }
+
     private static long key(int x, int y, int z) {
         return ((long) (x + 512) << 40) | ((long) (y + 512) << 20) | (z + 512);
     }
