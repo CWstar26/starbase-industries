@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SCS",
+    "C C",
+    "SCS"
+  ],
+  "key": {
+    "S": {
+      "tag": "c:plates/steel"
+    },
+    "C": {
+      "item": "spacexworks:cryo_seal"
+    }
+  },
+  "result": {
+    "id": "spacexworks:propellant_tank_casing",
+    "count": 4
+  }
+}

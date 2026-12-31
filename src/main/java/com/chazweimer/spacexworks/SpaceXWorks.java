@@ -25,9 +25,11 @@ public final class SpaceXWorks {
         com.chazweimer.spacexworks.registry.ModParts.register(modBus);
         com.chazweimer.spacexworks.registry.ModProcessing.register(modBus);
         com.chazweimer.spacexworks.registry.ModOil.register(modBus);
+        com.chazweimer.spacexworks.registry.ModFueling.register(modBus);
         ModCreativeTabs.register(modBus);
         com.chazweimer.spacexworks.dev.ProcessTestCommands.init();
         com.chazweimer.spacexworks.dev.VanillaFixTestCommands.init();
+        com.chazweimer.spacexworks.dev.Phase2TestCommands.init();
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(com.chazweimer.spacexworks.dev.DevTestCommands::register);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(com.chazweimer.spacexworks.falcon.FlightLogCommand::register);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST,

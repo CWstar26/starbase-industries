@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "spacexworks:block/propellant_tank_casing"
+    }
+  }
+}

@@ -79,6 +79,7 @@ public final class LaunchConsoleScreen extends AbstractContainerScreen<LaunchCon
         // Weather and countdown share a line so the 5 checklist steps fit above the buttons.
         int seconds = menu.countdownTicks() == 0 ? 0 : (menu.countdownTicks() + 19) / 20;
         y = line(graphics, ((flags & 256) != 0 ? "Weather NO-GO" : "Weather: GO") + "  Countdown: " + seconds, y);
+        String fuelLine = fuelingLine();
         y = line(graphics, (flags & 8192) != 0
                 ? net.minecraft.network.chat.Component.translatable("screen.spacexworks.console.static_fire_running").getString()
                 : (flags & 4096) != 0
@@ -87,7 +88,7 @@ public final class LaunchConsoleScreen extends AbstractContainerScreen<LaunchCon
                 ? "Flight: " + net.minecraft.network.chat.Component.translatable("screen.spacexworks.console.scrubbed_pad_abort").getString()
                 : (flags & 16) != 0
                 ? "Flight: " + com.chazweimer.spacexworks.falcon.FlightTimeline.clock(menu.flightSeconds()) + " " + phaseName(menu.flightPhase(), menu.flightSeconds())
-                : "Liftoff: no", y);
+                : fuelLine != null ? fuelLine : "Liftoff: no", y);
         y = line(graphics, "LOX " + menu.loxAmount() + " mB " + tier(menu.loxTier()), y);
         y = line(graphics, "RP-1 " + menu.rp1Amount() + " mB " + tier(menu.rp1Tier()), y);
         y = line(graphics, com.chazweimer.spacexworks.falcon.ConsoleLayout.altitudeLine(menu.altitude(), menu.velocity()), y);
@@ -101,6 +102,28 @@ public final class LaunchConsoleScreen extends AbstractContainerScreen<LaunchCon
         wrapped(graphics, (flags & 32) != 0
                 ? Component.translatable("screen.spacexworks.console.landing_zone", menu.zoneX() + " " + menu.zoneY() + " " + menu.zoneZ()).getString()
                 : Component.translatable("screen.spacexworks.console.landing_zone_auto").getString(), y);
+    }
+
+    /**
+     * Phase 2 fueling status for the flight line while no flight is shown: step and time left, or the scrub reason.
+     * Null when fueling is idle with no scrub, so the old "Liftoff: no" stays.
+     */
+    private String fuelingLine() {
+        var steps = com.chazweimer.spacexworks.fueling.FuelingSequence.Step.values();
+        var scrubs = com.chazweimer.spacexworks.fueling.FuelingSequence.Scrub.values();
+        int raw = menu.fuelingStep();
+        var step = steps[Math.max(0, Math.min(steps.length - 1, raw & 15))];
+        boolean paused = (raw & 16) != 0;
+        var scrub = scrubs[Math.max(0, Math.min(scrubs.length - 1, menu.fuelingScrub()))];
+        if (step.active()) {
+            return "Fuel: " + step.label() + " " + com.chazweimer.spacexworks.fueling.FuelingSequence.secondsLeft(step, menu.fuelingTicks()) + "s";
+        }
+        if (scrub != com.chazweimer.spacexworks.fueling.FuelingSequence.Scrub.NONE) {
+            return "Scrub: " + scrub.label();
+        }
+        if (step == com.chazweimer.spacexworks.fueling.FuelingSequence.Step.READY) return "Fuel: loaded, ready";
+        if (paused) return "Fuel: paused (press Countdown)";
+        return null;
     }
 
     /** Draws text wrapped to the panel width (the 10-engine status line is wider than the 176 px panel). */

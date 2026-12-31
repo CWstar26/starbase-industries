@@ -406,6 +406,33 @@ public final class FalconVehicleBlockEntity extends BlockEntity implements Conta
         return amount;
     }
 
+    /** Phase 2: tank farm fill through the fueling pump. Same tier rule, no 500 mB/t budget (the pump moves 2,000 mB/t). */
+    public int fillFromFarm(PropellantId id, int offered, boolean execute) {
+        if (id == null || !id.isFlightPropellant()) {
+            return 0;
+        }
+        boolean lox = isLox(id);
+        int need = lox ? PropellantLoad.loxMb() - loxAmount : PropellantLoad.rp1Mb() - rp1Amount;
+        int amount = Math.min(Math.max(0, offered), Math.max(0, need));
+        if (execute && amount > 0) {
+            accept(id, amount);
+            setChanged();
+        }
+        return amount;
+    }
+
+    /** Phase 2 warming: propellant loaded more than 10 minutes drops one grade (LATE to MID to EARLY). */
+    public void dropOneGrade() {
+        PropellantTier[] all = PropellantTier.values();
+        if (loxTier != null && loxAmount > 0) {
+            loxTier = com.chazweimer.spacexworks.fueling.FuelingSequence.dropGrade(loxTier, all);
+        }
+        if (rp1Tier != null && rp1Amount > 0) {
+            rp1Tier = com.chazweimer.spacexworks.fueling.FuelingSequence.dropGrade(rp1Tier, all);
+        }
+        setChanged();
+    }
+
     public static boolean isLoxFamily(PropellantId id) {
         return id != null && isLox(id);
     }

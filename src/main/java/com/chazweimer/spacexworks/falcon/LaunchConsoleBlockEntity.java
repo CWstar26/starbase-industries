@@ -35,7 +35,7 @@ import org.jetbrains.annotations.Nullable;
 
 public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuProvider {
     public static final int COUNTDOWN_TICKS = 200;
-    public static final int DATA_COUNT = 31;
+    public static final int DATA_COUNT = 34;
     public static final int PHASE_ASCENT = 0;
     public static final int PHASE_OFFSCREEN = 1;
     public static final int PHASE_LANDING = 2;
@@ -152,6 +152,33 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
         super(ModFalcon.CONSOLE_BE.get(), pos, state);
     }
 
+    // ---- Phase 2 fueling sequence (tank farm -> pumps -> cryo pipes -> strongback) ----
+    private final com.chazweimer.spacexworks.fueling.ConsoleFueling fueling =
+            new com.chazweimer.spacexworks.fueling.ConsoleFueling(this);
+
+    public com.chazweimer.spacexworks.fueling.ConsoleFueling fueling() {
+        return fueling;
+    }
+
+    public void fuelingChanged() {
+        setChanged();
+    }
+
+    /** Phase 2: strongback ports accept pipe fills only during the propellant load step. */
+    public boolean farmLoadOpen() {
+        return fueling.step() == com.chazweimer.spacexworks.fueling.FuelingSequence.Step.LOAD;
+    }
+
+    public String fuelingSerial() {
+        FalconVehicleBlockEntity v = vehicle();
+        return v != null && !v.serial().isEmpty() ? v.serial() : boosterSerial;
+    }
+
+    @Nullable
+    public BlockPos fuelingBase() {
+        return linkedBase();
+    }
+
     public static void serverTick(Level level, BlockPos pos, BlockState state, LaunchConsoleBlockEntity console) {
         if (!console.partsChecked) {
             // Pre-2x2 worlds: a lone single-block console forms its three part cells once, if there is room.
@@ -159,6 +186,10 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
             LaunchConsoleBlock.formPartsIfMissing(level, pos, state);
         }
         console.tickServer();
+        if (level instanceof ServerLevel fuelingLevel) {
+            StrongbackBlockEntity sb = console.strongback();
+            console.fueling.tick(fuelingLevel, sb == null ? null : console.linkedBase(), console.vehicle(), console.countdown > 0);
+        }
     }
 
     /** Not saved: re-checked once per load, so an old console that had no room forms its parts once the space is cleared. */
@@ -234,6 +265,13 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
     }
 
     public void requestCountdown() {
+        // Phase 2: before fueling is complete, the countdown button starts (or resumes) the fueling sequence instead.
+        if (countdown == 0 && !record && !flightOpen && !fueling.ready() && level instanceof ServerLevel server) {
+            StrongbackBlockEntity fsb = strongback();
+            String msg = fueling.start(server, fsb == null ? null : linkedBase(), vehicle());
+            FalconMessages.chat(server, worldPosition, Component.literal(msg));
+            return;
+        }
         if (countdown == 0 && !record && !flightOpen && level instanceof ServerLevel server) {
             FalconVehicleBlockEntity v = vehicle();
             if (v != null && v.enginesMounted() && !cartridgeLoaded()) {
@@ -304,6 +342,7 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
             if (!umbilicalsConnected()) {
                 toggleUmbilicals();
             }
+            fueling.testSkipToReady(); // TEST SHORTCUT: skips the tank farm fueling sequence
             requestCountdown();
         }
         if (countdown > 0 && countdown == COUNTDOWN_TICKS) {
@@ -321,6 +360,7 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
     }
 
     public void abortCountdown() {
+        fueling.pause();
         if (countdown > 0) {
             countdown = 0;
             setChanged();
@@ -772,6 +812,10 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
             case 28 -> zone == null ? 0 : zone.getY();
             case 29 -> zone == null ? 0 : zone.getZ() >> 16;
             case 30 -> zone == null ? 0 : zone.getZ() & 0xFFFF;
+            // Phase 2 fueling: step, ticks in step, scrub reason.
+            case 31 -> fueling.step().ordinal() | (fueling.paused() ? 16 : 0);
+            case 32 -> fueling.ticks();
+            case 33 -> fueling.scrub().ordinal();
             default -> index >= 14 && index < 24 ? engines[index - 14].code : 0;
         };
     }
@@ -938,6 +982,7 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
         milestones = 0;
         heldTicks = 0;
         vehicle.prepareForLaunch();
+        fueling.reset();
         server.removeBlock(vehiclePos, false);
         roastPad(server, vehiclePos);
         StrongbackBlockEntity sb = strongback();
@@ -1210,6 +1255,7 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         net.minecraft.world.ContainerHelper.saveAllItems(tag, slots.getItems(), registries);
+        fueling.save(tag);
         tag.putBoolean("Toggle", toggle);
         tag.putBoolean("WasPowered", wasPowered);
         tag.putInt("Countdown", countdown);
@@ -1268,6 +1314,7 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         slots.clearContent();
+        fueling.load(tag);
         net.minecraft.world.ContainerHelper.loadAllItems(tag, slots.getItems(), registries);
         link.decode(tag.contains("LinkedStrongback") ? tag.getIntArray("LinkedStrongback") : null);
         toggle = tag.getBoolean("Toggle");

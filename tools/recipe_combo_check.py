@@ -84,7 +84,7 @@ for f in glob.glob(os.path.join(JAVA, "registry", "*.java")):
     items |= set(re.findall(r'ITEMS\.register\("([a-z0-9_]+)"', src))
 for p in re.findall(r'^\s+[A-Z0-9_]+\("([a-z0-9_]+)", Role\.', open(os.path.join(JAVA, "propellant/PropellantId.java")).read(), re.M):
     items.add(p + "_bucket")
-for _reg in ("registry/ModProcessing.java", "registry/ModOil.java"):
+for _reg in ("registry/ModProcessing.java", "registry/ModOil.java", "registry/ModFueling.java"):
     items |= set(re.findall(r'\bblock\("([a-z0-9_]+)"', open(os.path.join(JAVA, _reg)).read()))
 items |= {"liquid_nitrogen_bucket", "crude_oil_bucket"}  # registered through a shared helper
 for _spec in re.findall(r'^\s+[A-Z_]+\("([a-z0-9_]+)", \d+, \d+, \d+, \d+\);?', 

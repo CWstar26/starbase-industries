@@ -117,6 +117,18 @@ public final class LaunchConsoleMenu extends AbstractContainerMenu {
         return (data[29] << 16) | (data[30] & 0xFFFF);
     }
 
+    public int fuelingStep() {
+        return data[31];
+    }
+
+    public int fuelingTicks() {
+        return data[32];
+    }
+
+    public int fuelingScrub() {
+        return data[33];
+    }
+
     public int engineCode(int slot) {
         return data[14 + slot];
     }

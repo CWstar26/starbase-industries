@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "spacexworks:block/fueling_pump"
+    }
+  }
+}

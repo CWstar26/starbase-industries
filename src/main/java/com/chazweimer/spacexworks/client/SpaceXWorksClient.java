@@ -64,6 +64,8 @@ public final class SpaceXWorksClient {
         event.register(com.chazweimer.spacexworks.registry.ModProcessing.MENU.get(), ProcessScreen::new);
         event.register(com.chazweimer.spacexworks.registry.ModOil.PUMP_JACK_MENU.get(), PumpJackScreen::new);
         event.register(com.chazweimer.spacexworks.registry.ModOil.CHILLER_MENU.get(), ChillerScreen::new);
+        event.register(com.chazweimer.spacexworks.registry.ModFueling.TANK_MENU.get(), TankFarmScreen::new);
+        event.register(com.chazweimer.spacexworks.registry.ModFueling.PUMP_MENU.get(), FuelingPumpScreen::new);
         event.register(ModMerlin.TEST_STAND_CONTROLLER_MENU.get(), TestStandControllerScreen::new);
         event.register(ModFalcon.VEHICLE_MENU.get(), FalconVehicleScreen::new);
         event.register(ModFalcon.CONSOLE_MENU.get(), LaunchConsoleScreen::new);

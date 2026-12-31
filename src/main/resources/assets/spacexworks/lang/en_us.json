@@ -260,5 +260,12 @@
   "screen.spacexworks.processing.air_ln2": "Input: Air from the world",
   "screen.spacexworks.processing.mode_lox": "Mode: LOX",
   "screen.spacexworks.processing.mode_ln2": "Mode: LN2",
-  "message.spacexworks.processing.mode_locked": "Empty the output tank before switching between LOX and liquid nitrogen."
+  "message.spacexworks.processing.mode_locked": "Empty the output tank before switching between LOX and liquid nitrogen.",
+  "block.spacexworks.propellant_tank_casing": "Propellant Tank Casing",
+  "block.spacexworks.propellant_tank_controller": "Propellant Storage Tank Controller",
+  "block.spacexworks.fueling_pump": "Fueling Pump",
+  "block.spacexworks.cryo_pipe": "Cryo Pipe",
+  "tooltip.spacexworks.propellant_tank": "3 wide, 3 deep, 4 tall. Holds 1,000,000 mB of one fluid: RP-1, LOX or LN2.",
+  "tooltip.spacexworks.fueling_pump": "Moves 2,000 mB/t at 200 RF/t from the tank farm to the pad.",
+  "tooltip.spacexworks.cryo_pipe": "Carries propellant and LN2 up to 64 blocks from the tank farm to the pad."
 }

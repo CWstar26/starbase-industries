@@ -121,14 +121,17 @@ public final class StrongbackBlockEntity extends BlockEntity implements net.mine
         return base == null ? null : base.power;
     }
 
-    /** Fueling through a port follows the same rule as the tank pull: mated rocket and umbilicals connected. */
+    /**
+     * Fueling through a port: mated rocket and umbilicals connected. Phase 2: only while the linked console is in the
+     * propellant load step, so pipes pushing into the port cannot skip the purge and chilldown.
+     */
     @Nullable
     FalconVehicleBlockEntity fuelTarget() {
         StrongbackBlockEntity base = baseEntity();
         if (base == null) return null;
         FalconVehicleBlockEntity vehicle = base.vehicle();
         LaunchConsoleBlockEntity console = base.console();
-        return vehicle != null && console != null && console.umbilicalsConnected() ? vehicle : null;
+        return vehicle != null && console != null && console.umbilicalsConnected() && console.farmLoadOpen() ? vehicle : null;
     }
 
     private final class PortFluid implements net.neoforged.neoforge.fluids.capability.IFluidHandler {
@@ -237,15 +240,8 @@ public final class StrongbackBlockEntity extends BlockEntity implements net.mine
     }
 
     private void fuel() {
-        FalconVehicleBlockEntity vehicle = vehicle();
-        if (vehicle == null || level == null) {
-            return;
-        }
-        LaunchConsoleBlockEntity console = console();
-        if (console == null || !console.umbilicalsConnected()) {
-            return;
-        }
-        vehicle.pullPropellant(level, worldPosition);
+        // Phase 2: the strongback no longer pulls propellant from tanks beside it. The Falcon is fueled from the
+        // tank farm through fueling pumps and cryo pipes, driven by the launch console's fueling sequence.
     }
 
     @Nullable
