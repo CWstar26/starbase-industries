@@ -40,6 +40,17 @@ public final class WorksRecipes {
     }
 
     static {
+        // Precision Machining Center (locked: 15 s, 150 RF/t). "Keeps the simple parts." My choice, not locked: which
+        // parts and inputs (same inputs as their crafting recipes).
+        add(WorksKind.MACHINING_CENTER, "steel_gear", Phase3Tuning.MACHINING_SECONDS, "spacexworks:steel_gear", 1, null,
+                false, tag("c:plates/steel", 3), tag("c:rods/steel", 1));
+        add(WorksKind.MACHINING_CENTER, "valve", Phase3Tuning.MACHINING_SECONDS, "spacexworks:valve", 1, null,
+                false, tag("c:rods/steel", 1), tag("c:plates/steel", 2), tag("c:plates/copper", 1));
+        add(WorksKind.MACHINING_CENTER, "cryo_seal", Phase3Tuning.MACHINING_SECONDS, "spacexworks:cryo_seal", 1, null,
+                false, tag("c:plates/steel", 1), tag("spacexworks:cryo_sealants", 1));
+        add(WorksKind.MACHINING_CENTER, "nozzle_extension", Phase3Tuning.MACHINING_SECONDS, "spacexworks:nozzle_extension", 1,
+                null, false, tag("c:plates/steel", 5), tag("c:plates/copper", 2));
+
         // Steel Forge (locked): 2 iron + 1 coal -> 1 steel ingot, 10 s.
         add(WorksKind.STEEL_FORGE, "steel_ingot", Phase3Tuning.STEEL_FORGE_SECONDS, "spacexworks:steel_ingot", 1, null,
                 false, tag("c:ingots/iron", 2), item("minecraft:coal", 1));

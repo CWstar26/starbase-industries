@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BWB",
+    "GCG",
+    "SSS"
+  ],
+  "key": {
+    "B": { "item": "spacexworks:circuit_board" },
+    "W": { "item": "spacexworks:wiring_harness" },
+    "G": { "item": "spacexworks:steel_gear" },
+    "C": { "item": "spacexworks:precision_machining_center_casing" },
+    "S": { "tag": "c:plates/steel" }
+  },
+  "result": { "id": "spacexworks:precision_machining_center_controller", "count": 1 }
+}

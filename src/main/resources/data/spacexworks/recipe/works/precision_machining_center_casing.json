@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SPS",
+    "PGP",
+    "SPS"
+  ],
+  "key": {
+    "S": { "tag": "c:plates/steel" },
+    "P": { "item": "minecraft:polished_andesite" },
+    "G": { "item": "minecraft:glass" }
+  },
+  "result": { "id": "spacexworks:precision_machining_center_casing", "count": 8 }
+}
