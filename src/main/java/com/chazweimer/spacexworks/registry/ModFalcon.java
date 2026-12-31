@@ -62,6 +62,8 @@ public final class ModFalcon {
     /** Wrench (art: Graphics Lead, 2d0d664). Plain tool item for now; no behaviour defined yet. */
     public static final DeferredHolder<Item, Item> WRENCH = ITEMS.register("wrench", () -> new Item(new Item.Properties().stacksTo(1)));
     public static final DeferredHolder<Item, Item> FAIRING = item("payload_fairing");
+    /** Payload: payload bay output (fairing + mission patch). Goes in the Falcon 9 fairing slot. */
+    public static final DeferredHolder<Item, Item> PAYLOAD = item("payload");
     public static final DeferredHolder<Item, Item> FINS = item("grid_fins");
     public static final DeferredHolder<Item, Item> LEGS = item("landing_legs");
     public static final DeferredHolder<Item, Item> LOX_TANK = item("lox_tank");

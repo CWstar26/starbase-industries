@@ -53,7 +53,7 @@ public final class WorksRecipes {
     static {
         // Payload bay (locked: 30 s, 200 RF/t). My choice, not locked: integrates a payload fairing with a mission
         // patch; the patch stays in the bay (catalyst).
-        add(WorksKind.PAYLOAD_BAY, "payload_integration", Phase3Tuning.PAYLOAD_SECONDS, "spacexworks:payload_fairing", 1,
+        add(WorksKind.PAYLOAD_BAY, "payload_integration", Phase3Tuning.PAYLOAD_SECONDS, "spacexworks:payload", 1,
                 null, true, item("spacexworks:payload_fairing", 1), item("spacexworks:mission_patch", 1));
 
         // Fairing station (locked: 1 pair per 60 s, 150 RF/t). My choice, not locked: inputs are the vanilla-fallback

@@ -298,7 +298,13 @@ public final class FalconVehicleBlockEntity extends BlockEntity implements Conta
     }
 
     public boolean fairingAttached() {
-        return items.get(SLOT_FAIRING).is(ModFalcon.FAIRING.get());
+        // A payload (fairing integrated with a mission patch) is still a fairing on the rocket.
+        ItemStack s = items.get(SLOT_FAIRING);
+        return s.is(ModFalcon.FAIRING.get()) || s.is(ModFalcon.PAYLOAD.get());
+    }
+
+    public boolean payloadLoaded() {
+        return items.get(SLOT_FAIRING).is(ModFalcon.PAYLOAD.get());
     }
 
     public int averageEfficiency() {
@@ -527,6 +533,12 @@ public final class FalconVehicleBlockEntity extends BlockEntity implements Conta
         };
     }
 
+    /** Returned fairing slot gets back what flew: a payload if one was loaded, else a plain fairing. */
+    public void giveFairing(boolean payload) {
+        items.set(SLOT_FAIRING, new ItemStack(payload ? ModFalcon.PAYLOAD.get() : ModFalcon.FAIRING.get()));
+        setChanged();
+    }
+
     public void giveAttachment(int slot) {
         ItemStack stack = ItemStack.EMPTY;
         if (slot == SLOT_FAIRING) {
@@ -694,7 +706,7 @@ public final class FalconVehicleBlockEntity extends BlockEntity implements Conta
             return MerlinData.installable(stack) && MerlinData.typeOf(stack) == MerlinType.SEA_LEVEL && swapTarget() >= 0;
         }
         if (slot == SLOT_FAIRING) {
-            return stack.is(ModFalcon.FAIRING.get());
+            return stack.is(ModFalcon.FAIRING.get()) || stack.is(ModFalcon.PAYLOAD.get());
         }
         if (slot == SLOT_FINS) {
             return stack.is(ModFalcon.FINS.get());

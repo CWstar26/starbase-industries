@@ -74,6 +74,8 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
     @Nullable
     private PropellantTier savedRp1Tier;
     private boolean fairing;
+    /** Payload item was in the fairing slot at liftoff. */
+    private boolean payload;
     private boolean fins;
     private boolean legs;
     private int remaining = -1;
@@ -789,6 +791,9 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
         if (linked()) {
             flags |= 32768;
         }
+        if (vehicle != null && vehicle.payloadLoaded()) {
+            flags |= 65536;
+        }
         if (vehicle != null && vehicle.enginesMounted() && cartridgeLoaded()) {
             flags |= 1024;
         }
@@ -1057,6 +1062,7 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
         savedLoxTier = vehicle.loxTier();
         savedRp1Tier = vehicle.rp1Tier();
         fairing = vehicle.fairingAttached();
+        payload = vehicle.payloadLoaded();
         fins = vehicle.getItem(FalconVehicleBlockEntity.SLOT_FINS).is(ModFalcon.FINS.get());
         legs = vehicle.getItem(FalconVehicleBlockEntity.SLOT_LEGS).is(ModFalcon.LEGS.get());
         padPos = vehicle.getBlockPos().immutable();
@@ -1112,7 +1118,7 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
             vehicle.giveEngine(slot, stack);
         }
         if (fairing && LandingReturn.returnsFairing(flown)) {
-            vehicle.giveAttachment(FalconVehicleBlockEntity.SLOT_FAIRING);
+            vehicle.giveFairing(payload);
         }
         if (fins) {
             vehicle.giveAttachment(FalconVehicleBlockEntity.SLOT_FINS);
@@ -1147,7 +1153,7 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
             Block.popResource(server, pos, stack);
         }
         if (fairing && LandingReturn.returnsFairing(flown)) {
-            Block.popResource(server, pos, new ItemStack(ModFalcon.FAIRING.get()));
+            Block.popResource(server, pos, new ItemStack(payload ? ModFalcon.PAYLOAD.get() : ModFalcon.FAIRING.get()));
         }
         if (fins) {
             Block.popResource(server, pos, new ItemStack(ModFalcon.FINS.get(),
@@ -1294,6 +1300,7 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
             tag.putString("Rp1Tier", savedRp1Tier.name());
         }
         tag.putBoolean("Fairing", fairing);
+        tag.putBoolean("Payload", payload);
         tag.putBoolean("Fins", fins);
         tag.putBoolean("Legs", legs);
         tag.putInt("Remaining", remaining);
@@ -1349,6 +1356,7 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
         savedLoxTier = tier(tag, "LoxTier");
         savedRp1Tier = tier(tag, "Rp1Tier");
         fairing = tag.getBoolean("Fairing");
+        payload = tag.getBoolean("Payload");
         fins = tag.getBoolean("Fins");
         legs = tag.getBoolean("Legs");
         remaining = tag.contains("Remaining") ? tag.getInt("Remaining") : -1;
