@@ -330,7 +330,7 @@
   "block.spacexworks.telemetry_station_controller": "Telemetry Station Controller",
   "block.spacexworks.telemetry_station_casing": "Telemetry Station Casing",
   "tooltip.spacexworks.works.telemetry_station": "2 wide, 2 deep, 4 tall. Tracks launch consoles within 512 blocks at 60 RF/t.",
-  "screen.spacexworks.works.telemetry.consoles": "Consoles in range: %s, in flight: %s (range %s blocks)",
+  "screen.spacexworks.works.telemetry.consoles": "Consoles: %s, flying: %s, range %s",
   "screen.spacexworks.works.telemetry.flight": "Nearest flight: altitude %s, speed %s m/s",
   "block.spacexworks.payload_bay_controller": "Payload Integration Bay Controller",
   "block.spacexworks.payload_bay_casing": "Payload Integration Bay Casing",
@@ -352,7 +352,7 @@
   "block.spacexworks.mission_control_display_casing": "Mission Control Display Casing",
   "tooltip.spacexworks.works.mission_control_display": "Wall from 3x1x2 up to 7x1x4. Link it to a launch console with a wrench, up to 128 blocks. Uses 20 RF/t.",
   "screen.spacexworks.works.display.linked": "Console: linked",
-  "screen.spacexworks.works.display.unlinked": "Console: not linked. Wrench the console, then this display.",
+  "screen.spacexworks.works.display.unlinked": "Not linked. Wrench console, then display.",
   "block.spacexworks.deluge_water_tank_controller": "Deluge Water Tank Controller",
   "block.spacexworks.deluge_water_tank_casing": "Deluge Water Tank Casing",
   "block.spacexworks.deluge_pressurizer": "Deluge Pressurizer (Modified Raptor)",
@@ -362,5 +362,5 @@
   "tooltip.spacexworks.works.deluge_pressurizer": "Modified Raptor. Turns liquid nitrogen into gas that pushes deluge water out. Holds 20,000 mB LN2.",
   "screen.spacexworks.works.deluge.water": "Water: %s / %s mB",
   "screen.spacexworks.works.deluge.ln2": "Liquid nitrogen: %s / %s mB",
-  "screen.spacexworks.works.deluge.use": "Per launch: %s mB water and %s mB LN2"
+  "screen.spacexworks.works.deluge.use": "Each launch: %s mB water, %s mB LN2"
 }
