@@ -56,6 +56,9 @@ public final class TowerCatch implements StarshipCatch.Handler {
         }
         pad.announce((booster ? "Booster caught by the chopsticks at Y+" : "Ship caught by the chopsticks at Y+")
                 + pad.carriageY() + (booster ? ". Super Heavy set down on the OLM." : ". Ship stacked on the booster."));
+        // Locked (Chaz, Dec 30, 9:59 PM): after a successful booster catch the carriage rises on its own to the ship
+        // catch height and opens its arms. A missed booster catch returns above, so the carriage stays put.
+        if (booster) pad.startShipCatchRaise();
         return true;
     }
 }

@@ -44,6 +44,7 @@ public final class PadFabricatorBlockEntity extends BlockEntity {
     private final int[] arm = {0, 0}; // 0 OPEN, 1 PARTIAL, 2 CLOSED
     public final StarshipFueling fueling = new StarshipFueling(this);
     private int launchCountdown = -1;
+    private final CarriageSequence carriageSeq = new CarriageSequence();
 
     public PadFabricatorBlockEntity(BlockPos pos, BlockState state) {
         super(ModStarship.FABRICATOR_BE.get(), pos, state);
@@ -92,6 +93,7 @@ public final class PadFabricatorBlockEntity extends BlockEntity {
             be.setChanged();
         }
         be.fueling.tick(level);
+        be.tickCarriage();
         if (be.launchCountdown >= 0) {
             be.launchCountdown--;
             if (be.launchCountdown < 0) be.liftoff();
@@ -279,7 +281,40 @@ public final class PadFabricatorBlockEntity extends BlockEntity {
         return s == 2 ? "CLOSED" : s == 1 ? "PARTIAL" : "OPEN";
     }
 
+    /**
+     * Starts the automatic rise to the ship catch height after a successful booster catch, opening both arms so they
+     * are ready for the ship. Speed: see {@link CarriageSequence#TICKS_PER_BLOCK} (my choice, not locked).
+     */
+    public void startShipCatchRaise() {
+        setArm(0, CarriageSequence.ARM_OPEN);
+        setArm(1, CarriageSequence.ARM_OPEN);
+        int from = carriageY;
+        if (carriageSeq.start(carriageY)) {
+            announce("Chopsticks open. Carriage rising on its own from Y+" + from + " to the ship catch height Y+"
+                    + PadLayout.SHIP_CATCH_Y + ".");
+        } else {
+            announce("Chopsticks open. Carriage already at the ship catch height Y+" + carriageY + ".");
+        }
+        setChanged();
+    }
+
+    public boolean carriageAutoMoving() { return carriageSeq.moving(); }
+
+    private void tickCarriage() {
+        if (!carriageSeq.moving()) return;
+        int next = carriageSeq.tick(carriageY);
+        if (next == Integer.MIN_VALUE) return;
+        carriageY = next;
+        sync();
+        if (!carriageSeq.moving()) {
+            announce("Carriage reached the ship catch height Y+" + carriageY + ", arms "
+                    + armName(arm[0]) + "/" + armName(arm[1]) + ", waiting for the ship.");
+        }
+    }
+
+    /** Manual set (test command). Cancels any automatic rise. */
     public void setCarriageY(int y) {
+        carriageSeq.cancel();
         carriageY = Math.max(PadLayout.CARRIAGE_MIN, Math.min(PadLayout.CARRIAGE_MAX, y));
         sync();
     }
@@ -294,6 +329,7 @@ public final class PadFabricatorBlockEntity extends BlockEntity {
     }
 
     public void announce(String text) {
+        com.chazweimer.spacexworks.SpaceXWorks.LOGGER.info("[Pad B {}] {}", worldPosition.toShortString(), text);
         if (level instanceof ServerLevel server) {
             for (var p : server.players()) {
                 if (p.blockPosition().distSqr(worldPosition) < 512 * 512) p.sendSystemMessage(Component.literal(text));
@@ -379,6 +415,7 @@ public final class PadFabricatorBlockEntity extends BlockEntity {
         tag.putInt("Arm0", arm[0]);
         tag.putInt("Arm1", arm[1]);
         tag.putInt("Countdown", launchCountdown);
+        carriageSeq.save(tag);
         fueling.save(tag);
     }
 
@@ -395,6 +432,7 @@ public final class PadFabricatorBlockEntity extends BlockEntity {
         arm[1] = tag.getInt("Arm1");
         launchCountdown = tag.contains("Countdown") ? tag.getInt("Countdown") : -1;
         fueling.load(tag);
+        carriageSeq.load(tag);
     }
 
     @Override
