@@ -425,6 +425,16 @@ public final class LaunchConsoleBlockEntity extends BlockEntity implements MenuP
         return flightOpen;
     }
 
+    /** Telemetry altitude in blocks (Phase 3 telemetry station and mission control display). */
+    public int altitude() {
+        return altitude;
+    }
+
+    /** Telemetry speed in blocks per second. */
+    public int velocity() {
+        return velocity;
+    }
+
     private void tickFlightClock(ServerLevel server) {
         long now = server.getGameTime();
         long gap = lastGameTime <= 0 ? 1 : now - lastGameTime;

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IRI",
+    "BCB",
+    "SWS"
+  ],
+  "key": {
+    "I": { "tag": "c:ingots/iron" },
+    "R": { "item": "minecraft:lightning_rod" },
+    "B": { "item": "spacexworks:circuit_board" },
+    "C": { "item": "spacexworks:telemetry_station_casing" },
+    "S": { "tag": "c:plates/steel" },
+    "W": { "item": "spacexworks:wiring_harness" }
+  },
+  "result": { "id": "spacexworks:telemetry_station_controller", "count": 1 }
+}

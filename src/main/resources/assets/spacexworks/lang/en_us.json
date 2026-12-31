@@ -326,5 +326,10 @@
   "block.spacexworks.fairing_station_casing": "Fairing Station Casing",
   "block.spacexworks.avionics_bench": "Avionics Bench",
   "tooltip.spacexworks.works.fairing_station": "3 wide, 3 deep, 2 tall. Lays up 1 payload fairing pair in 60 s at 150 RF/t.",
-  "tooltip.spacexworks.works.avionics_bench": "Single block. Builds 1 engine controller in 30 s at 80 RF/t."
+  "tooltip.spacexworks.works.avionics_bench": "Single block. Builds 1 engine controller in 30 s at 80 RF/t.",
+  "block.spacexworks.telemetry_station_controller": "Telemetry Station Controller",
+  "block.spacexworks.telemetry_station_casing": "Telemetry Station Casing",
+  "tooltip.spacexworks.works.telemetry_station": "2 wide, 2 deep, 4 tall. Tracks launch consoles within 512 blocks at 60 RF/t.",
+  "screen.spacexworks.works.telemetry.consoles": "Consoles in range: %s, in flight: %s (range %s blocks)",
+  "screen.spacexworks.works.telemetry.flight": "Nearest flight: altitude %s, speed %s m/s"
 }

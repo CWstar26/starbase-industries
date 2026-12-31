@@ -123,6 +123,7 @@ public class WorksBlockEntity extends BlockEntity implements MenuProvider, Machi
             case PROCESS -> tickProcess();
             case GENERATOR -> tickGenerator();
             case STANDBY -> tickStandby();
+            case TELEMETRY -> tickTelemetry();
             default -> status = formed ? Status.IDLE : Status.UNFORMED;
         }
     }
@@ -225,6 +226,45 @@ public class WorksBlockEntity extends BlockEntity implements MenuProvider, Machi
         ItemStack s = items.getStackInSlot(0);
         return s.is(com.chazweimer.spacexworks.registry.ModFalcon.VEHICLE_ITEM.get())
                 && com.chazweimer.spacexworks.falcon.BoosterHistory.flights(s) > 0;
+    }
+
+    // ---------------------------------------------------------------- telemetry
+
+    protected int tracked, trackedAltitude, trackedVelocity, trackedFlights;
+
+    /**
+     * Telemetry station (locked: 60 RF/t, 512-block range). My choice, not locked: it tracks launch consoles within
+     * 512 blocks and reports how many are in a flight, plus the altitude and speed of the nearest one in flight.
+     */
+    private void tickTelemetry() {
+        if (!formed) { status = Status.UNFORMED; return; }
+        if (energy < kind.rfPerTick) { status = Status.NO_POWER; return; }
+        energy -= kind.rfPerTick;
+        status = Status.RUNNING;
+        if (level instanceof net.minecraft.server.level.ServerLevel server && level.getGameTime() % 10 == 0) scanConsoles(server, null);
+    }
+
+    protected void scanConsoles(net.minecraft.server.level.ServerLevel server, @Nullable BlockPos only) {
+        int count = 0, flights = 0;
+        double best = Double.MAX_VALUE;
+        int alt = 0, vel = 0;
+        double range = (double) Phase3Tuning.TELEMETRY_RANGE * Phase3Tuning.TELEMETRY_RANGE;
+        for (BlockPos p : com.chazweimer.spacexworks.falcon.ConsoleIndex.consoles(server)) {
+            if (only != null && !only.equals(p)) continue;
+            if (!server.isLoaded(p)) continue;
+            if (!(server.getBlockEntity(p) instanceof com.chazweimer.spacexworks.falcon.LaunchConsoleBlockEntity c)) continue;
+            double d = p.distSqr(worldPosition);
+            if (only == null && d > range) continue;
+            count++;
+            if (c.flightOpen()) {
+                flights++;
+                if (d < best) { best = d; alt = c.altitude(); vel = c.velocity(); }
+            }
+        }
+        tracked = count;
+        trackedFlights = flights;
+        trackedAltitude = alt;
+        trackedVelocity = vel;
     }
 
     // ---------------------------------------------------------------- generator
@@ -486,8 +526,9 @@ public class WorksBlockEntity extends BlockEntity implements MenuProvider, Machi
                 case D_TOTAL -> processTicks(r);
                 case D_STATUS -> status.ordinal();
                 case D_KIND -> kind.ordinal();
-                case D_MODE -> mode;
-                case D_BURN_LEFT -> burnLeft;
+                case D_MODE -> (kind.role == WorksKind.Role.TELEMETRY || kind.role == WorksKind.Role.DISPLAY) ? trackedFlights : mode;
+                case D_BURN_LEFT -> (kind.role == WorksKind.Role.TELEMETRY || kind.role == WorksKind.Role.DISPLAY)
+                        ? trackedVelocity : burnLeft;
                 case D_BURN_TOTAL -> burnTotal;
                 case D_EXTRA_LO -> extra() & 0x7FFF;
                 case D_EXTRA_HI -> (extra() >> 15) & 0x7FFF;
@@ -501,6 +542,7 @@ public class WorksBlockEntity extends BlockEntity implements MenuProvider, Machi
     };
 
     protected int extra() {
+        if (kind.role == WorksKind.Role.TELEMETRY || kind.role == WorksKind.Role.DISPLAY) return tracked;
         if (kind.role == WorksKind.Role.STANDBY) {
             ItemStack s = items.getStackInSlot(0);
             if (!s.is(com.chazweimer.spacexworks.registry.ModFalcon.VEHICLE_ITEM.get())) return 0;
@@ -508,7 +550,10 @@ public class WorksBlockEntity extends BlockEntity implements MenuProvider, Machi
         }
         return 0;
     }
-    protected int extra2() { return 0; }
+    protected int extra2() {
+        if (kind.role == WorksKind.Role.TELEMETRY || kind.role == WorksKind.Role.DISPLAY) return trackedAltitude;
+        return 0;
+    }
 
     @Override public Component getDisplayName() {
         return Component.translatable("block.spacexworks." + kind.controllerPath());

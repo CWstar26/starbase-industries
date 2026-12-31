@@ -14,6 +14,12 @@ public final class ConsoleIndex {
 
     private ConsoleIndex() {}
 
+    /** Loaded launch consoles in this level (copy). */
+    public static java.util.List<BlockPos> consoles(ServerLevel level) {
+        Set<BlockPos> set = CONSOLES.get(level);
+        return set == null ? java.util.List.of() : new java.util.ArrayList<>(set);
+    }
+
     public static void add(ServerLevel level, BlockPos pos) {
         CONSOLES.computeIfAbsent(level, key -> new HashSet<>()).add(pos.immutable());
     }

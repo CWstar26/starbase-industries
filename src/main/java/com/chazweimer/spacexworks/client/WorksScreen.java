@@ -105,6 +105,11 @@ public final class WorksScreen extends AbstractContainerScreen<WorksMenu> {
         if (kind.role == WorksKind.Role.GENERATOR) {
             text(g, Component.translatable("screen.spacexworks.works.burn", n(menu.get(WorksBlockEntity.D_BURN_LEFT) / 20)).getString(), 51);
             text(g, Component.translatable("screen.spacexworks.works.fuel_slot").getString(), 76);
+        } else if (kind.role == WorksKind.Role.TELEMETRY) {
+            text(g, Component.translatable("screen.spacexworks.works.telemetry.consoles", n(menu.extra()),
+                    n(menu.get(WorksBlockEntity.D_MODE)), n(Phase3Tuning.TELEMETRY_RANGE)).getString(), 51);
+            text(g, Component.translatable("screen.spacexworks.works.telemetry.flight", n(menu.get(WorksBlockEntity.D_EXTRA2)),
+                    n(menu.get(WorksBlockEntity.D_BURN_LEFT))).getString(), 76);
         } else if (kind.role == WorksKind.Role.STANDBY) {
             int e = menu.extra();
             String line = e == 0 ? Component.translatable("screen.spacexworks.works.recovery.empty").getString()

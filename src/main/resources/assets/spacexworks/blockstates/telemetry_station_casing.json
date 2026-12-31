@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "spacexworks:block/telemetry_station_casing"
+    }
+  }
+}
