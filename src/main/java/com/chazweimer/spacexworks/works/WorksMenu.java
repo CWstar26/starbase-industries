@@ -67,11 +67,13 @@ public final class WorksMenu extends AbstractContainerMenu {
             addSlot(new SlotItemHandler(items, 0, 111, SLOT_Y));
             return;
         }
-        for (int i = 0; i < WorksBlockEntity.INPUT_SLOTS; i++) {
-            addSlot(new SlotItemHandler(items, i, 30 + i * 18, SLOT_Y));
+        int shown = inputSlotsShown(kind);
+        int x0 = shown > 4 ? 12 : 30;
+        for (int i = 0; i < shown; i++) {
+            addSlot(new SlotItemHandler(items, i, x0 + i * 18, SLOT_Y));
         }
         if (kind == WorksKind.PRINTER_3D) addSlot(new SlotItemHandler(items, WorksBlockEntity.SLOT_TEMPLATE, 120, SLOT_Y));
-        addSlot(new SlotItemHandler(items, WorksBlockEntity.SLOT_OUTPUT, 180, SLOT_Y) {
+        addSlot(new SlotItemHandler(items, WorksBlockEntity.SLOT_OUTPUT, shown > 4 ? 204 : 180, SLOT_Y) {
             @Override public boolean mayPlace(ItemStack stack) { return false; }
         });
     }
@@ -83,13 +85,17 @@ public final class WorksMenu extends AbstractContainerMenu {
         for (int col = 0; col < 9; col++) addSlot(new Slot(inventory, col, INV_X + 18 * col, HOTBAR_Y));
     }
 
+    public static int inputSlotsShown(WorksKind kind) {
+        return kind == WorksKind.ENGINE_BAY ? 9 : 4;
+    }
+
     public WorksKind kind() { return kind; }
     public int get(int index) { return data.get(index); }
     public int extra() { return (get(WorksBlockEntity.D_EXTRA_HI) << 15) | (get(WorksBlockEntity.D_EXTRA_LO) & 0x7FFF); }
 
     @Override
     public boolean clickMenuButton(Player player, int id) {
-        if (id == BUTTON_MODE && machine != null && machine.kind() == WorksKind.ROLLING_MILL) {
+        if (id == BUTTON_MODE && machine != null && (machine.kind() == WorksKind.ROLLING_MILL || machine.kind() == WorksKind.ENGINE_BAY)) {
             machine.cycleMode();
             return true;
         }

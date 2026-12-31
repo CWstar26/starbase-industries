@@ -115,4 +115,26 @@ class Phase3Test {
         assertTrue(Files.exists(RES.resolve("data/spacexworks/recipe/works/ground_support_generator_controller.json")));
         assertTrue(Files.exists(RES.resolve("assets/spacexworks/blockstates/ground_support_generator_controller.json")));
     }
+
+    @Test
+    void lockedMachiningAndEngineBayNumbers() {
+        assertEquals(3, WorksKind.MACHINING_CENTER.width);
+        assertEquals(2, WorksKind.MACHINING_CENTER.height);
+        assertEquals(150, Phase3Tuning.MACHINING_RF_PER_TICK);
+        assertEquals(15, Phase3Tuning.MACHINING_SECONDS);
+        assertEquals(4, WorksRecipes.forKind(WorksKind.MACHINING_CENTER).size());
+        assertEquals(5, WorksKind.ENGINE_BAY.width);
+        assertEquals(5, WorksKind.ENGINE_BAY.depth);
+        assertEquals(4, WorksKind.ENGINE_BAY.height);
+        assertEquals(300, Phase3Tuning.ENGINE_BAY_RF_PER_TICK);
+        var bay = WorksRecipes.forKind(WorksKind.ENGINE_BAY);
+        assertEquals(3, bay.size());
+        assertEquals(60, bay.get(0).seconds());
+        assertEquals(60, bay.get(1).seconds());
+        assertEquals(120, bay.get(2).seconds());
+        assertEquals("spacexworks:raptor_placeholder", bay.get(2).output());
+        assertEquals(9, bay.get(0).inputs().size());
+        assertEquals(9, WorksBlockEntity.INPUT_SLOTS);
+        assertTrue(Files.exists(RES.resolve("assets/spacexworks/textures/item/raptor_placeholder.png")));
+    }
 }

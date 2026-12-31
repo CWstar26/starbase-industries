@@ -25,11 +25,15 @@ public final class WorksScreen extends AbstractContainerScreen<WorksMenu> {
 
     private static String n(int value) { return String.format(Locale.ROOT, "%,d", value); }
 
+    private boolean hasModeButton() {
+        return menu.kind() == WorksKind.ROLLING_MILL || menu.kind() == WorksKind.ENGINE_BAY;
+    }
+
     private static final int BTN_X = 104, BTN_Y = 76, BTN_W = 62, BTN_H = 12;
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
-        if (menu.kind() == WorksKind.ROLLING_MILL && button == 0
+        if (hasModeButton() && button == 0
                 && mx >= leftPos + BTN_X && mx < leftPos + BTN_X + BTN_W && my >= topPos + BTN_Y && my < topPos + BTN_Y + BTN_H) {
             minecraft.gameMode.handleInventoryButtonClick(menu.containerId, WorksMenu.BUTTON_MODE);
             return true;
@@ -63,11 +67,15 @@ public final class WorksScreen extends AbstractContainerScreen<WorksMenu> {
             g.fill(x + slot.x - 1, y + slot.y - 1, x + slot.x + 17, y + slot.y + 17, 0xFF6D7780);
             g.fill(x + slot.x, y + slot.y, x + slot.x + 16, y + slot.y + 16, 0xFF8B949E);
         }
-        if (menu.kind() == WorksKind.ROLLING_MILL) {
+        if (hasModeButton()) {
             g.fill(x + BTN_X, y + BTN_Y, x + BTN_X + BTN_W, y + BTN_Y + BTN_H, 0xFF30363D);
             g.fill(x + BTN_X + 1, y + BTN_Y + 1, x + BTN_X + BTN_W - 1, y + BTN_Y + BTN_H - 1, 0xFF5A6670);
-            String label = Component.translatable(menu.get(WorksBlockEntity.D_MODE) == 1
-                    ? "screen.spacexworks.works.mode.rods" : "screen.spacexworks.works.mode.plates").getString();
+            int m = menu.get(WorksBlockEntity.D_MODE);
+            String key = menu.kind() == WorksKind.ENGINE_BAY
+                    ? (m == 1 ? "screen.spacexworks.works.mode.mvac" : m == 2 ? "screen.spacexworks.works.mode.raptor"
+                        : "screen.spacexworks.works.mode.merlin")
+                    : (m == 1 ? "screen.spacexworks.works.mode.rods" : "screen.spacexworks.works.mode.plates");
+            String label = Component.translatable(key).getString();
             g.drawString(font, label, x + BTN_X + (BTN_W - font.width(label)) / 2, y + BTN_Y + 2, 0xFFFFFFFF, false);
         }
         for (int i = menu.slots.size() - 36; i < menu.slots.size(); i++) {

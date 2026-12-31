@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "spacexworks:block/engine_assembly_bay_casing"
+  }
+}

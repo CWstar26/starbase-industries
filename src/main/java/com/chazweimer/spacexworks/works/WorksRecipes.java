@@ -18,11 +18,18 @@ import net.minecraft.world.item.Items;
 public final class WorksRecipes {
     private WorksRecipes() {}
 
-    public record Ing(String id, boolean tag, int count) {
+    public record Ing(String id, boolean tag, int count, String merlinType) {
+        public Ing(String id, boolean tag, int count) { this(id, tag, count, null); }
         public boolean matches(ItemStack stack) {
             if (stack.isEmpty()) return false;
             if (tag) return stack.is(TagKey.create(Registries.ITEM, ResourceLocation.parse(id)));
-            return BuiltInRegistries.ITEM.getKey(stack.getItem()).toString().equals(id);
+            if (!BuiltInRegistries.ITEM.getKey(stack.getItem()).toString().equals(id)) return false;
+            if (merlinType != null) {
+                var t = com.chazweimer.spacexworks.merlin.MerlinData.typeOf(stack);
+                return "mvac".equals(merlinType) ? t == com.chazweimer.spacexworks.merlin.MerlinType.MVAC
+                        : t == com.chazweimer.spacexworks.merlin.MerlinType.SEA_LEVEL;
+            }
+            return true;
         }
     }
 
@@ -30,6 +37,10 @@ public final class WorksRecipes {
                          int seconds, String merlin, boolean catalyst) {}
 
     private static Ing item(String id, int n) { return new Ing(id, false, n); }
+    private static Ing merlinSeaLevel() {
+        return new Ing("spacexworks:untested_merlin", false, 1, "sea-level");
+    }
+
     private static Ing tag(String id, int n) { return new Ing(id, true, n); }
 
     private static final List<Recipe> ALL = new ArrayList<>();
@@ -40,6 +51,23 @@ public final class WorksRecipes {
     }
 
     static {
+        // Engine Assembly Bay (locked: Merlin 60 s, Raptor 120 s, 300 RF/t). My choice, not locked: inputs are the
+        // same parts as the vanilla-fallback Merlin recipes.
+        add(WorksKind.ENGINE_BAY, "merlin_sea_level", Phase3Tuning.ENGINE_BAY_MERLIN_SECONDS, "spacexworks:untested_merlin", 1,
+                "sea-level", false, item("minecraft:clock", 1), item("spacexworks:turbopump_assembly", 1),
+                item("spacexworks:injector_faceplate", 1), item("spacexworks:cooled_chamber", 1),
+                item("spacexworks:nozzle_jacket", 1), item("spacexworks:engine_controller", 1),
+                item("spacexworks:thrust_gimbal", 1), item("spacexworks:wiring_harness", 1), item("spacexworks:cryo_seal", 1));
+        add(WorksKind.ENGINE_BAY, "merlin_mvac", Phase3Tuning.ENGINE_BAY_MERLIN_SECONDS, "spacexworks:untested_merlin", 1,
+                "mvac", false, merlinSeaLevel(), item("spacexworks:nozzle_extension", 1), tag("c:plates/steel", 1),
+                item("spacexworks:cryo_seal", 1));
+        // Raptor: placeholder item until Phase 4. My choice, not locked: inputs.
+        add(WorksKind.ENGINE_BAY, "raptor", Phase3Tuning.ENGINE_BAY_RAPTOR_SECONDS, "spacexworks:raptor_placeholder", 1,
+                null, false, item("spacexworks:turbopump_assembly", 2), item("spacexworks:injector_faceplate", 1),
+                item("spacexworks:cooled_chamber", 2), item("spacexworks:nozzle_jacket", 1),
+                item("spacexworks:engine_controller", 1), item("spacexworks:thrust_gimbal", 1),
+                item("spacexworks:wiring_harness", 2), item("spacexworks:cryo_seal", 2), tag("c:plates/steel", 4));
+
         // Precision Machining Center (locked: 15 s, 150 RF/t). "Keeps the simple parts." My choice, not locked: which
         // parts and inputs (same inputs as their crafting recipes).
         add(WorksKind.MACHINING_CENTER, "steel_gear", Phase3Tuning.MACHINING_SECONDS, "spacexworks:steel_gear", 1, null,

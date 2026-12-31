@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "WBW",
+    "GCG",
+    "SRS"
+  ],
+  "key": {
+    "W": { "item": "spacexworks:wiring_harness" },
+    "B": { "item": "spacexworks:circuit_board" },
+    "G": { "item": "spacexworks:steel_gear" },
+    "C": { "item": "spacexworks:engine_assembly_bay_casing" },
+    "S": { "tag": "c:plates/steel" },
+    "R": { "tag": "c:rods/steel" }
+  },
+  "result": { "id": "spacexworks:engine_assembly_bay_controller", "count": 1 }
+}

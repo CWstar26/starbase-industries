@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SPS",
+    "PVP",
+    "SPS"
+  ],
+  "key": {
+    "S": { "tag": "c:plates/steel" },
+    "P": { "item": "minecraft:polished_andesite" },
+    "V": { "item": "spacexworks:valve" }
+  },
+  "result": { "id": "spacexworks:engine_assembly_bay_casing", "count": 8 }
+}

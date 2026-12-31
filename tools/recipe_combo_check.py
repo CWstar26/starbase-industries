@@ -339,6 +339,13 @@ def check(name, mods, fe=None, supply=()):
         if fe and mill <= have and "spacexworks:steel_ingot" in have:
             for part in ("spacexworks:steel_plate", "spacexworks:steel_rod"):
                 if part not in have: have.add(part); how[part] = "Rolling Mill"; changed = True
+        # Phase 3: the Engine Assembly Bay builds Merlins and a placeholder Raptor (needs FE and the Merlin parts).
+        bay = {"spacexworks:engine_assembly_bay_controller", "spacexworks:engine_assembly_bay_casing"}
+        merlin_parts = {"spacexworks:turbopump_assembly", "spacexworks:injector_faceplate", "spacexworks:cooled_chamber",
+                        "spacexworks:nozzle_jacket", "spacexworks:engine_controller", "spacexworks:thrust_gimbal",
+                        "spacexworks:wiring_harness", "spacexworks:cryo_seal"}
+        if fe and bay <= have and merlin_parts <= have and "spacexworks:raptor_placeholder" not in have:
+            have.add("spacexworks:raptor_placeholder"); how["spacexworks:raptor_placeholder"] = "Engine Assembly Bay"; changed = True
         # test stands turn untested Merlins into engines (buckets pour straight into the stand)
         for t in ("sea-level", "mvac"):
             e, u = f"spacexworks:merlin_engine{{{t}}}", f"spacexworks:untested_merlin{{{t}}}"

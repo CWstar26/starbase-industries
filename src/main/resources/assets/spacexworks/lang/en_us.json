@@ -299,5 +299,13 @@
   "tooltip.spacexworks.works.ground_support_generator": "3 wide, 3 deep, 3 tall. Burns coal or any furnace fuel to make 400 RF/t. Sends power to adjacent machines, cables and ports.",
   "block.spacexworks.precision_machining_center_controller": "Precision Machining Center Controller",
   "block.spacexworks.precision_machining_center_casing": "Precision Machining Center Casing",
-  "tooltip.spacexworks.works.precision_machining_center": "3 wide, 3 deep, 2 tall. Makes simple parts (steel gear, valve, cryo seal, nozzle extension) in 15 s at 150 RF/t."
+  "tooltip.spacexworks.works.precision_machining_center": "3 wide, 3 deep, 2 tall. Makes simple parts (steel gear, valve, cryo seal, nozzle extension) in 15 s at 150 RF/t.",
+  "block.spacexworks.engine_assembly_bay_controller": "Engine Assembly Bay Controller",
+  "block.spacexworks.engine_assembly_bay_casing": "Engine Assembly Bay Casing",
+  "item.spacexworks.raptor_placeholder": "Raptor Engine (Placeholder)",
+  "tooltip.spacexworks.works.engine_assembly_bay": "5 wide, 5 deep, 4 tall. Assembles an untested Merlin in 60 s or a Raptor in 120 s at 300 RF/t. The Raptor is a placeholder until Phase 4.",
+  "tooltip.spacexworks.raptor_placeholder": "Placeholder until Phase 4.",
+  "screen.spacexworks.works.mode.merlin": "Merlin",
+  "screen.spacexworks.works.mode.mvac": "MVac",
+  "screen.spacexworks.works.mode.raptor": "Raptor"
 }

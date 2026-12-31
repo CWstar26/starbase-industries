@@ -35,10 +35,11 @@ import net.neoforged.neoforge.items.ItemStackHandler;
  * slot. Energy comes in through the block itself or any linked process energy port, so any mod's cables work.
  */
 public class WorksBlockEntity extends BlockEntity implements MenuProvider, MachineHost {
-    public static final int INPUT_SLOTS = 4;
-    public static final int SLOT_TEMPLATE = 4;
-    public static final int SLOT_OUTPUT = 5;
-    public static final int SLOTS = 6;
+    /** Up to 9 input slots (the Engine Assembly Bay's Merlin takes 9 different parts). */
+    public static final int INPUT_SLOTS = 9;
+    public static final int SLOT_TEMPLATE = 9;
+    public static final int SLOT_OUTPUT = 10;
+    public static final int SLOTS = 11;
 
     public enum Status {
         UNFORMED, IDLE, RUNNING, NO_POWER, NO_INPUT, OUTPUT_FULL, NO_FUEL, STANDBY, NO_LINK
@@ -82,7 +83,7 @@ public class WorksBlockEntity extends BlockEntity implements MenuProvider, Machi
     public int mode() { return mode; }
 
     /** Rolling Mill: 0 = steel plates, 1 = steel rods (copper ingots always make copper plates). */
-    public void cycleMode() { mode = (mode + 1) % 2; progress = 0; setChanged(); }
+    public void cycleMode() { mode = (mode + 1) % (kind == WorksKind.ENGINE_BAY ? 3 : 2); progress = 0; setChanged(); }
 
     protected Direction facing() {
         BlockState s = getBlockState();
@@ -139,6 +140,11 @@ public class WorksBlockEntity extends BlockEntity implements MenuProvider, Machi
         if (kind == WorksKind.ROLLING_MILL && mode == 1) {
             // Rod mode: prefer the rod recipe when the inputs allow it.
             for (WorksRecipes.Recipe r : options) if (r.name().equals("steel_rod") && WorksRecipes.hasInputs(r, in)) return r;
+        }
+        if (kind == WorksKind.ENGINE_BAY) {
+            String want = mode == 1 ? "merlin_mvac" : mode == 2 ? "raptor" : "merlin_sea_level";
+            for (WorksRecipes.Recipe r : options) if (r.name().equals(want) && WorksRecipes.hasInputs(r, in)) return r;
+            return null;
         }
         for (WorksRecipes.Recipe r : options) {
             if (kind == WorksKind.ROLLING_MILL && mode == 0 && r.name().equals("steel_rod")) continue;
