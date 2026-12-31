@@ -79,6 +79,18 @@ public final class StarshipFlightEntity extends Entity {
     public double catchY() { return catchY; }
 
     /** Starts a return: places the vehicle RETURN_HEIGHT above the catch point. */
+    /** Turns this flying vehicle around into a return descent, keeping it where it is if it is already above the start height. */
+    private void beginReturn(int returnMode, double targetCatchY) {
+        double from = posY;
+        setMode(returnMode);
+        age = 0;
+        startReturn(targetCatchY);
+        if (from > posY) {
+            posY = from;
+            setPos(anchorX, posY, anchorZ);
+        }
+    }
+
     public void startReturn(double catchY) {
         this.catchY = catchY;
         posY = catchY + RETURN_HEIGHT;
@@ -133,9 +145,17 @@ public final class StarshipFlightEntity extends Entity {
             if (mode == MODE_SHIP && !orbitAnnounced && posY - startY >= ORBIT_ALTITUDE) {
                 orbitAnnounced = true;
                 announce(server, "Starship reached orbit (" + (int) (posY - startY) + " blocks above the pad).");
-                discard();
+                // Ship return: comes back from orbit to the tower for the ship catch.
+                beginReturn(MODE_SHIP_RETURN, pad.getY() - PadLayout.OLM_TOP + PadLayout.SHIP_CATCH_Y);
+                announce(server, "Starship returning from orbit to the tower for the catch.");
+                return;
             }
-            if (mode == MODE_BOOSTER_SEPARATED && age > 80) discard();
+            if (mode == MODE_BOOSTER_SEPARATED && age > 80) {
+                // Booster return: after the boost-back it comes down to the tower for the chopstick catch.
+                beginReturn(MODE_BOOSTER_RETURN, pad.getY() + StarshipSpec.BOOSTER_HEIGHT);
+                announce(server, "Super Heavy boost-back: returning to the tower for the catch.");
+                return;
+            }
             if (age > 1200) discard();
             return;
         }
