@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "spacexworks:block/mission_control_display_casing"
+    }
+  }
+}

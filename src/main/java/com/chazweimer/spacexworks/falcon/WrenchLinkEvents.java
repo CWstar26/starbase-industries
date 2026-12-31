@@ -37,7 +37,9 @@ public final class WrenchLinkEvents {
         boolean strongback = state.getBlock() instanceof StrongbackBlock;
         boolean console = state.getBlock() instanceof LaunchConsoleBlock;
         boolean zone = state.getBlock() instanceof LandingZoneBlock;
-        if (!strongback && !console && !zone) {
+        boolean display = state.getBlock() instanceof com.chazweimer.spacexworks.works.WorksBlock wb
+                && wb.kind() == com.chazweimer.spacexworks.works.WorksKind.MISSION_CONTROL;
+        if (!strongback && !console && !zone && !display) {
             return;
         }
         event.setCanceled(true);
@@ -45,7 +47,9 @@ public final class WrenchLinkEvents {
         if (level.isClientSide) {
             return;
         }
-        if (strongback) {
+        if (display) {
+            linkDisplay(level, pos, stack, player);
+        } else if (strongback) {
             select(level, pos, stack, player);
         } else if (zone) {
             assign(level, pos, stack, player);
@@ -53,6 +57,35 @@ public final class WrenchLinkEvents {
             link(level, pos, stack, player);
         } else {
             selectConsole(level, pos, stack, player);
+        }
+    }
+
+    /** Phase 3: wrench-click a console (selects it), then wrench-click a mission control display to link it. */
+    private static void linkDisplay(Level level, BlockPos pos, ItemStack stack, Player player) {
+        GlobalPos selection = stack.get(ModComponents.CONSOLE_SELECTION.get());
+        if (selection == null) {
+            player.displayClientMessage(Component.literal("Select a launch console with the wrench first."), true);
+            return;
+        }
+        if (!selection.dimension().equals(level.dimension())) {
+            player.displayClientMessage(Component.literal("That console is in another dimension."), true);
+            return;
+        }
+        BlockPos main = selection.pos();
+        double dist = Math.sqrt(main.distSqr(pos));
+        if (dist > com.chazweimer.spacexworks.works.Phase3Tuning.MISSION_CONTROL_LINK_RANGE) {
+            player.displayClientMessage(Component.literal("Console is too far: " + (int) dist + " blocks (max "
+                    + com.chazweimer.spacexworks.works.Phase3Tuning.MISSION_CONTROL_LINK_RANGE + ")."), true);
+            return;
+        }
+        if (!(level.getBlockEntity(main) instanceof LaunchConsoleBlockEntity)) {
+            player.displayClientMessage(Component.literal("The selected launch console is gone."), true);
+            return;
+        }
+        if (level.getBlockEntity(pos) instanceof com.chazweimer.spacexworks.works.WorksBlockEntity display) {
+            display.linkConsole(main);
+            stack.remove(ModComponents.CONSOLE_SELECTION.get());
+            player.displayClientMessage(Component.literal("Mission control display linked to the console (" + (int) dist + " blocks)."), true);
         }
     }
 

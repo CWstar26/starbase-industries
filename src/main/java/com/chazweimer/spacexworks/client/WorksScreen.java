@@ -122,6 +122,11 @@ public final class WorksScreen extends AbstractContainerScreen<WorksMenu> {
             int code = menu.get(WorksBlockEntity.D_EXTRA2);
             text(g, Component.translatable("screen.spacexworks.works.static_fire.result." + Math.max(0, Math.min(7, code))).getString(), 51);
             text(g, Component.translatable("screen.spacexworks.works.static_fire.slot").getString(), 76);
+        } else if (kind.role == WorksKind.Role.DISPLAY) {
+            boolean linked = menu.extra() > 0 || menu.get(WorksBlockEntity.D_STATUS) != WorksBlockEntity.Status.NO_LINK.ordinal();
+            text(g, Component.translatable(linked ? "screen.spacexworks.works.display.linked" : "screen.spacexworks.works.display.unlinked").getString(), 51);
+            text(g, Component.translatable("screen.spacexworks.works.telemetry.flight", n(menu.get(WorksBlockEntity.D_EXTRA2)),
+                    n(menu.get(WorksBlockEntity.D_BURN_LEFT))).getString() + (menu.get(WorksBlockEntity.D_MODE) > 0 ? " (in flight)" : ""), 76);
         } else if (kind.role == WorksKind.Role.TELEMETRY) {
             text(g, Component.translatable("screen.spacexworks.works.telemetry.consoles", n(menu.extra()),
                     n(menu.get(WorksBlockEntity.D_MODE)), n(Phase3Tuning.TELEMETRY_RANGE)).getString(), 51);

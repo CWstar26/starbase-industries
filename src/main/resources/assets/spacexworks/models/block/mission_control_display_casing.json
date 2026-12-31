@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "spacexworks:block/mission_control_display_casing"
+  }
+}

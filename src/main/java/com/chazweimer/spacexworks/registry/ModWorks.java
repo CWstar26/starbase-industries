@@ -44,7 +44,7 @@ public final class ModWorks {
     public static final Map<WorksKind, DeferredBlock<WorksCasingBlock>> CASINGS = new EnumMap<>(WorksKind.class);
 
     /** Machines built so far, in build order. */
-    public static final java.util.List<WorksKind> ENABLED = java.util.List.of(WorksKind.STEEL_FORGE, WorksKind.ROLLING_MILL, WorksKind.GENERATOR, WorksKind.MACHINING_CENTER, WorksKind.ENGINE_BAY, WorksKind.PRINTER_3D, WorksKind.CHEM_LAB, WorksKind.RECOVERY_STATION, WorksKind.FAIRING_STATION, WorksKind.AVIONICS_BENCH, WorksKind.TELEMETRY, WorksKind.PAYLOAD_BAY, WorksKind.STATIC_FIRE_SITE);
+    public static final java.util.List<WorksKind> ENABLED = java.util.List.of(WorksKind.STEEL_FORGE, WorksKind.ROLLING_MILL, WorksKind.GENERATOR, WorksKind.MACHINING_CENTER, WorksKind.ENGINE_BAY, WorksKind.PRINTER_3D, WorksKind.CHEM_LAB, WorksKind.RECOVERY_STATION, WorksKind.FAIRING_STATION, WorksKind.AVIONICS_BENCH, WorksKind.TELEMETRY, WorksKind.PAYLOAD_BAY, WorksKind.STATIC_FIRE_SITE, WorksKind.MISSION_CONTROL);
 
     static {
         for (WorksKind kind : ENABLED) {

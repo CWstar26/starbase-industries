@@ -347,5 +347,10 @@
   "screen.spacexworks.works.static_fire.result.4": "Result: engines missing or failed",
   "screen.spacexworks.works.static_fire.result.5": "Result: no TEA-TEB",
   "screen.spacexworks.works.static_fire.result.6": "Result: needs 12,015 mB on board",
-  "screen.spacexworks.works.static_fire.result.7": "Result: static fire running"
+  "screen.spacexworks.works.static_fire.result.7": "Result: static fire running",
+  "block.spacexworks.mission_control_display_controller": "Mission Control Display Controller",
+  "block.spacexworks.mission_control_display_casing": "Mission Control Display Casing",
+  "tooltip.spacexworks.works.mission_control_display": "Wall from 3x1x2 up to 7x1x4. Link it to a launch console with a wrench, up to 128 blocks. Uses 20 RF/t.",
+  "screen.spacexworks.works.display.linked": "Console: linked",
+  "screen.spacexworks.works.display.unlinked": "Console: not linked. Wrench the console, then this display."
 }

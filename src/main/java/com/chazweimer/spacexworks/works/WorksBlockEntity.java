@@ -126,6 +126,7 @@ public class WorksBlockEntity extends BlockEntity implements MenuProvider, Machi
             case STANDBY -> tickStandby();
             case TELEMETRY -> tickTelemetry();
             case STATIC_FIRE -> tickStaticFireSite();
+            case DISPLAY -> tickDisplay();
             default -> status = formed ? Status.IDLE : Status.UNFORMED;
         }
     }
@@ -305,6 +306,32 @@ public class WorksBlockEntity extends BlockEntity implements MenuProvider, Machi
         siteResultCode = 7;
         setChanged();
         return "static fire started";
+    }
+
+    // ---------------------------------------------------------------- mission control display
+
+    @Nullable protected BlockPos linkedConsole;
+
+    @Nullable public BlockPos linkedConsole() { return linkedConsole; }
+
+    public void linkConsole(BlockPos pos) { linkedConsole = pos.immutable(); setChanged(); }
+
+    /** Mission control display (locked: 20 RF/t, wrench link up to 128 blocks). Shows the linked console's flight. */
+    private void tickDisplay() {
+        if (!formed) { status = Status.UNFORMED; return; }
+        if (linkedConsole == null) { status = Status.NO_LINK; tracked = 0; return; }
+        if (energy < kind.rfPerTick) { status = Status.NO_POWER; return; }
+        energy -= kind.rfPerTick;
+        status = Status.RUNNING;
+        if (level instanceof net.minecraft.server.level.ServerLevel server && level.getGameTime() % 10 == 0) {
+            if (server.isLoaded(linkedConsole) && !(server.getBlockEntity(linkedConsole)
+                    instanceof com.chazweimer.spacexworks.falcon.LaunchConsoleBlockEntity)) {
+                linkedConsole = null;
+                status = Status.NO_LINK;
+                return;
+            }
+            scanConsoles(server, linkedConsole);
+        }
     }
 
     // ---------------------------------------------------------------- telemetry
@@ -696,9 +723,11 @@ public class WorksBlockEntity extends BlockEntity implements MenuProvider, Machi
 
     protected void saveExtra(CompoundTag tag, HolderLookup.Provider registries) {
         if (siteResultCode != 0) tag.putInt("SiteResult", siteResultCode);
+        if (linkedConsole != null) tag.putLong("LinkedConsole", linkedConsole.asLong());
     }
     protected void loadExtra(CompoundTag tag, HolderLookup.Provider registries) {
         siteResultCode = tag.getInt("SiteResult");
+        linkedConsole = tag.contains("LinkedConsole") ? BlockPos.of(tag.getLong("LinkedConsole")) : null;
     }
 
     public static final int D_ENERGY = 0, D_PROGRESS = 1, D_TOTAL = 2, D_STATUS = 3, D_KIND = 4, D_MODE = 5,

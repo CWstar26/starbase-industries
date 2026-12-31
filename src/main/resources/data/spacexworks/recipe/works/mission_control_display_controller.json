@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "WBW",
+    "BCB",
+    "SWS"
+  ],
+  "key": {
+    "W": { "item": "spacexworks:wiring_harness" },
+    "B": { "item": "spacexworks:circuit_board" },
+    "C": { "item": "spacexworks:mission_control_display_casing" },
+    "S": { "tag": "c:plates/steel" }
+  },
+  "result": { "id": "spacexworks:mission_control_display_controller", "count": 1 }
+}
