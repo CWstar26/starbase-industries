@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SPS",
+    "PCP",
+    "SPS"
+  ],
+  "key": {
+    "S": { "tag": "c:plates/steel" },
+    "P": { "item": "minecraft:polished_andesite" },
+    "C": { "tag": "c:plates/copper" }
+  },
+  "result": { "id": "spacexworks:steel_forge_casing", "count": 8 }
+}

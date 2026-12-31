@@ -1,0 +1,71 @@
+package com.chazweimer.spacexworks.works;
+
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+
+/**
+ * Machine recipes for the Phase 3 processors. Inputs and outputs reuse the existing part and component recipes,
+ * so the crafting-table routes stay as the fallback and the machines are an extra route. Ingredient amounts that
+ * are not locked are Mod Builder's choice.
+ */
+public final class WorksRecipes {
+    private WorksRecipes() {}
+
+    public record Ing(String id, boolean tag, int count) {
+        public boolean matches(ItemStack stack) {
+            if (stack.isEmpty()) return false;
+            if (tag) return stack.is(TagKey.create(Registries.ITEM, ResourceLocation.parse(id)));
+            return BuiltInRegistries.ITEM.getKey(stack.getItem()).toString().equals(id);
+        }
+    }
+
+    public record Recipe(WorksKind kind, String name, List<Ing> inputs, String output, int outputCount,
+                         int seconds, String merlin, boolean catalyst) {}
+
+    private static Ing item(String id, int n) { return new Ing(id, false, n); }
+    private static Ing tag(String id, int n) { return new Ing(id, true, n); }
+
+    private static final List<Recipe> ALL = new ArrayList<>();
+
+    private static void add(WorksKind kind, String name, int seconds, String output, int count, String merlin,
+                            boolean catalyst, Ing... inputs) {
+        ALL.add(new Recipe(kind, name, List.of(inputs), output, count, seconds, merlin, catalyst));
+    }
+
+    static {
+        // Steel Forge (locked): 2 iron + 1 coal -> 1 steel ingot, 10 s.
+        add(WorksKind.STEEL_FORGE, "steel_ingot", Phase3Tuning.STEEL_FORGE_SECONDS, "spacexworks:steel_ingot", 1, null,
+                false, tag("c:ingots/iron", 2), item("minecraft:coal", 1));
+    }
+
+    public static List<Recipe> all() { return List.copyOf(ALL); }
+
+    public static List<Recipe> forKind(WorksKind kind) {
+        return ALL.stream().filter(r -> r.kind() == kind).toList();
+    }
+
+    /** Total items in the slots matching the ingredient. */
+    public static int available(Ing ing, List<ItemStack> slots) {
+        int n = 0;
+        for (ItemStack s : slots) if (ing.matches(s)) n += s.getCount();
+        return n;
+    }
+
+    public static boolean hasInputs(Recipe r, List<ItemStack> slots) {
+        for (Ing ing : r.inputs()) if (available(ing, slots) < ing.count()) return false;
+        return true;
+    }
+
+    /** True if any input slot holds something. */
+    public static boolean anyInput(List<ItemStack> slots) {
+        for (ItemStack s : slots) if (!s.isEmpty()) return true;
+        return false;
+    }
+}

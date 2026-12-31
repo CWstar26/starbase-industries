@@ -26,6 +26,7 @@ public final class SpaceXWorks {
         com.chazweimer.spacexworks.registry.ModProcessing.register(modBus);
         com.chazweimer.spacexworks.registry.ModOil.register(modBus);
         com.chazweimer.spacexworks.registry.ModFueling.register(modBus);
+        com.chazweimer.spacexworks.registry.ModWorks.register(modBus);
         ModCreativeTabs.register(modBus);
         com.chazweimer.spacexworks.dev.ProcessTestCommands.init();
         com.chazweimer.spacexworks.dev.VanillaFixTestCommands.init();

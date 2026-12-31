@@ -1,0 +1,85 @@
+package com.chazweimer.spacexworks.works;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import org.junit.jupiter.api.Test;
+
+class Phase3Test {
+    static final Path RES = Path.of("src/main/resources");
+
+    static JsonObject json(String rel) throws Exception {
+        return JsonParser.parseString(Files.readString(RES.resolve(rel))).getAsJsonObject();
+    }
+
+    @Test
+    void lockedSteelForgeNumbers() {
+        assertEquals(3, WorksKind.STEEL_FORGE.width);
+        assertEquals(3, WorksKind.STEEL_FORGE.depth);
+        assertEquals(3, WorksKind.STEEL_FORGE.height);
+        assertEquals(100, Phase3Tuning.STEEL_FORGE_RF_PER_TICK);
+        assertEquals(10, Phase3Tuning.STEEL_FORGE_SECONDS);
+        assertEquals(20_000, Phase3Tuning.ENERGY_CAPACITY);
+    }
+
+    @Test
+    void solidBoxAcceptsCasingAndPortsButOnlyItsOwnController() {
+        WorksKind k = WorksKind.STEEL_FORGE;
+        for (int y = 0; y < 3; y++) for (int z = 0; z < 3; z++) for (int x = 0; x < 3; x++) {
+            boolean controllerCell = x == 1 && y == 0 && z == 0;
+            assertEquals(controllerCell, WorksLayout.accepts(k, x, y, z, WorksLayout.Cell.CONTROLLER), x + "," + y + "," + z);
+            if (!controllerCell) {
+                assertTrue(WorksLayout.accepts(k, x, y, z, WorksLayout.Cell.CASING));
+                assertTrue(WorksLayout.accepts(k, x, y, z, WorksLayout.Cell.ENERGY_PORT));
+                assertTrue(WorksLayout.accepts(k, x, y, z, WorksLayout.Cell.FLUID_PORT));
+                assertFalse(WorksLayout.accepts(k, x, y, z, WorksLayout.Cell.AIR));
+                assertFalse(WorksLayout.accepts(k, x, y, z, WorksLayout.Cell.OTHER));
+            }
+        }
+        assertEquals(27, WorksLayout.blocks(k));
+    }
+
+    @Test
+    void steelForgeRecipeIsTwoIronAndOneCoal() {
+        var recipes = WorksRecipes.forKind(WorksKind.STEEL_FORGE);
+        assertEquals(1, recipes.size());
+        var r = recipes.get(0);
+        assertEquals("spacexworks:steel_ingot", r.output());
+        assertEquals(1, r.outputCount());
+        assertEquals(10, r.seconds());
+        assertEquals(2, r.inputs().size());
+        assertEquals("c:ingots/iron", r.inputs().get(0).id());
+        assertTrue(r.inputs().get(0).tag());
+        assertEquals(2, r.inputs().get(0).count());
+        assertEquals("minecraft:coal", r.inputs().get(1).id());
+        assertEquals(1, r.inputs().get(1).count());
+    }
+
+    @Test
+    void steelIngotIsInTheCommonSteelTagAndCraftingFallbacksStay() throws Exception {
+        var tag = json("data/c/tags/item/ingots/steel.json").getAsJsonArray("values");
+        assertTrue(tag.toString().contains("spacexworks:steel_ingot"));
+        assertTrue(Files.exists(RES.resolve("data/spacexworks/recipe/parts/steel_plate.json")));
+        assertTrue(Files.exists(RES.resolve("data/spacexworks/recipe/parts/steel_rod.json")));
+        assertTrue(Files.exists(RES.resolve("data/spacexworks/recipe/works/steel_forge_controller.json")));
+        assertTrue(Files.exists(RES.resolve("data/spacexworks/recipe/works/steel_forge_casing.json")));
+    }
+
+    @Test
+    void steelForgeAssetsExist() {
+        for (String p : new String[] {
+                "assets/spacexworks/blockstates/steel_forge_controller.json",
+                "assets/spacexworks/blockstates/steel_forge_casing.json",
+                "assets/spacexworks/models/block/steel_forge_controller.json",
+                "assets/spacexworks/textures/block/steel_forge_controller.png",
+                "assets/spacexworks/textures/block/steel_forge_casing.png",
+                "assets/spacexworks/textures/item/steel_ingot.png",
+                "data/spacexworks/loot_table/blocks/steel_forge_controller.json",
+                "data/spacexworks/loot_table/blocks/steel_forge_casing.json"}) {
+            assertTrue(Files.exists(RES.resolve(p)), p);
+        }
+    }
+}

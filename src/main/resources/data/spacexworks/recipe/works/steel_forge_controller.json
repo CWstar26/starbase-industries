@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IFI",
+    "BCB",
+    "SSS"
+  ],
+  "key": {
+    "I": { "tag": "c:ingots/iron" },
+    "F": { "item": "minecraft:furnace" },
+    "B": { "item": "minecraft:blast_furnace" },
+    "C": { "item": "spacexworks:steel_forge_casing" },
+    "S": { "tag": "c:plates/steel" }
+  },
+  "result": { "id": "spacexworks:steel_forge_controller", "count": 1 }
+}

@@ -1,0 +1,104 @@
+package com.chazweimer.spacexworks.client;
+
+import com.chazweimer.spacexworks.works.Phase3Tuning;
+import com.chazweimer.spacexworks.works.WorksBlockEntity;
+import com.chazweimer.spacexworks.works.WorksKind;
+import com.chazweimer.spacexworks.works.WorksMenu;
+import java.util.Locale;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
+
+/** Phase 3 machine GUI: power, progress, status and slots, laid out so no text overlaps a slot. */
+public final class WorksScreen extends AbstractContainerScreen<WorksMenu> {
+    private static final int DARK = 0xFF20242A;
+    private static final int LEFT = 10;
+
+    public WorksScreen(WorksMenu menu, Inventory inventory, Component title) {
+        super(menu, inventory, title);
+        imageWidth = WorksMenu.WIDTH;
+        imageHeight = WorksMenu.HEIGHT;
+        inventoryLabelX = WorksMenu.INV_X;
+        inventoryLabelY = WorksMenu.INV_Y - 11;
+    }
+
+    private static String n(int value) { return String.format(Locale.ROOT, "%,d", value); }
+
+    @Override public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        super.render(g, mouseX, mouseY, partialTick);
+        renderTooltip(g, mouseX, mouseY);
+    }
+
+    @Override protected void renderBg(GuiGraphics g, float partialTick, int mouseX, int mouseY) {
+        int x = leftPos, y = topPos;
+        g.fill(x - 1, y - 1, x + imageWidth + 1, y + imageHeight + 1, 0xFF15181C);
+        g.fill(x, y, x + imageWidth, y + imageHeight, 0xFFC3CBD1);
+        g.fill(x + 1, y + 1, x + imageWidth - 1, y + 2, 0xFFF0F3F5);
+        g.fill(x + 1, y + imageHeight - 2, x + imageWidth - 1, y + imageHeight - 1, 0xFF6D7780);
+        int cap = menu.kind().role == WorksKind.Role.GENERATOR
+                ? Phase3Tuning.GENERATOR_ENERGY_CAPACITY : Phase3Tuning.ENERGY_CAPACITY;
+        bar(g, 34, menu.get(WorksBlockEntity.D_ENERGY), cap, 0xFFD9362B);
+        int total = menu.get(WorksBlockEntity.D_TOTAL);
+        if (menu.kind().role == WorksKind.Role.GENERATOR) {
+            bar(g, 62, menu.get(WorksBlockEntity.D_BURN_LEFT), Math.max(1, menu.get(WorksBlockEntity.D_BURN_TOTAL)), 0xFFE08A1E);
+        } else {
+            bar(g, 62, menu.get(WorksBlockEntity.D_PROGRESS), Math.max(1, total), 0xFF4FAE61);
+        }
+        // slot frames
+        for (int i = 0; i < menu.slots.size() - 36; i++) {
+            var slot = menu.slots.get(i);
+            g.fill(x + slot.x - 1, y + slot.y - 1, x + slot.x + 17, y + slot.y + 17, 0xFF6D7780);
+            g.fill(x + slot.x, y + slot.y, x + slot.x + 16, y + slot.y + 16, 0xFF8B949E);
+        }
+        for (int i = menu.slots.size() - 36; i < menu.slots.size(); i++) {
+            var slot = menu.slots.get(i);
+            g.fill(x + slot.x - 1, y + slot.y - 1, x + slot.x + 17, y + slot.y + 17, 0xFF8B949E);
+        }
+    }
+
+    private void bar(GuiGraphics g, int y, int value, int max, int color) {
+        int x1 = leftPos + LEFT, x2 = leftPos + imageWidth - LEFT;
+        int y1 = topPos + y, y2 = y1 + 7;
+        g.fill(x1, y1, x2, y2, 0xFF30363D);
+        int w = (int) ((long) (x2 - x1 - 2) * Math.max(0, Math.min(value, max)) / Math.max(1, max));
+        if (w > 0) g.fill(x1 + 1, y1 + 1, x1 + 1 + w, y2 - 1, color);
+    }
+
+    @Override protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
+        WorksKind kind = menu.kind();
+        text(g, title.getString(), 7);
+        int cap = kind.role == WorksKind.Role.GENERATOR ? Phase3Tuning.GENERATOR_ENERGY_CAPACITY : Phase3Tuning.ENERGY_CAPACITY;
+        String power = kind.role == WorksKind.Role.GENERATOR
+                ? Component.translatable("screen.spacexworks.works.power_out", n(menu.get(WorksBlockEntity.D_ENERGY)), n(cap),
+                    n(kind.rfPerTick)).getString()
+                : Component.translatable("screen.spacexworks.processing.power", n(menu.get(WorksBlockEntity.D_ENERGY)), n(cap),
+                    n(kind.rfPerTick)).getString();
+        text(g, power, 23);
+        if (kind.role == WorksKind.Role.GENERATOR) {
+            text(g, Component.translatable("screen.spacexworks.works.burn", n(menu.get(WorksBlockEntity.D_BURN_LEFT) / 20)).getString(), 51);
+            text(g, Component.translatable("screen.spacexworks.works.fuel_slot").getString(), 76);
+        } else if (kind.role == WorksKind.Role.PROCESS) {
+            int total = menu.get(WorksBlockEntity.D_TOTAL);
+            int pct = total <= 0 ? 0 : menu.get(WorksBlockEntity.D_PROGRESS) * 100 / total;
+            text(g, Component.translatable("screen.spacexworks.works.progress", n(pct),
+                    n(total / Phase3Tuning.TICKS_PER_SECOND)).getString(), 51);
+            text(g, Component.translatable("screen.spacexworks.works.inputs").getString(), 80);
+            if (kind == WorksKind.PRINTER_3D) g.drawString(font, Component.translatable("screen.spacexworks.works.template"),
+                    112, 80, DARK, false);
+            String out = Component.translatable("screen.spacexworks.works.output").getString();
+            g.drawString(font, out, 188 - font.width(out) / 2, 80, DARK, false);
+        }
+        WorksBlockEntity.Status[] all = WorksBlockEntity.Status.values();
+        int st = menu.get(WorksBlockEntity.D_STATUS);
+        WorksBlockEntity.Status status = all[Math.max(0, Math.min(all.length - 1, st))];
+        text(g, Component.translatable("screen.spacexworks.processing.status",
+                Component.translatable("screen.spacexworks.works.status." + status.name().toLowerCase(Locale.ROOT))).getString(), 116);
+    }
+
+    private void text(GuiGraphics g, String value, int y) {
+        int available = imageWidth - 2 * LEFT;
+        if (font.width(value) > available) value = font.plainSubstrByWidth(value, available - font.width("...")) + "...";
+        g.drawString(font, value, LEFT, y, DARK, false);
+    }
+}

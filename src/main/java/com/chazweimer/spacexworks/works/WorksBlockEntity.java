@@ -1,0 +1,478 @@
+package com.chazweimer.spacexworks.works;
+
+import com.chazweimer.spacexworks.processing.MachineHost;
+import com.chazweimer.spacexworks.processing.ProcessPortBlock;
+import com.chazweimer.spacexworks.processing.ProcessPortBlockEntity;
+import com.chazweimer.spacexworks.registry.ModWorks;
+import java.util.ArrayList;
+import java.util.List;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Containers;
+import net.minecraft.world.MenuProvider;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerData;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.energy.IEnergyStorage;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.items.ItemStackHandler;
+
+/**
+ * Controller (or single block) of a Phase 3 machine. Item machines have 4 input slots, 1 template slot and 1 output
+ * slot. Energy comes in through the block itself or any linked process energy port, so any mod's cables work.
+ */
+public class WorksBlockEntity extends BlockEntity implements MenuProvider, MachineHost {
+    public static final int INPUT_SLOTS = 4;
+    public static final int SLOT_TEMPLATE = 4;
+    public static final int SLOT_OUTPUT = 5;
+    public static final int SLOTS = 6;
+
+    public enum Status {
+        UNFORMED, IDLE, RUNNING, NO_POWER, NO_INPUT, OUTPUT_FULL, NO_FUEL, STANDBY, NO_LINK
+    }
+
+    private final WorksKind kind;
+    protected boolean formed;
+    private boolean checked;
+    protected Status status = Status.UNFORMED;
+    protected int energy;
+    protected int progress;
+    protected int mode;
+    private int burnLeft, burnTotal;
+    private String problem = "";
+    private final List<BlockPos> ports = new ArrayList<>();
+    protected int detectedWidth, detectedHeight;
+
+    protected final ItemStackHandler items = new ItemStackHandler(SLOTS) {
+        @Override protected void onContentsChanged(int slot) { setChanged(); }
+        @Override public boolean isItemValid(int slot, ItemStack stack) {
+            if (slot == SLOT_OUTPUT) return false;
+            if (kind.role == WorksKind.Role.GENERATOR) return slot == 0 && isFuel(stack);
+            if (slot == SLOT_TEMPLATE) return kind == WorksKind.PRINTER_3D && isTemplate(stack);
+            return slot < INPUT_SLOTS;
+        }
+    };
+
+    public WorksBlockEntity(BlockPos pos, BlockState state) {
+        super(ModWorks.WORKS_BE.get(), pos, state);
+        this.kind = state.getBlock() instanceof WorksBlock b ? b.kind() : WorksKind.STEEL_FORGE;
+        this.formed = kind.singleBlock();
+    }
+
+    public static boolean isTemplate(ItemStack stack) { return false; } // set when the 3D Printer lands
+
+    public WorksKind kind() { return kind; }
+    public boolean isFormed() { return formed; }
+    public Status status() { return status; }
+    public int energy() { return energy; }
+    public ItemStackHandler items() { return items; }
+    public int mode() { return mode; }
+
+    protected Direction facing() {
+        BlockState s = getBlockState();
+        return s.hasProperty(WorksBlock.FACING) ? s.getValue(WorksBlock.FACING) : Direction.NORTH;
+    }
+
+    /** Local coordinates: x across the front, y up, z inward behind the controller. */
+    public BlockPos world(int x, int y, int z) {
+        Direction facing = facing();
+        return worldPosition.relative(facing.getClockWise(), x - kind.controllerX())
+                .relative(facing.getOpposite(), z).above(y);
+    }
+
+    public boolean contains(BlockPos p) {
+        int w = detectedWidth > 0 ? detectedWidth : kind.width;
+        int h = detectedHeight > 0 ? detectedHeight : kind.height;
+        if (kind == WorksKind.STATIC_FIRE_SITE) h = 1 + Phase3Tuning.STATIC_FIRE_TOWER_HEIGHT;
+        for (int y = 0; y < h; y++) for (int z = 0; z < kind.depth; z++) for (int x = 0; x < w; x++) {
+            if (world(x, y, z).equals(p)) return true;
+        }
+        return false;
+    }
+
+    public static void serverTick(Level level, BlockPos pos, BlockState state, WorksBlockEntity be) {
+        if (level.getGameTime() % 10 == 0 || !be.checked) {
+            be.checked = true;
+            be.revalidate();
+        }
+        Status before = be.status;
+        be.tickMachine();
+        if (before != be.status || be.status == Status.RUNNING) be.setChanged();
+    }
+
+    protected void tickMachine() {
+        switch (kind.role) {
+            case PROCESS -> tickProcess();
+            case GENERATOR -> tickGenerator();
+            default -> status = formed ? Status.IDLE : Status.UNFORMED;
+        }
+    }
+
+    // ---------------------------------------------------------------- processing
+
+    private List<ItemStack> inputStacks() {
+        List<ItemStack> list = new ArrayList<>();
+        for (int i = 0; i < INPUT_SLOTS; i++) list.add(items.getStackInSlot(i));
+        return list;
+    }
+
+    @Nullable
+    protected WorksRecipes.Recipe currentRecipe() {
+        List<ItemStack> in = inputStacks();
+        for (WorksRecipes.Recipe r : WorksRecipes.forKind(kind)) {
+            if (WorksRecipes.hasInputs(r, in)) return r;
+        }
+        return null;
+    }
+
+    public int processTicks(@Nullable WorksRecipes.Recipe r) {
+        return r == null ? 0 : r.seconds() * Phase3Tuning.TICKS_PER_SECOND;
+    }
+
+    private void tickProcess() {
+        if (!formed) { status = Status.UNFORMED; progress = 0; return; }
+        WorksRecipes.Recipe recipe = currentRecipe();
+        if (recipe == null) {
+            status = Status.NO_INPUT;
+            progress = 0;
+            return;
+        }
+        if (kind == WorksKind.PRINTER_3D && !isTemplate(items.getStackInSlot(SLOT_TEMPLATE))) {
+            status = Status.NO_INPUT;
+            return;
+        }
+        ItemStack result = WorksOutputs.result(recipe);
+        if (!canOutput(result)) { status = Status.OUTPUT_FULL; return; }
+        if (energy < kind.rfPerTick) { status = Status.NO_POWER; return; }
+        energy -= kind.rfPerTick;
+        progress++;
+        status = Status.RUNNING;
+        if (progress >= processTicks(recipe)) {
+            progress = 0;
+            consume(recipe);
+            ItemStack out = items.getStackInSlot(SLOT_OUTPUT);
+            if (out.isEmpty()) items.setStackInSlot(SLOT_OUTPUT, result.copy());
+            else { out.grow(result.getCount()); items.setStackInSlot(SLOT_OUTPUT, out); }
+        }
+    }
+
+    private boolean canOutput(ItemStack result) {
+        if (result.isEmpty()) return false;
+        ItemStack out = items.getStackInSlot(SLOT_OUTPUT);
+        if (out.isEmpty()) return true;
+        return ItemStack.isSameItemSameComponents(out, result)
+                && out.getCount() + result.getCount() <= out.getMaxStackSize();
+    }
+
+    private void consume(WorksRecipes.Recipe recipe) {
+        for (WorksRecipes.Ing ing : recipe.inputs()) {
+            int need = ing.count();
+            for (int i = 0; i < INPUT_SLOTS && need > 0; i++) {
+                ItemStack s = items.getStackInSlot(i);
+                if (!ing.matches(s)) continue;
+                int take = Math.min(need, s.getCount());
+                s.shrink(take);
+                need -= take;
+                items.setStackInSlot(i, s.isEmpty() ? ItemStack.EMPTY : s);
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- generator
+
+    public static boolean isFuel(ItemStack stack) {
+        return !stack.isEmpty() && stack.getBurnTime(RecipeType.SMELTING) > 0;
+    }
+
+    private void tickGenerator() {
+        if (!formed) { status = Status.UNFORMED; return; }
+        int cap = Phase3Tuning.GENERATOR_ENERGY_CAPACITY;
+        if (burnLeft <= 0 && energy + Phase3Tuning.GENERATOR_RF_PER_TICK <= cap) {
+            ItemStack fuel = items.getStackInSlot(0);
+            if (isFuel(fuel)) {
+                int burn = fuel.getBurnTime(RecipeType.SMELTING);
+                ItemStack remainder = fuel.getCraftingRemainingItem();
+                fuel.shrink(1);
+                if (fuel.isEmpty()) items.setStackInSlot(0, remainder.isEmpty() ? ItemStack.EMPTY : remainder);
+                else items.setStackInSlot(0, fuel);
+                burnLeft = burn;
+                burnTotal = burn;
+            }
+        }
+        if (burnLeft > 0) {
+            burnLeft--;
+            energy = Math.min(cap, energy + Phase3Tuning.GENERATOR_RF_PER_TICK);
+            status = Status.RUNNING;
+        } else {
+            status = energy > 0 ? Status.IDLE : Status.NO_FUEL;
+        }
+        pushEnergy();
+    }
+
+    /** Pushes power into adjacent blocks that accept FE (machines, cables) and into our energy ports. */
+    private void pushEnergy() {
+        if (level == null || energy <= 0) return;
+        List<BlockPos> targets = new ArrayList<>();
+        for (Direction d : Direction.values()) targets.add(worldPosition.relative(d));
+        for (BlockPos port : ports) {
+            if (level.getBlockState(port).getBlock() instanceof ProcessPortBlock p && p.kind() == ProcessPortBlock.Kind.ENERGY) {
+                for (Direction d : Direction.values()) targets.add(port.relative(d));
+            }
+        }
+        for (BlockPos t : targets) {
+            if (energy <= 0) return;
+            if (!level.isLoaded(t) || contains(t) || ports.contains(t)) continue;
+            for (Direction side : Direction.values()) {
+                IEnergyStorage target = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK,
+                        t, side);
+                if (target == null || !target.canReceive()) continue;
+                int offer = Math.min(energy, Phase3Tuning.GENERATOR_PUSH_PER_SIDE);
+                int accepted = target.receiveEnergy(offer, false);
+                if (accepted > 0) { energy -= accepted; setChanged(); }
+                break;
+            }
+        }
+    }
+
+    public int burnLeft() { return burnLeft; }
+    public int burnTotal() { return burnTotal; }
+
+    // ---------------------------------------------------------------- multiblock
+
+    private WorksLayout.Cell cellAt(BlockPos p) {
+        BlockState s = level.getBlockState(p);
+        if (s.getBlock() instanceof WorksBlock b && b.kind() == kind && !b.casing()) return WorksLayout.Cell.CONTROLLER;
+        if (s.getBlock() instanceof WorksCasingBlock c && c.kind() == kind) return WorksLayout.Cell.CASING;
+        if (s.getBlock() instanceof ProcessPortBlock port) {
+            return port.kind() == ProcessPortBlock.Kind.ENERGY ? WorksLayout.Cell.ENERGY_PORT : WorksLayout.Cell.FLUID_PORT;
+        }
+        return s.isAir() ? WorksLayout.Cell.AIR : WorksLayout.Cell.OTHER;
+    }
+
+    public void revalidate() {
+        if (level == null || level.isClientSide()) return;
+        if (kind.singleBlock()) { formed = true; return; }
+        List<BlockPos> found = new ArrayList<>();
+        boolean ok = true;
+        problem = "";
+        int w = kind.width, h = kind.height;
+        outer:
+        for (int y = 0; y < h; y++) {
+            for (int z = 0; z < kind.depth; z++) {
+                for (int x = 0; x < w; x++) {
+                    BlockPos p = world(x, y, z);
+                    if (!level.isLoaded(p)) { ok = false; problem = "unloaded"; break outer; }
+                    WorksLayout.Cell cell = cellAt(p);
+                    if (!WorksLayout.accepts(kind, x, y, z, cell)) {
+                        ok = false;
+                        problem = p.getX() + " " + p.getY() + " " + p.getZ();
+                        break outer;
+                    }
+                    if (cell == WorksLayout.Cell.ENERGY_PORT || cell == WorksLayout.Cell.FLUID_PORT) {
+                        found.add(p);
+                        if (level.getBlockEntity(p) instanceof ProcessPortBlockEntity portBe) {
+                            MachineHost other = portBe.host();
+                            if (other != null && other != this) { ok = false; problem = "shared"; break outer; }
+                        }
+                    }
+                }
+            }
+        }
+        if (!ok) found.clear();
+        for (BlockPos old : ports) {
+            if (!found.contains(old) && level.isLoaded(old)
+                    && level.getBlockEntity(old) instanceof ProcessPortBlockEntity port) port.unlink(worldPosition);
+        }
+        ports.clear();
+        ports.addAll(found);
+        for (BlockPos p : found) {
+            if (level.getBlockEntity(p) instanceof ProcessPortBlockEntity port) port.link(worldPosition);
+        }
+        if (formed != ok) {
+            formed = ok;
+            setChanged();
+            BlockState s = getBlockState();
+            if (s.hasProperty(WorksBlock.FORMED)) level.setBlock(worldPosition, s.setValue(WorksBlock.FORMED, ok), 3);
+        }
+        if (!formed) status = Status.UNFORMED;
+    }
+
+    void removed() {
+        if (level != null && !level.isClientSide()) {
+            for (BlockPos p : ports) {
+                if (level.isLoaded(p) && level.getBlockEntity(p) instanceof ProcessPortBlockEntity port) port.unlink(worldPosition);
+            }
+            for (int i = 0; i < SLOTS; i++) {
+                Containers.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(),
+                        items.getStackInSlot(i));
+            }
+        }
+        ports.clear();
+        formed = false;
+    }
+
+    @Override
+    public void shellRemoved(BlockPos p) {
+        if (level == null || level.isClientSide() || !formed || kind.singleBlock()) return;
+        for (BlockPos port : ports) {
+            if (!port.equals(p) && level.isLoaded(port)
+                    && level.getBlockEntity(port) instanceof ProcessPortBlockEntity be) be.unlink(worldPosition);
+        }
+        ports.clear();
+        formed = false;
+        status = Status.UNFORMED;
+        setChanged();
+        BlockState s = getBlockState();
+        if (s.hasProperty(WorksBlock.FORMED)) level.setBlock(worldPosition, s.setValue(WorksBlock.FORMED, false), 3);
+    }
+
+    public Component problemMessage() {
+        return Component.translatable("message.spacexworks.processing.unformed", kind.sizeText(), problem);
+    }
+
+    // ---------------------------------------------------------------- capabilities
+
+    private boolean active() { return formed && !isRemoved(); }
+
+    private final IEnergyStorage energyStorage = new IEnergyStorage() {
+        @Override public int receiveEnergy(int toReceive, boolean simulate) {
+            if (!active() || toReceive <= 0 || kind.role == WorksKind.Role.GENERATOR) return 0;
+            int n = Math.min(toReceive, Phase3Tuning.ENERGY_CAPACITY - energy);
+            if (!simulate && n > 0) { energy += n; setChanged(); }
+            return Math.max(0, n);
+        }
+        @Override public int extractEnergy(int maxExtract, boolean simulate) {
+            if (kind.role != WorksKind.Role.GENERATOR || maxExtract <= 0) return 0;
+            int n = Math.min(maxExtract, energy);
+            if (!simulate && n > 0) { energy -= n; setChanged(); }
+            return n;
+        }
+        @Override public int getEnergyStored() { return energy; }
+        @Override public int getMaxEnergyStored() {
+            return kind.role == WorksKind.Role.GENERATOR ? Phase3Tuning.GENERATOR_ENERGY_CAPACITY : Phase3Tuning.ENERGY_CAPACITY;
+        }
+        @Override public boolean canExtract() { return kind.role == WorksKind.Role.GENERATOR; }
+        @Override public boolean canReceive() { return kind.role != WorksKind.Role.GENERATOR; }
+    };
+
+    /** Automation: inserts go to the input slots (fuel slot on the generator), extracts take only the output. */
+    private final IItemHandler automation = new IItemHandler() {
+        @Override public int getSlots() { return SLOTS; }
+        @Override public ItemStack getStackInSlot(int slot) { return items.getStackInSlot(slot); }
+        @Override public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
+            if (slot == SLOT_OUTPUT || slot == SLOT_TEMPLATE) return stack;
+            if (kind.role == WorksKind.Role.GENERATOR && slot != 0) return stack;
+            return items.insertItem(slot, stack, simulate);
+        }
+        @Override public ItemStack extractItem(int slot, int amount, boolean simulate) {
+            if (slot != SLOT_OUTPUT) return ItemStack.EMPTY;
+            return items.extractItem(slot, amount, simulate);
+        }
+        @Override public int getSlotLimit(int slot) { return items.getSlotLimit(slot); }
+        @Override public boolean isItemValid(int slot, ItemStack stack) { return items.isItemValid(slot, stack); }
+    };
+
+    private final IFluidHandler noFluid = new IFluidHandler() {
+        @Override public int getTanks() { return 1; }
+        @Override public FluidStack getFluidInTank(int tank) { return FluidStack.EMPTY; }
+        @Override public int getTankCapacity(int tank) { return 0; }
+        @Override public boolean isFluidValid(int tank, FluidStack stack) { return false; }
+        @Override public int fill(FluidStack resource, FluidAction action) { return 0; }
+        @Override public FluidStack drain(FluidStack resource, FluidAction action) { return FluidStack.EMPTY; }
+        @Override public FluidStack drain(int maxDrain, FluidAction action) { return FluidStack.EMPTY; }
+    };
+
+    public IItemHandler itemHandler() { return automation; }
+    @Override public IEnergyStorage energyStorage() { return energyStorage; }
+    @Override public IFluidHandler inputHandler() { return fluidInput(); }
+    @Override public IFluidHandler outputHandler() { return fluidOutput(); }
+    protected IFluidHandler fluidInput() { return noFluid; }
+    protected IFluidHandler fluidOutput() { return noFluid; }
+
+    @Override
+    public void openFromPort(ServerPlayer player) {
+        WorksBlock.open(level, worldPosition, player);
+    }
+
+    // ---------------------------------------------------------------- save / menu
+
+    @Override
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        tag.putInt("Energy", energy);
+        tag.putInt("Progress", progress);
+        tag.putInt("Mode", mode);
+        tag.putInt("BurnLeft", burnLeft);
+        tag.putInt("BurnTotal", burnTotal);
+        tag.putBoolean("Formed", formed);
+        tag.put("Items", items.serializeNBT(registries));
+        saveExtra(tag, registries);
+    }
+
+    @Override
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        energy = Math.max(0, tag.getInt("Energy"));
+        progress = Math.max(0, tag.getInt("Progress"));
+        mode = Math.max(0, tag.getInt("Mode"));
+        burnLeft = Math.max(0, tag.getInt("BurnLeft"));
+        burnTotal = Math.max(0, tag.getInt("BurnTotal"));
+        formed = kind.singleBlock() || tag.getBoolean("Formed");
+        if (tag.contains("Items")) items.deserializeNBT(registries, tag.getCompound("Items"));
+        loadExtra(tag, registries);
+    }
+
+    protected void saveExtra(CompoundTag tag, HolderLookup.Provider registries) {}
+    protected void loadExtra(CompoundTag tag, HolderLookup.Provider registries) {}
+
+    public static final int D_ENERGY = 0, D_PROGRESS = 1, D_TOTAL = 2, D_STATUS = 3, D_KIND = 4, D_MODE = 5,
+            D_BURN_LEFT = 6, D_BURN_TOTAL = 7, D_EXTRA_LO = 8, D_EXTRA_HI = 9, D_EXTRA2 = 10, D_FORMED = 11, D_COUNT = 12;
+
+    public final ContainerData data = new ContainerData() {
+        @Override public int get(int i) {
+            WorksRecipes.Recipe r = kind.role == WorksKind.Role.PROCESS ? currentRecipe() : null;
+            return switch (i) {
+                case D_ENERGY -> energy;
+                case D_PROGRESS -> progress;
+                case D_TOTAL -> processTicks(r);
+                case D_STATUS -> status.ordinal();
+                case D_KIND -> kind.ordinal();
+                case D_MODE -> mode;
+                case D_BURN_LEFT -> burnLeft;
+                case D_BURN_TOTAL -> burnTotal;
+                case D_EXTRA_LO -> extra() & 0x7FFF;
+                case D_EXTRA_HI -> (extra() >> 15) & 0x7FFF;
+                case D_EXTRA2 -> extra2();
+                case D_FORMED -> formed ? 1 : 0;
+                default -> 0;
+            };
+        }
+        @Override public void set(int i, int value) {}
+        @Override public int getCount() { return D_COUNT; }
+    };
+
+    protected int extra() { return 0; }
+    protected int extra2() { return 0; }
+
+    @Override public Component getDisplayName() {
+        return Component.translatable("block.spacexworks." + kind.controllerPath());
+    }
+
+    @Nullable @Override
+    public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) {
+        return new WorksMenu(id, inventory, this);
+    }
+}

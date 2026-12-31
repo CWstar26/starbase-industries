@@ -86,6 +86,8 @@ for p in re.findall(r'^\s+[A-Z0-9_]+\("([a-z0-9_]+)", Role\.', open(os.path.join
     items.add(p + "_bucket")
 for _reg in ("registry/ModProcessing.java", "registry/ModOil.java", "registry/ModFueling.java"):
     items |= set(re.findall(r'\bblock\("([a-z0-9_]+)"', open(os.path.join(JAVA, _reg)).read()))
+items |= set(re.findall(r'\bblock\("([a-z0-9_]+)"', open(os.path.join(JAVA, "registry/ModWorks.java")).read()))
+items |= set(re.findall(r'ITEMS\.register\("([a-z0-9_]+)"', open(os.path.join(JAVA, "registry/ModWorks.java")).read()))
 items |= {"liquid_nitrogen_bucket", "crude_oil_bucket"}  # registered through a shared helper
 for _spec in re.findall(r'^\s+[A-Z_]+\("([a-z0-9_]+)", \d+, \d+, \d+, \d+\);?', 
                         open(os.path.join(JAVA, "processing/ProcessSpec.java")).read(), re.M):
@@ -321,6 +323,10 @@ def check(name, mods, fe=None, supply=()):
             for fid in FLUIDS:
                 if fid + "_bucket" in have and fid not in fl:
                     fl.add(fid); changed = True
+        # Phase 3: the Steel Forge turns 2 iron + 1 coal into a steel ingot (needs FE).
+        if fe and {"spacexworks:steel_forge_controller", "spacexworks:steel_forge_casing"} <= have \
+                and "spacexworks:steel_ingot" not in have:
+            have.add("spacexworks:steel_ingot"); how["spacexworks:steel_ingot"] = "Steel Forge"; changed = True
         # test stands turn untested Merlins into engines (buckets pour straight into the stand)
         for t in ("sea-level", "mvac"):
             e, u = f"spacexworks:merlin_engine{{{t}}}", f"spacexworks:untested_merlin{{{t}}}"
