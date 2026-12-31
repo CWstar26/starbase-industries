@@ -51,6 +51,17 @@ public final class WorksRecipes {
     }
 
     static {
+        // 3D Printer (locked: 1 block, 30 s, 200 RF/t, reusable template). Locked list: injector faceplate, cooled
+        // chamber, nozzle jacket, turbopump housing (turbopump assembly). My choice, not locked: ingot inputs.
+        add(WorksKind.PRINTER_3D, "injector_faceplate", Phase3Tuning.PRINTER_SECONDS, "spacexworks:injector_faceplate", 1,
+                null, false, tag("c:ingots/steel", 2), tag("c:ingots/copper", 3));
+        add(WorksKind.PRINTER_3D, "cooled_chamber", Phase3Tuning.PRINTER_SECONDS, "spacexworks:cooled_chamber", 1,
+                null, false, tag("c:ingots/steel", 4), tag("c:ingots/copper", 2), item("minecraft:diamond", 1));
+        add(WorksKind.PRINTER_3D, "nozzle_jacket", Phase3Tuning.PRINTER_SECONDS, "spacexworks:nozzle_jacket", 1,
+                null, false, tag("c:ingots/steel", 2), tag("c:ingots/copper", 2));
+        add(WorksKind.PRINTER_3D, "turbopump_assembly", Phase3Tuning.PRINTER_SECONDS, "spacexworks:turbopump_assembly", 1,
+                null, false, tag("c:ingots/steel", 3), tag("c:ingots/copper", 3));
+
         // Engine Assembly Bay (locked: Merlin 60 s, Raptor 120 s, 300 RF/t). My choice, not locked: inputs are the
         // same parts as the vanilla-fallback Merlin recipes.
         add(WorksKind.ENGINE_BAY, "merlin_sea_level", Phase3Tuning.ENGINE_BAY_MERLIN_SECONDS, "spacexworks:untested_merlin", 1,

@@ -307,5 +307,9 @@
   "tooltip.spacexworks.raptor_placeholder": "Placeholder until Phase 4.",
   "screen.spacexworks.works.mode.merlin": "Merlin",
   "screen.spacexworks.works.mode.mvac": "MVac",
-  "screen.spacexworks.works.mode.raptor": "Raptor"
+  "screen.spacexworks.works.mode.raptor": "Raptor",
+  "block.spacexworks.printer_3d": "3D Printer",
+  "item.spacexworks.print_template": "Print Template",
+  "tooltip.spacexworks.works.printer_3d": "Single block. Prints an injector faceplate, cooled chamber, nozzle jacket or turbopump assembly from ingots in 30 s at 200 RF/t. Needs a print template, which is not used up.",
+  "tooltip.spacexworks.print_template": "Reusable. Goes in the 3D Printer template slot."
 }

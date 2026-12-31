@@ -73,7 +73,7 @@ public class WorksBlockEntity extends BlockEntity implements MenuProvider, Machi
         this.formed = kind.singleBlock();
     }
 
-    public static boolean isTemplate(ItemStack stack) { return false; } // set when the 3D Printer lands
+    public static boolean isTemplate(ItemStack stack) { return stack.is(ModWorks.PRINT_TEMPLATE.get()); }
 
     public WorksKind kind() { return kind; }
     public boolean isFormed() { return formed; }

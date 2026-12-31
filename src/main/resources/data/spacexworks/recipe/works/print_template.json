@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PPP",
+    "P P",
+    "PPP"
+  ],
+  "key": {
+    "P": { "tag": "c:plates/copper" }
+  },
+  "result": { "id": "spacexworks:print_template", "count": 1 }
+}

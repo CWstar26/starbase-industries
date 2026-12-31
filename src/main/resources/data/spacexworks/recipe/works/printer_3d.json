@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GRG",
+    "BCB",
+    "SWS"
+  ],
+  "key": {
+    "G": { "item": "minecraft:glass" },
+    "R": { "tag": "c:rods/steel" },
+    "B": { "item": "spacexworks:circuit_board" },
+    "C": { "tag": "c:plates/copper" },
+    "S": { "tag": "c:plates/steel" },
+    "W": { "item": "spacexworks:wiring_harness" }
+  },
+  "result": { "id": "spacexworks:printer_3d", "count": 1 }
+}
