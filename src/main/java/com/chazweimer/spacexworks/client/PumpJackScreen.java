@@ -31,6 +31,7 @@ public final class PumpJackScreen extends AbstractContainerScreen<PumpJackMenu> 
 
     @Override public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         super.render(g, mouseX, mouseY, partialTick);
+        drawModeButton(g);
         renderTooltip(g, mouseX, mouseY);
     }
 
@@ -66,7 +67,8 @@ public final class PumpJackScreen extends AbstractContainerScreen<PumpJackMenu> 
         text(g, rem < 0 ? Component.translatable("screen.spacexworks.pump_jack.no_deposit").getString()
                 : Component.translatable("screen.spacexworks.pump_jack.deposit", n(rem), n(cap)).getString(),
                 ProcessLayout.textY(1));
-        text(g, Component.translatable("screen.spacexworks.processing.output", "Crude Oil",
+        boolean gas = menu.get(PumpJackBlockEntity.D_MODE) == 1;
+        text(g, Component.translatable("screen.spacexworks.processing.output", gas ? "Natural Gas" : "Crude Oil",
                 n(menu.get(PumpJackBlockEntity.D_OUTPUT)), n(VanillaFixTuning.PUMP_JACK_TANK_CAPACITY)).getString(),
                 ProcessLayout.textY(2));
         text(g, Component.translatable("screen.spacexworks.pump_jack.rate", n(VanillaFixTuning.PUMP_JACK_MB_PER_TICK)).getString(),
@@ -77,6 +79,26 @@ public final class PumpJackScreen extends AbstractContainerScreen<PumpJackMenu> 
         text(g, Component.translatable("screen.spacexworks.processing.status",
                 Component.translatable("screen.spacexworks.pump_jack.status." + status.name().toLowerCase(Locale.ROOT))).getString(),
                 ProcessLayout.STATUS_Y);
+    }
+
+    private static final int BTN_X = 168, BTN_Y = 5, BTN_W = 62, BTN_H = 12;
+
+    @Override
+    public boolean mouseClicked(double mx, double my, int button) {
+        if (button == 0 && mx >= leftPos + BTN_X && mx < leftPos + BTN_X + BTN_W
+                && my >= topPos + BTN_Y && my < topPos + BTN_Y + BTN_H) {
+            minecraft.gameMode.handleInventoryButtonClick(menu.containerId, PumpJackMenu.BUTTON_MODE);
+            return true;
+        }
+        return super.mouseClicked(mx, my, button);
+    }
+
+    private void drawModeButton(GuiGraphics g) {
+        int x = leftPos + BTN_X, y = topPos + BTN_Y;
+        g.fill(x, y, x + BTN_W, y + BTN_H, 0xFF30363D);
+        g.fill(x + 1, y + 1, x + BTN_W - 1, y + BTN_H - 1, 0xFF8C99A3);
+        String label = menu.get(PumpJackBlockEntity.D_MODE) == 1 ? "Mode: Gas" : "Mode: Oil";
+        g.drawString(font, label, x + (BTN_W - font.width(label)) / 2, y + 2, 0xFF101418, false);
     }
 
     private void text(GuiGraphics g, String value, int y) {

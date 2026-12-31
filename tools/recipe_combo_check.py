@@ -326,6 +326,17 @@ def check(name, mods, fe=None, supply=()):
                         fl.add(b); how[b] = "LN2 chiller"; changed = True
                     if b in fl and b + "_bucket" not in have:
                         have.add(b + "_bucket"); how[b + "_bucket"] = "fill bucket at LN2 chiller"; changed = True
+            # Phase 4: pump jack gas mode makes natural gas from the same deposit; the LN2 chiller liquefies it into liquid methane.
+            if jack <= have and "spacexworks:natural_gas" not in fl:
+                fl.add("spacexworks:natural_gas"); how["spacexworks:natural_gas"] = "pump jack gas mode over an oil deposit"; changed = True
+            if jack <= have and "spacexworks:natural_gas" in fl and "spacexworks:natural_gas_bucket" not in have:
+                have.add("spacexworks:natural_gas_bucket"); how["spacexworks:natural_gas_bucket"] = "fill bucket at pump jack output port"; changed = True
+            if "spacexworks:ln2_chiller" in have and "spacexworks:liquid_nitrogen" in fl \
+                    and ("spacexworks:natural_gas" in fl or "spacexworks:natural_gas_bucket" in have) \
+                    and "spacexworks:liquid_methane" not in fl:
+                fl.add("spacexworks:liquid_methane"); how["spacexworks:liquid_methane"] = "LN2 chiller liquefies natural gas"; changed = True
+            if "spacexworks:liquid_methane" in fl and "spacexworks:liquid_methane_bucket" not in have:
+                have.add("spacexworks:liquid_methane_bucket"); how["spacexworks:liquid_methane_bucket"] = "fill bucket at LN2 chiller"; changed = True
             # Buckets: any fluid a machine outputs can be bucketed at its port; a filled bucket pours into a machine.
             for fid in FLUIDS:
                 if fid + "_bucket" in have and fid not in fl:

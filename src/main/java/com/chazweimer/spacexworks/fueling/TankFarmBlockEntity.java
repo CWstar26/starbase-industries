@@ -32,7 +32,7 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 
 /**
  * Propellant storage tank controller: 3x3x4 multiblock, same layout as the pump jack (controller at the bottom
- * centre of the front, centre column empty). Holds 1,000,000 mB of one fluid: RP-1 or LOX of any grade, or LN2.
+ * centre of the front, centre column empty). Holds 1,000,000 mB of one fluid: RP-1 or LOX of any grade, LN2, or (Phase 4) liquid methane or natural gas.
  * Shared process fluid ports (input or output) may replace any shell block; both kinds fill and drain the tank,
  * and buckets work on them too. Any mod's pipes work.
  */
@@ -170,7 +170,13 @@ public final class TankFarmBlockEntity extends BlockEntity implements MenuProvid
         if (f == Fluids.EMPTY) return false;
         if (f == ModFluids.LIQUID_NITROGEN.still().get() || f == ModFluids.LIQUID_NITROGEN.flowing().get()) return true;
         PropellantId id = PropellantId.fromFluid(f);
-        return id != null && id.isFlightPropellant();
+        // Phase 4 (locked item 12): liquid methane. Natural gas too, so the gas can be piped to the chiller.
+        return id != null && (id.isFlightPropellant() || id.isMethane() || id == PropellantId.NATURAL_GAS);
+    }
+
+    public boolean isMethane() {
+        PropellantId id = fluid == Fluids.EMPTY ? null : PropellantId.fromFluid(fluid);
+        return id != null && id.isMethane();
     }
 
     public boolean isLn2() {

@@ -3,7 +3,8 @@ package com.chazweimer.spacexworks.oil;
 import com.chazweimer.spacexworks.propellant.PropellantId;
 import javax.annotation.Nullable;
 
-/** Pure LN2 chiller rules: one grade per pass, early to mid, mid to late, for RP-1 and LOX. */
+/** Pure LN2 chiller rules: one grade per pass, early to mid, mid to late, for RP-1 and LOX;
+ *  Phase 4: natural gas to liquid methane. */
 public final class ChillerSpec {
     private ChillerSpec() {}
 
@@ -18,6 +19,8 @@ public final class ChillerSpec {
             case DENSIFIED_RP1_MID -> PropellantId.DENSIFIED_RP1_LATE;
             case DENSIFIED_LOX_EARLY -> PropellantId.DENSIFIED_LOX_MID;
             case DENSIFIED_LOX_MID -> PropellantId.DENSIFIED_LOX_LATE;
+            // Phase 4 (locked item 12): natural gas liquefied with LN2 into liquid methane.
+            case NATURAL_GAS -> PropellantId.LIQUID_METHANE;
             default -> null;
         };
     }

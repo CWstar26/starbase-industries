@@ -4,6 +4,7 @@ import com.chazweimer.spacexworks.registry.ModOil;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -35,6 +36,19 @@ public final class PumpJackMenu extends AbstractContainerMenu {
     }
 
     public int get(int index) { return data.get(index); }
+
+    public static final int BUTTON_MODE = 0;
+
+    @Override
+    public boolean clickMenuButton(Player player, int id) {
+        if (id == BUTTON_MODE && controller != null && !controller.isRemoved()) {
+            if (!controller.toggleGasMode()) {
+                player.displayClientMessage(Component.translatable("message.spacexworks.pump_jack.mode_tank_not_empty"), true);
+            }
+            return true;
+        }
+        return false;
+    }
 
     @Override public boolean stillValid(Player player) {
         if (controller == null) return true;

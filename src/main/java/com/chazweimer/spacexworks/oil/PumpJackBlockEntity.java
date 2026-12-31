@@ -41,6 +41,8 @@ public final class PumpJackBlockEntity extends BlockEntity implements MenuProvid
     private PumpJackSpec.Status status = PumpJackSpec.Status.UNFORMED;
     private final List<BlockPos> ports = new ArrayList<>();
     private String problem = "";
+    /** Phase 4 (locked item 12), my choice: gas mode. The jack pumps natural gas instead of crude from the same deposit. */
+    private boolean gasMode;
     @Nullable private OilDepositMath.Deposit deposit;
     private int depositRemaining = -1;
 
@@ -51,6 +53,20 @@ public final class PumpJackBlockEntity extends BlockEntity implements MenuProvid
     public boolean isFormed() { return formed; }
     public PumpJackSpec.State state() { return state; }
     public PumpJackSpec.Status status() { return status; }
+    public boolean gasMode() { return gasMode; }
+
+    private net.minecraft.world.level.material.Fluid outputFluid() {
+        return gasMode ? ModFluids.ALL.get(com.chazweimer.spacexworks.propellant.PropellantId.NATURAL_GAS).still().get()
+                : ModFluids.CRUDE_OIL.still().get();
+    }
+
+    /** Switches oil/gas mode. Only while the output tank is empty, so the two fluids never mix. */
+    public boolean toggleGasMode() {
+        if (state.output > 0) return false;
+        gasMode = !gasMode;
+        setChanged();
+        return true;
+    }
 
     private Direction facing() { return getBlockState().getValue(PumpJackControllerBlock.FACING); }
 
@@ -213,13 +229,13 @@ public final class PumpJackBlockEntity extends BlockEntity implements MenuProvid
     private final IFluidHandler outputHandler = new IFluidHandler() {
         @Override public int getTanks() { return 1; }
         @Override public FluidStack getFluidInTank(int tank) {
-            return tank == 0 && state.output > 0 ? new FluidStack(ModFluids.CRUDE_OIL.still().get(), state.output) : FluidStack.EMPTY;
+            return tank == 0 && state.output > 0 ? new FluidStack(outputFluid(), state.output) : FluidStack.EMPTY;
         }
         @Override public int getTankCapacity(int tank) { return tank == 0 ? VanillaFixTuning.PUMP_JACK_TANK_CAPACITY : 0; }
         @Override public boolean isFluidValid(int tank, FluidStack stack) { return false; }
         @Override public int fill(FluidStack resource, FluidAction action) { return 0; }
         @Override public FluidStack drain(FluidStack resource, FluidAction action) {
-            if (resource.isEmpty() || resource.getFluid() != ModFluids.CRUDE_OIL.still().get()) return FluidStack.EMPTY;
+            if (resource.isEmpty() || resource.getFluid() != outputFluid()) return FluidStack.EMPTY;
             return drain(resource.getAmount(), action);
         }
         @Override public FluidStack drain(int maxDrain, FluidAction action) {
@@ -229,7 +245,7 @@ public final class PumpJackBlockEntity extends BlockEntity implements MenuProvid
                 state.output -= n;
                 setChanged();
             }
-            return new FluidStack(ModFluids.CRUDE_OIL.still().get(), n);
+            return new FluidStack(outputFluid(), n);
         }
     };
 
@@ -262,6 +278,7 @@ public final class PumpJackBlockEntity extends BlockEntity implements MenuProvid
         tag.putInt("Energy", state.energy);
         tag.putInt("Progress", state.progress);
         tag.putInt("Output", state.output);
+        tag.putBoolean("GasMode", gasMode);
     }
 
     @Override
@@ -270,11 +287,12 @@ public final class PumpJackBlockEntity extends BlockEntity implements MenuProvid
         state.energy = Math.max(0, Math.min(VanillaFixTuning.PUMP_JACK_ENERGY_CAPACITY, tag.getInt("Energy")));
         state.progress = Math.max(0, tag.getInt("Progress")) % 1000;
         state.output = Math.max(0, Math.min(VanillaFixTuning.PUMP_JACK_TANK_CAPACITY, tag.getInt("Output")));
+        gasMode = tag.getBoolean("GasMode");
     }
 
     // Container data is synced as shorts, so the deposit amount (up to 1,000,000) is split into two halves.
     public static final int D_ENERGY = 0, D_OUTPUT = 1, D_DEPOSIT_LO = 2, D_DEPOSIT_HI = 3, D_STATUS = 4,
-            D_CAPACITY_LO = 5, D_CAPACITY_HI = 6, D_COUNT = 7;
+            D_CAPACITY_LO = 5, D_CAPACITY_HI = 6, D_MODE = 7, D_COUNT = 8;
 
     public static int join(int lo, int hi) { return (hi << 15) | (lo & 0x7FFF); }
 
@@ -290,6 +308,7 @@ public final class PumpJackBlockEntity extends BlockEntity implements MenuProvid
                 case D_STATUS -> status.ordinal();
                 case D_CAPACITY_LO -> cap & 0x7FFF;
                 case D_CAPACITY_HI -> cap >> 15;
+                case D_MODE -> gasMode ? 1 : 0;
                 default -> 0;
             };
         }

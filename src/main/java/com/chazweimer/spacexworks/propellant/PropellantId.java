@@ -19,12 +19,19 @@ public enum PropellantId {
     CRYO_COOLANT("cryo_coolant", Role.COOLANT, PropellantTier.EARLY, 0xFF1DE9B6, 1050, Rarity.UNCOMMON),
     ADVANCED_CRYO_COOLANT("advanced_cryo_coolant", Role.COOLANT, PropellantTier.LATE, 0xFFB2EBF2, 1050, Rarity.RARE),
     RP1_CATALYST("rp1_catalyst", Role.CATALYST, PropellantTier.EARLY, 0xFF6A1B9A, 900, Rarity.UNCOMMON),
-    ADVANCED_RP1_CATALYST("advanced_rp1_catalyst", Role.CATALYST, PropellantTier.LATE, 0xFFCE93D8, 900, Rarity.RARE);
+    ADVANCED_RP1_CATALYST("advanced_rp1_catalyst", Role.CATALYST, PropellantTier.LATE, 0xFFCE93D8, 900, Rarity.RARE),
+    // Phase 4 (locked item 12): natural gas from the pump jack's gas mode, liquefied with LN2 into liquid methane.
+    NATURAL_GAS("natural_gas", Role.FEEDSTOCK, PropellantTier.EARLY, 0xFFD8C27A, 1, Rarity.COMMON),
+    LIQUID_METHANE("liquid_methane", Role.METHANE, PropellantTier.LATE, 0xFF9FD8E8, 451, Rarity.UNCOMMON);
 
     public enum Role {
         PROPELLANT,
         COOLANT,
-        CATALYST
+        CATALYST,
+        /** Phase 4: raw natural gas, not a flight propellant. */
+        FEEDSTOCK,
+        /** Phase 4: liquid methane (CH4), the Starship fuel. */
+        METHANE
     }
 
     private static final Map<String, PropellantId> BY_PATH = new HashMap<>();
@@ -84,6 +91,11 @@ public enum PropellantId {
 
     public boolean isFlightPropellant() {
         return role == Role.PROPELLANT;
+    }
+
+    /** Phase 4: liquid methane, the Starship fuel (not a Falcon 9 propellant). */
+    public boolean isMethane() {
+        return role == Role.METHANE;
     }
 
     /** Densified LOX and densified RP-1. Coolant and catalyst stay in the tank. */
