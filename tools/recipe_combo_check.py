@@ -361,6 +361,10 @@ def check(name, mods, fe=None, supply=()):
         stands = [i for i in have if i.startswith("spacexworks:") and "test_stand" in i and not i.endswith("controller")]
         if stands and "spacexworks:untested_raptor" in have and "spacexworks:raptor_engine" not in have:
             have.add("spacexworks:raptor_engine"); how["spacexworks:raptor_engine"] = "engine test stand"; changed = True
+        # Phase 4 payload item: the Payload Bay integrates a payload fairing with a mission patch (patch is a catalyst, not used up).
+        if fe and {"spacexworks:payload_bay_controller", "spacexworks:payload_bay_casing"} <= have \
+                and {"spacexworks:payload_fairing", "spacexworks:mission_patch"} <= have and "spacexworks:payload" not in have:
+            have.add("spacexworks:payload"); how["spacexworks:payload"] = "Payload Bay"; changed = True
         # test stands turn untested Merlins into engines (buckets pour straight into the stand)
         for t in ("sea-level", "mvac"):
             e, u = f"spacexworks:merlin_engine{{{t}}}", f"spacexworks:untested_merlin{{{t}}}"
